@@ -1227,6 +1227,30 @@ test("a click whose target changed while the AI was thinking is decided again", 
   const error = await desk.guard.recheck(before, click).catch((e) => e);
   assert.match(await desk.guard.lookAgain(error, [type]), /first step ran/);
 });
+test("an app that is too busy to name its window isn't the person's doing", async () => {
+  places.button = box(680, 430, 80, 40);
+  const run = async (step, name, change, answers = false) => {
+    const desk = desktop();
+    await desk.look();
+    desk.draw(name, 60);
+    const error = await desk.guard.before(step, fine).catch((e) => e);
+    assert.match(error.message, changed);
+    const { focus } = desk;
+    desk.focus = null;
+    if (answers) desk.onWait = () => (desk.focus = focus);
+    change?.(desk);
+    const said = await desk.guard.lookAgain(error);
+    assert.equal(desk.guard.refused, said ? null : "input");
+    return !!said;
+  };
+  assert.equal(await run(click, "button"), true);
+  assert.equal(await run(click, "button", (desk) => desk.clicks++), false);
+  assert.equal(await run(click, "button", (desk) => desk.strokes++), false);
+  // Text waits for an answer, and isn't sent anywhere without one.
+  assert.equal(await run(type, "words"), false);
+  assert.equal(await run(type, "words", null, true), true);
+  assert.equal(await run(type, "words", (d) => d.clicks++, true), false);
+});
 test("another window in front is looked at again, unless the person did that", async () => {
   const error = Error("Paused · The target changed. Ask again.");
   const run = async (step, change, ran, sent) => {
@@ -1240,11 +1264,35 @@ test("another window in front is looked at again, unless the person did that", a
   // Keys need a click first, because nobody knows which box has them now.
   assert.match(await run(type), /was not sent.*Click the box/);
   // Opensky's own click before it counts as its own.
-  assert.match(await run(type, (desk) => desk.clicks++, [click]), /first step/);
+  const own = (desk) => (desk.guard.clicking(), desk.clicks++);
+  assert.match(await run(type, own, [click]), /first step/);
+  // Also if Windows had counted it before this picture, or never does.
+  const done = [click];
+  assert.match(await run(type, null, done), /first step/);
+  assert.match(await run(type, (d) => d.guard.clicking(), done), /first step/);
   assert.equal(await run(type, (desk) => desk.clicks++), null);
   assert.equal(await run(type, (desk) => desk.strokes++), null);
   assert.equal(await run(type, (desk) => (desk.clicks = null)), null);
-  assert.equal(await run(type, (desk) => (desk.clicks += 2), [click]), null);
+  assert.equal(
+    await run(type, (desk) => (own(desk), own(desk)), done).then(Boolean),
+    true,
+  );
+  assert.equal(
+    await run(type, (desk) => (own(desk), desk.clicks++), done),
+    null,
+  );
+  // It says what the person did, and never blames them for what nobody counted.
+  for (const [change, why] of [
+    [(desk) => desk.clicks++, "click"],
+    [(desk) => desk.strokes++, "key"],
+    [(desk) => (desk.clicks = null), "unsure"],
+  ]) {
+    const desk = desktop();
+    await desk.look();
+    change(desk);
+    assert.equal(await desk.guard.lookAgain(error, [], type), null);
+    assert.equal(desk.guard.refused, why);
+  }
   // Part of it may have arrived.
   assert.equal(await run(type, null, [], true), null);
 });

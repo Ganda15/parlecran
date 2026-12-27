@@ -21,7 +21,18 @@ const words = {
     "window",
   ],
   // Why the app didn’t look again before it paused.
-  held: ["sent", "unseen", "often", "asked", "input", "moving", "other"],
+  held: [
+    "sent",
+    "unseen",
+    "often",
+    "asked",
+    "input",
+    "click",
+    "key",
+    "unsure",
+    "moving",
+    "other",
+  ],
   kind: ["began", "settled", "small", "moving"],
   route: ["command", "voice"],
   result: [

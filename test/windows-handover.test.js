@@ -1357,6 +1357,46 @@ test("a window that hangs over the edge a little is still on its screen", async 
   assert.equal(desk.sent.length, 1);
 });
 
+test("a box that changes after Opensky's own click is not the person's doing", async (t) => {
+  // YouTube makes its search box wider once it's clicked, at any moment.
+  const page = { id: "page", x: 1100, y: 190, width: 800, height: 610 };
+  const box = { id: "box", x: 1300, y: 100, width: 300, height: 30 };
+  const wide = { ...box, x: 1270, width: 330 };
+  const search = [{ action: "click", x: 400, y: 115 }, steps[1], steps[2]];
+  let again = 0;
+  for (const calls of [[search], search.map((step) => [step])])
+    for (const [first, then] of [
+      [box, wide],
+      [page, box],
+    ])
+      for (let change = 1; change <= 12; change++) {
+        const desk = await asked(t);
+        desk.api.asks = "never";
+        const frame = desk.places.editor;
+        let field = page,
+          reads;
+        desk.focused = () => {
+          if (++reads === change) field = then;
+          return { window: "editor", frame, field };
+        };
+        desk.api.reads();
+        desk.onClick = () => {
+          desk.frame++;
+          field = first;
+          reads = 0;
+        };
+        desk.onType = () => desk.frame++;
+        for (const call of calls) {
+          const said = await desk.api.bound(call);
+          if (/skipped/.test(said)) {
+            again++;
+            break;
+          }
+        }
+      }
+  assert(again > 0, "It did change between a picture and a step");
+});
+
 test("a web page that fills a window over the edge is no box out of view", async (t) => {
   // Screen 2 goes from 1000 to 2000. The page has the keyboard, not a box in it.
   const page = (x, y, width, height) => ({ id: "page", x, y, width, height });

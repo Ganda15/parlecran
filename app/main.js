@@ -3172,6 +3172,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       starts({ clicks: mac ? double : 1 });
       sending();
       ownInput({ clicks: mac ? double : 1 });
+      guard.clicking(mac ? double : 1);
       await driver.click(place, a === "right_click" ? "right" : "left", double);
       hand.at = performance.now();
       // Look once, so the next press counts by itself.

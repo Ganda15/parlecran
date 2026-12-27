@@ -251,6 +251,8 @@ class Guard {
       pressed,
       lag,
     });
+    // How often Opensky has clicked itself.
+    this.sent = 0;
     this.reset();
   }
   asks(step, item, kind) {
@@ -274,7 +276,7 @@ class Guard {
     this.stalled = [];
     this.blocked = false;
     this.reason = null;
-    this.hovered = this.aimed = this.newest = this.newestAt = null;
+    this.hovered = this.aimed = this.newest = this.newestHands = null;
     this.sights = new Map();
     this.unverified = false;
     this.unverifiedClick = false;
@@ -345,15 +347,28 @@ class Guard {
     this.sights.clear();
     this.typed = this.looked = null;
   }
-  // How often the person has clicked and pressed a key, and when that was
-  // counted. Null if nobody counts.
+  // How often somebody has clicked and pressed a key, and when that was counted.
+  // Null if nobody counts. The clicks include Opensky's own, so `sent` tells how
+  // many of them those were by then.
   hands() {
     const at = performance.now();
     return {
       at,
       clicks: this.clicks() ?? null,
       strokes: this.strokes() ?? null,
+      sent: this.sent,
     };
+  }
+  clicking(count = 1) {
+    this.sent += count;
+  }
+  // What the person did between two counts, or null. “unsure” if nobody counted.
+  between(from, to) {
+    if ([from, to].some((at) => at?.clicks == null || at.strokes == null))
+      return "unsure";
+    if (to.strokes !== from.strokes) return "key";
+    const own = (to.sent ?? 0) - (from.sent ?? 0);
+    return to.clicks - from.clicks > own ? "click" : null;
   }
   // A local name search must be able to rule out a second match. Only the
   // kind of search, never the requested words, goes to the desktop helper.
@@ -523,7 +538,7 @@ class Guard {
     const { sights } = this;
     if (frame) {
       this.newest = frame;
-      this.newestAt = hands?.at ?? null;
+      this.newestHands = hands ?? null;
     }
     if (!frame || !this.access.focus || sights.has(frame)) return;
     const focus = this.focusedIn(hands).then((at) => {
@@ -597,7 +612,8 @@ class Guard {
       frame,
       map: this.map({ named }),
       focus: this.sights.get(frame) ?? null,
-      at: frame === this.newest ? this.newestAt : null,
+      at: frame === this.newest ? (this.newestHands?.at ?? null) : null,
+      hands: frame === this.newest ? this.newestHands : null,
     });
     const capture = (this.capture = { observation: current, used: false });
     if (share !== true) {
@@ -1158,6 +1174,8 @@ class Guard {
     } = error?.redrawn ?? {};
     // Why it didn't look again. Only these words, for the time log.
     const no = (why) => ((this.refused = why), null);
+    let did = null;
+    const touched = () => no(did ?? "input");
     this.refused = null;
     if (!step) return no("sent");
     if (!observation) return no("unseen");
@@ -1171,19 +1189,21 @@ class Guard {
     // long as they are still in that window and haven't moved the mouse either.
     const stayed = async () => {
       if (adrift) {
-        const now = this.hands();
-        const own = ran.filter((s) => s.action.includes("click")).length;
-        if ([seen, now].some((at) => at?.clicks == null || at.strokes == null))
+        // The counts belong to the picture, also if the app didn't say which
+        // box had the keys then.
+        did = this.between(observation.hands ?? seen, this.hands());
+        if (did === "unsure")
           return (await this.untouched(observation.at ?? -Infinity)) === true;
-        return now.strokes === seen.strokes && now.clicks - seen.clicks === own;
+        return !did;
       }
-      if (!pressed) return this.stayed(step, seen, observation.at);
+      if (!pressed)
+        return this.stayed(step, seen, observation.at, observation.hands);
       const now = await this.focused();
       if (!seen || !now || !sameWindow(seen, now)) return false;
       return this.pressed(this.placed.at);
     };
     // The first answer can take a while on X11. That's no time for the screen.
-    if (!(await stayed())) return no("input");
+    if (!(await stayed())) return touched();
     signal.throwIfAborted();
     const until = performance.now() + 1200;
     // Nothing moved if only the click is missing, and a game never gets calm.
@@ -1198,11 +1218,11 @@ class Guard {
       const last = frame;
       frame = await this.read();
       signal.throwIfAborted();
-      if (!(await stayed())) return no("input");
+      if (!(await stayed())) return touched();
       calm = this.patchMatches(last, frame, step, area);
     }
     // Once more, because they can do something at any time.
-    if (!(await stayed())) return no("input");
+    if (!(await stayed())) return touched();
     signal.throwIfAborted();
     this.looks++;
     if (keys(step)) this.held = kindOf(step);
@@ -1239,9 +1259,22 @@ class Guard {
   // Whether the person is still where they were when that picture was taken, as
   // far as the system says. They may click elsewhere in the same window while
   // Opensky clicks, but text could follow them into another chat.
-  async stayed(step, seen, since) {
-    const now = await this.focused();
-    if (!seen || !now) return this.untouched(since ?? -Infinity);
+  async stayed(step, seen, since, hands) {
+    let now = await this.focused();
+    // An app that is busy can fail to answer for a moment. Only reading.
+    for (let i = 0; i < 2 && seen && !now; i++) {
+      await this.delay(50);
+      this.signal.throwIfAborted();
+      now = await this.focused();
+    }
+    if (!seen || !now) {
+      // Text could go anywhere then. A click goes to a place in the picture, so
+      // it's enough that they did nothing since.
+      const did = keys(step)
+        ? "unsure"
+        : this.between(hands ?? seen, this.hands());
+      return did === "unsure" ? this.untouched(since ?? -Infinity) : !did;
+    }
     if (!sameWindow(seen, now)) return false;
     if (!keys(step)) return true;
     if (keyArea(seen, now) === false) return false;
@@ -1767,7 +1800,7 @@ class Guard {
     this.cached = { frame, hands, at: captured };
     // Another complete call can arrive in this same model response.
     // Keep its baseline, but never reuse the previous control identities.
-    this.observation = { frame, map: null, focus: at, at: hands.at };
+    this.observation = { frame, map: null, focus: at, at: hands.at, hands };
     // What was seen before this input no longer counts.
     this.sights.clear();
     if (at) this.sights.set(frame, Promise.resolve(at));
