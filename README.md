@@ -13,6 +13,10 @@ Parlécran est un assistant pour Windows, avec une version pour Mac à essayer. 
 
 **Aller à :** [Pourquoi](#pourquoi-parlécran-) · [OpenSky ou Parlécran](#opensky-ou-parlécran-) · [Ce que vous pouvez demander](#ce-que-vous-pouvez-demander) · [Installer](#installer-sur-windows) · [Gemini](#ajouter-gemini) · [À faire, à ne pas faire](#à-faire-et-à-ne-pas-faire) · [Choisir une IA](#quelle-ia-choisir-) · [Mesures](#les-mesures) · [Limites](#limites-connues)
 
+[![Parlécran : je parle, il voit, il agit, il répond. Cliquez pour voir le film.](media/film-affiche.jpg)](media/parlecran-film.mp4)
+
+*Le film, 1 min 45, avec le son. Bureau et réponses d'exemple, voix de synthèse. [Le texte et les crédits](media/film.md).*
+
 ### Pourquoi Parlécran ?
 
 **[OpenSky](https://github.com/saadkamal/opensky) est la base.** Saad Kamal et ses contributeurs ont construit l'essentiel : voir l'écran, cliquer au bon endroit, demander la permission et se connecter à plusieurs IA, dont Gemini Live. Parlécran en est une version à part, avec un but précis : **parler naturellement à son ordinateur, dans sa langue.**
@@ -166,6 +170,10 @@ Parlécran is an assistant for Windows, with a Mac version to try. It listens, s
 > **Trial version 0.1.14.** Parlécran is based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version, and its author doesn't support it.
 
 **Go to:** [Why](#why-parlécran) · [OpenSky or Parlécran](#opensky-or-parlécran) · [What you can ask](#what-you-can-ask) · [Install](#install-on-windows) · [Gemini](#add-gemini) · [Do and don't](#do-and-dont) · [Choose an AI](#which-ai-should-you-choose) · [Measurements](#measurements) · [Limits](#known-limits)
+
+[![Parlécran: I talk, it sees, it acts, it answers. Click to watch the film.](media/film-affiche.jpg)](media/parlecran-film.mp4)
+
+*The film, 1 min 45, with sound, in French with English captions. Sample desktop and answers, synthetic voices. [The words and credits](media/film.md#the-introduction-film).*
 
 ### Why Parlécran?
 
