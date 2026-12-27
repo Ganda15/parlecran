@@ -19,6 +19,10 @@ const {
   usedUp,
   nextStep,
   spokenAgain,
+  severalParts,
+  nextPart,
+  wholeRequest,
+  goOn,
 } = require("./gemini-wire");
 const { liveModels } = require("./providers");
 const { untrusted } = require("./certificates");
@@ -334,9 +338,12 @@ class Gemini {
       if (this.loud >= 4) this.barge();
     }
   }
-  begin() {
+  begin(spoken = false) {
     this.turn?.controller.abort();
     const turn = (this.turn = {
+      spoken,
+      checks: 0,
+      resumed: 0,
       rounds: 0,
       again: 0,
       reply: "",
@@ -364,14 +371,27 @@ class Gemini {
         turn.pacing = 0;
         return;
       }
+      // Words can be written down after their request has ended. They look like
+      // a new one that never gets an answer. That must not end the talk.
+      if (turn.spoken && !turn.answered && !turn.rounds && !this.unheard) {
+        this.unheard = true;
+        this.note?.("silent");
+        turn.controller.abort();
+        this.turn = null;
+        this.missed(!turn.heard?.trim());
+        return this.renewIfIdle();
+      }
       this.fail("Gemini Live timed out. Start again to retry.");
     };
-    this.timer = setTimeout(expire, 30000);
+    const quick = turn.spoken && !turn.answered && !turn.rounds;
+    this.timer = setTimeout(expire, quick && !this.unheard ? 15000 : 30000);
   }
   async ask(text) {
     if (this.closed) return;
     this.sound?.(null);
+    this.forget();
     const turn = this.begin();
+    turn.request = text;
     turn.preparing = true;
     await this.connect();
     if (this.turn !== turn) return;
@@ -396,6 +416,7 @@ class Gemini {
   // Only constrain the next tool call. A transcript never triggers input by itself.
   expect(turn, raw) {
     if (turn.rounds || typeof raw !== "string") return;
+    turn.expected = raw;
     const text = raw
       .trim()
       .replace(/[.!?]+$/, "")
@@ -454,16 +475,29 @@ class Gemini {
       this.barge();
       return;
     }
+    // Words that arrive late were said before the work went on. They come first.
+    if (
+      e.transcript?.trim() &&
+      this.streaming &&
+      this.turn?.resumed &&
+      !this.turn.spoken
+    ) {
+      this.turn.resumed = 2;
+      this.barge();
+      this.forget();
+    }
     if (e.spoken && this.streaming) {
       this.speaking = false;
       if (!this.turn) {
         // Video keeps arriving during recognition and planning. A newer
         // layout cannot confirm the target of the first spoken action.
-        const turn = this.begin();
+        const turn = this.begin(true);
         turn.requestFrame = this.screen?.previous;
         turn.requestVersion = this.screen?.version;
       }
     }
+    // Somebody did say something, so that decides what happens now.
+    if (e.transcript?.trim()) this.forget();
     const turn = this.turn;
     // Never let a frame, a greeting or a late response initiate desktop input.
     if (!turn || turn.preparing) return;
@@ -474,8 +508,13 @@ class Gemini {
         : e.transcript;
       this.expect(turn, turn.heard);
     }
-    if (e.delta || e.visible || e.calls?.length) turn.answered = true;
-    for (const piece of e.sound ?? []) this.sound?.(piece);
+    if (e.delta || e.visible || e.calls?.length) {
+      turn.answered = true;
+      this.unheard = false;
+    }
+    // The person already heard the answer. This one is only for the app.
+    if (turn.checking && !e.calls?.length && !e.done) return;
+    for (const piece of (!turn.checking && e.sound) || []) this.sound?.(piece);
     if (e.visible && turn.written !== null) {
       const text = (turn.written ?? "") + e.visible;
       turn.written = text.length <= spacingLimit ? text : null;
@@ -501,11 +540,39 @@ class Gemini {
         return;
       }
       if (turn.pending) return;
+      if (turn.checking) {
+        turn.controller.abort();
+        this.turn = null;
+        clearTimeout(this.timer);
+        this.done(turn.kept || "Done");
+        return this.renewIfIdle();
+      }
       // Google sometimes loses a whole answer, even one with a step in it.
       // It sent nothing to do then, so it can decide again on a new picture.
       const lost = this.direct && !turn.answered;
       if (turn.heard?.trim()) turn.asked ??= spokenAgain;
       if (lost && turn.asked && turn.again < 2) return this.again(turn);
+      // Without a word to say, one more look can't hurt either.
+      const whole = turn.request ?? turn.heard;
+      if (
+        this.direct &&
+        !lost &&
+        turn.rounds &&
+        turn.rounds !== turn.checked &&
+        turn.checks < 3 &&
+        severalParts(whole)
+      ) {
+        turn.checks++;
+        turn.checked = turn.rounds;
+        turn.kept = finalReply(turn).trim();
+        turn.checking = true;
+        turn.reply = "";
+        turn.written = turn.splits = undefined;
+        turn.asked = wholeRequest(whole);
+        turn.again = 0;
+        this.note?.("checked");
+        return this.again(turn);
+      }
       turn.controller.abort();
       this.turn = null;
       clearTimeout(this.timer);
@@ -549,7 +616,8 @@ class Gemini {
   }
   async execute(turn, calls) {
     if (calls.every((c) => this.seen.has(c.id))) return;
-    const single = !!(turn.builtin || turn.target);
+    turn.checking = false;
+    let single = !!(turn.builtin || turn.target);
     if (single && turn.pending) return;
     // It can also send the next call while the first one still runs. The result
     // of the first one brings the new picture.
@@ -684,6 +752,14 @@ class Gemini {
         turn.partly = results.some(({ response }) =>
           /\bnot sent\b/i.test(response.output),
         );
+      // “New tab” can be the start of “new tab and open my mail”. The rest was
+      // written down while the first part ran, so there is more to do.
+      const bare = (text) => (text ?? "").replace(/[\s.!?]+$/, "").trim();
+      if (single && turn.heard && bare(turn.heard) !== bare(turn.expected)) {
+        single = false;
+        turn.builtin = turn.target = null;
+        this.note?.("late");
+      }
       // The app already knows when an exact one-step request is complete.
       // Acknowledge it without asking the model to act or narrate again.
       if (single) {
@@ -704,25 +780,74 @@ class Gemini {
       this.deadline(turn);
       turn.answered = false;
       turn.again = 0;
-      turn.asked = nextStep;
+      const whole = turn.request ?? turn.heard;
+      turn.asked =
+        this.direct && severalParts(whole) ? nextPart(whole) : nextStep;
       // The answer that asked for these steps may still be going on.
       turn.handed = turn.toolTurn;
-      for (const message of this.wire.results(results, view.data))
+      for (const message of this.wire.results(
+        results,
+        view.data,
+        false,
+        turn.asked,
+      ))
         this.send(message);
     } catch (e) {
       if (this.turn === turn) throw e;
     }
   }
+  // Everything stops at once when somebody may be speaking.
   barge() {
-    if (!this.turn) return;
+    const { turn } = this;
+    if (!turn) return;
     this.sound?.(null);
-    this.turn.controller.abort();
+    turn.controller.abort();
     this.turn = null;
     clearTimeout(this.timer);
     this.cancel();
     this.done("Listening…");
+    if (!this.direct || !this.streaming || turn.resumed >= 2) return;
+    if (turn.rounds) {
+      this.halted = turn;
+      this.note?.("noise");
+    }
+    if (this.halted) this.waitForWords();
+  }
+  // A cough or a chair isn't a new request. When no words follow, the work that
+  // it stopped goes on.
+  waitForWords() {
+    clearTimeout(this.waiting);
+    this.waiting = setTimeout(
+      () => this.resume().catch((e) => this.fail(e.message)),
+      this.noiseWait ?? 2500,
+    );
+  }
+  forget() {
+    clearTimeout(this.waiting);
+    this.halted = null;
+  }
+  async resume() {
+    const { halted } = this;
+    if (!halted || this.closed || !this.ready || !this.streaming) return;
+    // A sound that still goes on, or a turn without words so far.
+    if (this.speaking || (this.turn && !this.turn.answered)) {
+      if ((halted.waits = (halted.waits ?? 0) + 1) > 4) return this.forget();
+      return this.waitForWords();
+    }
+    this.forget();
+    if (this.turn) return;
+    const turn = this.begin();
+    turn.request = halted.request ?? halted.heard;
+    turn.rounds = halted.rounds;
+    turn.checks = halted.checks;
+    turn.resumed = halted.resumed + 1;
+    turn.asked = goOn(turn.request);
+    this.note?.("resumed");
+    await this.again(turn);
+    turn.again = 0;
   }
   interrupt() {
+    this.forget();
     this.sound?.(null);
     this.turn?.controller.abort();
     this.cancel();
@@ -735,6 +860,7 @@ class Gemini {
     }
   }
   disconnect({ keepDeadline = false } = {}) {
+    this.forget();
     clearTimeout(this.timeout);
     if (!keepDeadline) clearTimeout(this.timer);
     this.screen?.close();

@@ -15,6 +15,27 @@ function prompt(preferences) {
 // What goes with the picture after a step.
 const nextStep =
   "The screen after that step. Don’t repeat what the result says was sent. If nothing is left to do, answer in one short sentence. Otherwise do the next step.";
+// A request with more than one part, such as “open Chrome and look for a hotel”.
+// Gemini tends to stop after the first part and ask what to do next.
+const parts =
+  /[,;]|(?:^|\s)(?:and|then|after|et|puis|ensuite|après|enfin|மற்றும்|பிறகு)(?=\s)/iu;
+const severalParts = (text) =>
+  typeof text === "string" &&
+  (parts.test(text.trim()) || text.trim().split(/\s+/).length >= 12);
+const quoted = (text) => "“" + text.trim().slice(0, 600) + "”";
+const nextPart = (request) =>
+  "The screen after that step. The whole request was " +
+  quoted(request) +
+  ". Don’t repeat what the result says was sent. If a part of it is still missing, do that part now, without speaking first. Only when every part is done, answer in one short sentence. Never ask what to do next.";
+const wholeRequest = (request) =>
+  "This is the screen now. The whole request was " +
+  quoted(request) +
+  ". If a part of it is still missing, do that part now, without speaking. Don’t repeat a part that is done. If nothing is missing, or you need an answer from the person first, say only “Done”.";
+// A noise stopped the work, and nobody said anything.
+const goOn = (request) =>
+  "Nobody spoke, that was only a noise. This is the screen now. " +
+  (request?.trim() ? "The whole request was " + quoted(request) + ". " : "") +
+  "Carry on with the parts of my request that are still missing, without speaking first. Don’t repeat what is done. If nothing is missing, answer in one short sentence.";
 // A spoken request whose answer Google lost. Its words are in the conversation.
 const spokenAgain =
   "Your answer to what I just said got lost, and nothing was done. This is the screen now. Do what I asked.";
@@ -76,7 +97,13 @@ function google(key, model, preferences, tool = baseTool, voiceName) {
         inputAudioTranscription: {},
         outputAudioTranscription: {},
         realtimeInputConfig: {
-          automaticActivityDetection: { silenceDurationMs: 260 },
+          automaticActivityDetection: {
+            // Live starts very sensitive, and a click or a chair then stops
+            // the work.
+            startOfSpeechSensitivity: "START_SENSITIVITY_LOW",
+            // People pause to find a word. A quarter of a second cut them off.
+            silenceDurationMs: 700,
+          },
         },
         contextWindowCompression: { slidingWindow: {} },
         sessionResumption: handle ? { handle } : {},
@@ -104,10 +131,10 @@ function google(key, model, preferences, tool = baseTool, voiceName) {
     // Google shrinks a picture inside of a result to a thumbnail, without
     // saying so. The next click then misses by far. So the results wait
     // silently for the picture, which arrives in full as its own turn.
-    results: (calls, data, finished = false) => {
+    results: (calls, data, finished = false, text = nextStep) => {
       for (const call of calls) call.scheduling = "SILENT";
       const results = { toolResponse: { functionResponses: calls } };
-      return finished ? [results] : [results, turn(nextStep, data)];
+      return finished ? [results] : [results, turn(text, data)];
     },
     read(e) {
       const content = e.serverContent;
@@ -228,4 +255,14 @@ function router(key, model, preferences, tool = baseTool) {
     },
   };
 }
-module.exports = { google, router, usedUp, nextStep, spokenAgain };
+module.exports = {
+  google,
+  router,
+  usedUp,
+  nextStep,
+  spokenAgain,
+  severalParts,
+  nextPart,
+  wholeRequest,
+  goOn,
+};

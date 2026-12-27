@@ -4817,6 +4817,43 @@ function tr(text, values) {
 // Chinese, Traditional Chinese, Tamil. Missing words would mix two languages on a page.
 const ownLanguages = ["fr", "ko", "zh-Hans", "zh-Hant", "ta"];
 const ownTexts = {
+  Languages: ["Langues", "언어", "语言", "語言", "மொழிகள்"],
+  "Menus: {menus}. Voice: {voice}.": [
+    "Menus : {menus}. Voix : {voice}.",
+    "메뉴: {menus}. 음성: {voice}.",
+    "菜单：{menus}。语音：{voice}。",
+    "選單：{menus}。語音：{voice}。",
+    "மெனு: {menus}. குரல்: {voice}.",
+  ],
+  "1. Menus and buttons": [
+    "1. Menus et boutons",
+    "1. 메뉴와 버튼",
+    "1. 菜单和按钮",
+    "1. 選單和按鈕",
+    "1. மெனுவும் பட்டன்களும்",
+  ],
+  "2. The language you speak": [
+    "2. La langue que vous parlez",
+    "2. 말하는 언어",
+    "2. 您说的语言",
+    "2. 您說的語言",
+    "2. நீங்கள் பேசும் மொழி",
+  ],
+  "Another language": [
+    "Une autre langue",
+    "다른 언어",
+    "其他语言",
+    "其他語言",
+    "வேறு மொழி",
+  ],
+  "A new menu language restarts the app. If you spoke the old one, the voice changes too.":
+    [
+      "Changer la langue des menus redémarre l’application. Si vous parliez l’ancienne, la voix change aussi.",
+      "메뉴 언어를 바꾸면 앱이 다시 시작됩니다. 이전 언어로 말하고 있었다면 음성 언어도 함께 바뀝니다.",
+      "更改菜单语言会重新启动应用。如果您之前使用旧语言说话，语音语言也会随之更改。",
+      "變更選單語言會重新啟動應用程式。如果您之前使用舊語言說話，語音語言也會一併變更。",
+      "மெனு மொழியை மாற்றினால் செயலி மறுதொடக்கம் ஆகும். நீங்கள் பழைய மொழியில் பேசியிருந்தால், குரலும் மாறும்.",
+    ],
   French: ["française", "프랑스어", "法语", "法語", "பிரெஞ்சு"],
   English: ["anglaise", "영어", "英语", "英語", "ஆங்கில"],
   "In French and English. Nothing is sent.": [
@@ -4888,21 +4925,6 @@ const ownTexts = {
     "報告和課程",
     "அறிக்கைகளும் பாடங்களும்",
   ],
-  "App language": [
-    "Langue de l’application",
-    "앱 언어",
-    "应用语言",
-    "應用程式語言",
-    "செயலியின் மொழி",
-  ],
-  "The app restarts in the new language. If you spoke the old one, the voice changes too.":
-    [
-      "L’application redémarre dans la nouvelle langue. Si vous parliez l’ancienne, la voix change aussi.",
-      "앱이 새 언어로 다시 시작됩니다. 이전 언어로 말하고 있었다면 음성 언어도 함께 바뀝니다.",
-      "应用会以新语言重新启动。如果您之前使用旧语言说话，语音语言也会随之更改。",
-      "應用程式會以新語言重新啟動。如果您之前使用舊語言說話，語音語言也會一併變更。",
-      "செயலி புதிய மொழியில் மறுதொடக்கம் ஆகும். நீங்கள் பழைய மொழியில் பேசியிருந்தால், குரலும் மாறும்.",
-    ],
   "Ask Gemini for a report or a lesson and it is saved here. Pick a folder of your Obsidian vault to find it there.":
     [
       "Demandez un rapport ou une leçon à Gemini : le fichier arrive ici. Choisissez un dossier de votre coffre Obsidian pour l’y retrouver.",

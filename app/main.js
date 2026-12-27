@@ -910,8 +910,12 @@ function change(name, value) {
   // Every window and menu is written in one language, so start again.
   if (name === "uiLanguage") {
     stop();
-    app.relaunch();
+    // Settings opens again, so the change can be seen at once.
+    const args = process.argv.slice(1).filter((arg) => arg !== "--settings");
+    app.relaunch({ args: [...args, "--settings"] });
     setTimeout(() => app.quit(), 200);
+    // Something that holds on to the app must not leave it half changed.
+    setTimeout(() => app.exit(0), 3000).unref?.();
   }
   if (name === "show") applyPresence();
   // These shape a session, so the next request starts a new one.
@@ -3458,6 +3462,7 @@ function connect() {
     prepare,
     screens: looksAround,
     notes: mode === "gemini",
+    note: (why) => timings?.note("task", { why }),
     tr: trace,
     provider: mode,
     model: modelSettings(config, providerEnv)[mode],

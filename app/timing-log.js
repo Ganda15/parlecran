@@ -3,8 +3,10 @@ const path = require("node:path");
 
 // The log can only hold these words, times and shares. Anything else, such as
 // what somebody said or what's on the screen, has no way in.
-const events = ["screen", "action", "end"];
+const events = ["screen", "action", "end", "task"];
 const words = {
+  // Why a spoken task went on or stopped.
+  why: ["noise", "resumed", "checked", "late", "silent"],
   kind: ["began", "settled", "small", "moving"],
   route: ["command", "voice"],
   result: [

@@ -4,13 +4,13 @@
 
 [English version](README.en.md) · [Comment ça marche](docs/comment-ca-marche.md) · [Sécurité](SECURITE.md) · [Utiliser son propre serveur](docs/serveur.md)
 
-> **Version d'essai 0.1.2.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
+> **Version d'essai 0.1.3.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
 
 ## Ce que Parlécran ajoute
 
 | Fonction | Exemple |
 | --- | --- |
-| Interface en français | Se change dans **Réglages > Plus > Langue de l'application** : français, anglais, tamoul, coréen, chinois |
+| Interface en français | Menus et voix se choisissent dans **Réglages > Langues** : français, anglais, tamoul, coréen, chinois |
 | Commandes françaises immédiates, sans IA | « Ouvre Chrome », « Descends un peu », « Nouvel onglet » |
 | Voix naturelle de Gemini | Cinq voix dans **Réglages > Voix** |
 | Plusieurs écrans | « Regarde l'écran 2 ». L'IA voit un écran à la fois |
@@ -24,7 +24,7 @@ Le contrôle du bureau, les demandes d'autorisation et la connexion aux différe
 
 | Appareil | État |
 | --- | --- |
-| Windows 10 et 11 | La version 0.1.0 démarre sur un vrai PC. Les corrections de la 0.1.1 et de la 0.1.2 restent à essayer |
+| Windows 10 et 11 | La version 0.1.0 démarre sur un vrai PC. Les corrections de la 0.1.3 restent à essayer |
 | Mac | Prévu par OpenSky, avec un démarreur ajouté ici. **Pas encore essayé sur un vrai Mac** |
 | Linux | Les tests automatiques passent. Pas essayé sur un vrai bureau |
 | Android, iPhone, iPad | Non. Voir [pourquoi](docs/comment-ca-marche.md#et-sur-un-téléphone-) |

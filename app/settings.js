@@ -238,6 +238,14 @@ const pages = {
               })
             : tr("Turned into text on {computer}", { computer: here() }),
       ),
+      section(
+        "languages",
+        mine("Languages"),
+        mine("Menus: {menus}. Voice: {voice}.", {
+          menus: uiLanguages.find(({ value }) => value === prefs.locale)?.title,
+          voice: languageName(prefs.language),
+        }),
+      ),
       section("ask", tr("Ask before"), tr(askNames[prefs.reviewMode])),
       section(
         "access",
@@ -449,7 +457,6 @@ const pages = {
         prefs.voice,
         attempt((on) => set("voice", on)),
       ),
-      section("language", tr("Language"), languageName(prefs.language)),
       prefs.voice &&
         toggles(
           tr("Start listening when Opensky opens"),
@@ -662,11 +669,6 @@ const pages = {
         tr("How Opensky should work with you"),
       ),
       section("notes", mine("Notes and memory"), mine("Reports and lessons")),
-      section(
-        "appLanguage",
-        mine("App language"),
-        uiLanguages.find(({ value }) => value === prefs.locale)?.title,
-      ),
       prefs.screens?.length > 0 &&
         h(".lab", null, tr("Screen to share until you quit")),
       prefs.screens?.length > 0 &&
@@ -820,19 +822,45 @@ const pages = {
       ),
     ];
   },
-  appLanguage() {
+  // Both choices together, each under its own heading. They were on two pages
+  // that looked alike.
+  languages() {
+    const few = ["fr", "en", "ta"];
+    const spoken = spokenLanguages().filter(({ id }) => few.includes(id));
+    if (!["auto", ...few].includes(prefs.language))
+      spoken.push(
+        ...spokenLanguages().filter(({ id }) => id === prefs.language),
+      );
     return [
+      h(".lab", null, mine("1. Menus and buttons")),
       choices(
-        mine("App language"),
+        mine("1. Menus and buttons"),
         uiLanguages,
         prefs.locale,
         attempt((id) => id !== prefs.locale && set("uiLanguage", id)),
       ),
       tip(
         mine(
-          "The app restarts in the new language. If you spoke the old one, the voice changes too.",
+          "A new menu language restarts the app. If you spoke the old one, the voice changes too.",
         ),
       ),
+      h(".lab", null, mine("2. The language you speak")),
+      choices(
+        mine("2. The language you speak"),
+        [
+          {
+            value: "auto",
+            title: tr("Automatic"),
+            detail: tr("Switches as you do"),
+          },
+          ...spoken
+            .sort((a, b) => few.indexOf(a.id) - few.indexOf(b.id))
+            .map((l) => ({ value: l.id, title: l.own || l.here })),
+        ],
+        prefs.language,
+        attempt((id) => set("language", id)),
+      ),
+      section("language", mine("Another language"), ""),
     ];
   },
   notes() {
@@ -893,7 +921,6 @@ const titles = {
   models: ["More models", "ai"],
   switch: ["Switch AI", "ai"],
   voice: ["Voice", "main"],
-  language: ["Language", "voice"],
   ask: ["Ask before", "main"],
   access: ["Access", "main"],
   checks: ["Computer check", "access"],
@@ -904,8 +931,11 @@ const titles = {
   get notes() {
     return [mine("Notes and memory"), "more"];
   },
-  get appLanguage() {
-    return [mine("App language"), "more"];
+  get languages() {
+    return [mine("Languages"), "main"];
+  },
+  get language() {
+    return [mine("Another language"), "languages"];
   },
   updates: ["Updates", "more"],
 };

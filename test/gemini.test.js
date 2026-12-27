@@ -1911,3 +1911,163 @@ test("Gemini can save a note, and hears why a bad one was refused", async (t) =>
   assert.deepEqual(seen, [[step]]);
   assert.deepEqual(errors, []);
 });
+
+// A spoken request, up to the moment when the first step has run.
+async function firstStep(t, words, options) {
+  const notes = [];
+  const all = setup(t, "gemini", {
+    note: (why) => notes.push(why),
+    noiseWait: 20,
+    ...options,
+  });
+  const ws = await start(all.bot);
+  all.bot.audio(new Uint8Array(640));
+  await flush();
+  ws.message({ serverContent: { inputTranscription: { text: words } } });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  ws.message({ serverContent: { turnComplete: true } });
+  await flush();
+  assert.equal(all.actions.length, 1);
+  return { ...all, ws, notes };
+}
+const says = async (ws, text) => {
+  ws.message({ serverContent: { outputTranscription: { text } } });
+  ws.message({ serverContent: { turnComplete: true } });
+  await flush();
+};
+const lastWords = (ws) =>
+  ws.sent.findLast((m) => m.clientContent).clientContent.turns[0].parts[1].text;
+
+test("people get time to finish a sentence, and small noises don’t count", async (t) => {
+  const { bot } = setup(t);
+  const ws = await start(bot);
+  const detection =
+    ws.sent[0].setup.realtimeInputConfig.automaticActivityDetection;
+  assert.equal(detection.startOfSpeechSensitivity, "START_SENSITIVITY_LOW");
+  assert(detection.silenceDurationMs >= 600);
+});
+
+test("a request with two parts isn’t over after the first one", async (t) => {
+  const { ws, answers, actions, errors, status, notes } = await firstStep(
+    t,
+    "Ouvre Chrome et cherche un hôtel",
+  );
+  assert.match(lastWords(ws), /Ouvre Chrome et cherche un hôtel/);
+  await says(ws, "Chrome est ouvert. Et maintenant ?");
+  assert.deepEqual(answers, [], "It checks first");
+  assert.match(lastWords(ws), /still missing/);
+  ws.message({
+    toolCall: {
+      functionCalls: [
+        {
+          ...call,
+          id: "two",
+          args: { steps: [{ ...label[0], x: 100 }] },
+        },
+      ],
+    },
+  });
+  await flush();
+  ws.message({ serverContent: { turnComplete: true } });
+  await flush();
+  assert.equal(actions.length, 2);
+  await says(ws, "Voici des hôtels.");
+  // The answer to the second check is for the app, not for the person.
+  await says(ws, "Done");
+  assert.deepEqual(answers, ["Voici des hôtels."]);
+  assert(!status.includes("Done"));
+  assert.deepEqual([notes, errors], [["checked", "checked"], []]);
+});
+
+test("a request with one part is over at once", async (t) => {
+  const { ws, answers } = await firstStep(t, "Ouvre Chrome");
+  await says(ws, "Chrome est ouvert.");
+  assert.deepEqual(answers, ["Chrome est ouvert."]);
+});
+
+test("after a noise the work goes on, after words it doesn’t", async (t) => {
+  const { setTimeout: wait } = require("node:timers/promises");
+  const noise = await firstStep(t, "Ouvre Chrome");
+  noise.ws.message({ serverContent: { interrupted: true } });
+  assert.deepEqual([noise.answers, noise.cancelled()], [["Listening…"], 1]);
+  await wait(60);
+  assert.match(lastWords(noise.ws), /only a noise.*Ouvre Chrome/s);
+  await says(noise.ws, "Chrome est ouvert.");
+  assert.equal(noise.answers.at(-1), "Chrome est ouvert.");
+  assert.deepEqual(noise.notes, ["noise", "resumed"]);
+
+  const words = await firstStep(t, "Ouvre Chrome");
+  const sent = words.ws.sent.length;
+  words.ws.message({ serverContent: { interrupted: true } });
+  words.ws.message({
+    serverContent: { inputTranscription: { text: "Arrête" } },
+  });
+  await wait(60);
+  assert.equal(words.ws.sent.length, sent, "Nothing goes on");
+
+  // Written down after the work went on: they still stop it.
+  const late = await firstStep(t, "Ouvre Chrome");
+  late.ws.message({ serverContent: { interrupted: true } });
+  await wait(60);
+  late.ws.message({
+    serverContent: { inputTranscription: { text: "Arrête" } },
+  });
+  assert.equal(late.cancelled(), 2);
+  await wait(60);
+  assert.deepEqual(late.notes, ["noise", "resumed"]);
+
+  // Stop ends it for good.
+  const stopped = await firstStep(t, "Ouvre Chrome");
+  stopped.ws.message({ serverContent: { interrupted: true } });
+  stopped.bot.close();
+  await wait(60);
+  assert.deepEqual(stopped.notes, ["noise"]);
+});
+
+test("a short command that was only the start of a request doesn’t end it", async (t) => {
+  const running = Promise.withResolvers();
+  const notes = [];
+  const { bot, answers, errors } = setup(t, "gemini", {
+    act: () => running.promise,
+    note: (why) => notes.push(why),
+  });
+  const ws = await start(bot);
+  bot.audio(new Uint8Array(640));
+  await flush();
+  const hear = (text) =>
+    ws.message({ serverContent: { inputTranscription: { text } } });
+  hear("Scroll down");
+  ws.message({
+    toolCall: {
+      functionCalls: [
+        {
+          ...call,
+          args: { steps: [{ action: "scroll", effect: "none", dy: 500 }] },
+        },
+      ],
+    },
+  });
+  await flush();
+  hear(" and open the first link");
+  running.resolve("Executed");
+  for (let i = 0; i < 5; i++) await flush();
+  assert.deepEqual([answers, errors, notes], [[], [], ["late"]]);
+  assert.match(lastWords(ws), /open the first link/);
+});
+
+test("words written down too late don’t end the talk", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const missed = [];
+  const { bot, errors } = setup(t, "gemini", { missed: (q) => missed.push(q) });
+  const ws = await start(bot);
+  bot.audio(new Uint8Array(640));
+  await flush();
+  ws.message({ serverContent: { inputTranscription: { text: "late" } } });
+  t.mock.timers.tick(15001);
+  assert.deepEqual([missed, errors, bot.turn], [[false], [], null]);
+  // A connection that really is silent still says so.
+  ws.message({ serverContent: { inputTranscription: { text: "again" } } });
+  t.mock.timers.tick(30001);
+  assert.equal(errors.length, 1);
+});
