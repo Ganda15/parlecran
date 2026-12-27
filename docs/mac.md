@@ -9,7 +9,7 @@ Il faut macOS 13 ou plus, et [Node.js](https://nodejs.org/) 22.13 ou plus.
 ## Installer
 
 1. Sur la page du projet, cliquez sur **Code**, puis **Download ZIP**. Si le ZIP ne s'ouvre pas tout seul, double-cliquez dessus.
-2. Si OpenSky est ouvert, quittez-le : les deux utilisent le même raccourci.
+2. Si OpenSky ou Skydive est ouvert, quittez-le : ils utilisent aussi **Ctrl + Espace** au départ. Vous pourrez choisir un autre raccourci dans les réglages de Parlécran.
 3. Ouvrez l'application **Terminal** : touches **Commande + Espace**, tapez `Terminal`, puis **Entrée**.
 4. Tapez `bash`, puis un espace. Faites glisser le fichier `Demarrer.command` dans la fenêtre de Terminal, puis appuyez sur **Entrée**.
 5. Si macOS demande l'accès au dossier Téléchargements pour Terminal, choisissez **Autoriser**.
@@ -67,7 +67,7 @@ You need macOS 13 or later, and [Node.js](https://nodejs.org/) 22.13 or later.
 ## Install
 
 1. On the project page, click **Code**, then **Download ZIP**. If the ZIP doesn't open by itself, double-click it.
-2. If OpenSky is open, quit it. Both use the same shortcut.
+2. If OpenSky or Skydive is open, quit it. They also start with **Ctrl + Space**. You can choose another shortcut in Parlécran's settings.
 3. Open the **Terminal** app: press **Command + Space**, type `Terminal`, then press **Enter**.
 4. Type `bash` and a space. Drag the file `Demarrer.command` into the Terminal window, then press **Enter**.
 5. If macOS asks whether Terminal may use the Downloads folder, choose **Allow**.

@@ -34,7 +34,9 @@ J'ai trois raisons de la publier séparément.
 | **Gemini 4 Live** | 10 sur 10 | 1,26 s |
 | ChatGPT, GPT-6.3 Astra Fast | 7 sur 10 | 2,94 s |
 
-*Un seul essai par IA, sur une page de recette et sur un Mac. [Voir la mesure](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md). Il écrit aussi que, dans OpenSky, Gemini Live est [ce qui se rapproche le plus](docs/fast-voice.md) de Skydive, l'assistant d'OpenAI. Je n'ai pas comparé Parlécran et Skydive.*
+*Un seul essai par IA, sur une page de recette et sur un Mac. [Voir la mesure](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md). Il écrit aussi que, dans OpenSky, Gemini Live est [ce qui se rapproche le plus](docs/fast-voice.md) de Skydive, l'assistant d'OpenAI.*
+
+**Et Skydive ?** Au 27 décembre 2026, dans l'Espace économique européen, en Suisse et au Royaume-Uni, Skydive demande une place Premium de ChatGPT Business. L'offre Pro ne l'inclut pas dans ces pays ([aide d'OpenAI](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)). Parlécran fonctionne avec votre propre clé ou avec une IA sur votre PC. Je n'ai comparé ni leur vitesse, ni leur qualité.
 
 ### OpenSky ou Parlécran ?
 
@@ -110,14 +112,21 @@ Chaque personne utilise **sa propre clé**.
 
 **Prix.** L'application est gratuite. Google fixe ses propres prix et ses limites gratuites : voir sa [page de prix](https://ai.google.dev/gemini-api/docs/pricing). Si la facturation est activée, le temps où le micro est ouvert est payant, même en silence.
 
-**En Europe.** Les [conditions de Google](https://ai.google.dev/gemini-api/terms) demandent d'utiliser les services payants quand on met une application à disposition de personnes de l'Espace économique européen, de Suisse ou du Royaume-Uni. Nous n'avons pas de réponse certaine pour une application où chacun apporte sa clé. Lisez ces conditions avant un usage autre que personnel.
+**Les règles de Google.** Avant d'utiliser Gemini, lisez [ses conditions](https://ai.google.dev/gemini-api/terms). En résumé, au 27 décembre 2026 :
+
+- **Âge :** il faut avoir 18 ans ou plus.
+- **Usage :** Google destine l'API Gemini aux développeurs, pour un usage professionnel, et non au grand public.
+- **Europe :** une application proposée dans l'Espace économique européen, en Suisse ou au Royaume-Uni doit passer par les services payants. Utilisez une clé avec la facturation activée.
+- **Données :** Google peut les garder un moment dans tout pays où il a des installations, donc aussi hors de l'Union européenne.
+
+Nous n'avons pas trouvé de réponse officielle pour une application gratuite où chacun apporte sa clé. En cas de doute, choisissez [une IA sur votre PC](docs/local.md) : ces règles ne la concernent pas.
 
 ### À faire et à ne pas faire
 
 | À faire | À ne pas faire |
 | --- | --- |
 | Demander une chose à la fois | Laisser l'assistant agir seul sur un site inconnu |
-| Laisser la souris et le clavier pendant qu'il travaille. Sinon, il se met en pause | Ouvrir votre banque, vos e-mails ou un mot de passe quand le micro est ouvert avec Gemini |
+| Attendre qu'il ait fini avant de cliquer ou de taper. Sinon, il peut se mettre en pause | Ouvrir votre banque, vos e-mails ou un mot de passe quand le micro est ouvert avec Gemini |
 | Appuyer sur **Stop** dès que vous avez fini | Dicter un mot de passe ou un numéro de carte |
 | Lire chaque question avant d'autoriser | Régler **Demander avant** sur **Jamais** |
 | Fixer une limite de dépense chez Google | Mettre votre clé dans ce dépôt, un message ou une capture d'écran |
@@ -159,7 +168,9 @@ Une simulation n'est pas un taux de réussite sur votre PC. Détails et façon d
 
 ### Participer
 
-Les essais sur Mac et les corrections de français sont les plus utiles. Voir [CONTRIBUTING.md](CONTRIBUTING.md) et [le journal des versions](CHANGELOG.md). Le code de Parlécran a été écrit avec l'aide d'une IA. Pour le projet d'origine, adressez-vous à [OpenSky](https://github.com/saadkamal/opensky).
+Tout le monde peut proposer un changement : faites votre copie, créez une branche, puis envoyez une *pull request*. Personne n'écrit directement dans `main`. Chaque proposition est relue avant d'être acceptée. Les étapes sont dans [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Les essais sur Mac et les corrections de français sont les plus utiles. Voir aussi [le journal des versions](CHANGELOG.md). Le code de Parlécran a été écrit avec l'aide d'une IA. Pour le projet d'origine, adressez-vous à [OpenSky](https://github.com/saadkamal/opensky).
 
 ---
 
@@ -192,7 +203,9 @@ I have three reasons to publish it separately.
 | **Gemini 4 Live** | 10 of 10 | 1.26 s |
 | ChatGPT, GPT-6.3 Astra Fast | 7 of 10 | 2.94 s |
 
-*One run per AI, on one recipe page and one Mac. [See the measurement](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md). OpenSky's author also writes that, in OpenSky, Gemini Live [comes closest](docs/fast-voice.md) to Skydive, OpenAI's assistant. I haven't compared Parlécran with Skydive.*
+*One run per AI, on one recipe page and one Mac. [See the measurement](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md). OpenSky's author also writes that, in OpenSky, Gemini Live [comes closest](docs/fast-voice.md) to Skydive, OpenAI's assistant.*
+
+**What about Skydive?** As of December 27, 2026, in the European Economic Area, Switzerland and the United Kingdom, Skydive needs a Premium seat in ChatGPT Business. The Pro plan doesn't include it in these countries ([OpenAI help](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)). Parlécran works with your own key or with an AI on your PC. I haven't compared their speed or their quality.
 
 ### OpenSky or Parlécran?
 
@@ -268,14 +281,21 @@ Each person uses **their own key**.
 
 **Price.** The app is free. Google sets its own prices and free limits: see its [pricing page](https://ai.google.dev/gemini-api/docs/pricing). If billing is on, the time with the microphone open is charged, even in silence.
 
-**In Europe.** [Google's terms](https://ai.google.dev/gemini-api/terms) ask for paid services when you make an app available to people in the European Economic Area, Switzerland or the United Kingdom. We have no certain answer for an app where each person brings their own key. Read the terms before any use that isn't personal.
+**Google's rules.** Before you use Gemini, read [its terms](https://ai.google.dev/gemini-api/terms). In short, as of December 27, 2026:
+
+- **Age:** you must be 18 or over.
+- **Use:** Google intends the Gemini API for developers, for professional or business purposes, not for consumers.
+- **Europe:** an app offered in the European Economic Area, Switzerland or the United Kingdom must use the paid services. Use a key with billing turned on.
+- **Data:** Google may keep it for a time in any country where it has facilities, so also outside the European Union.
+
+We found no official answer for a free app where each person brings their own key. If in doubt, choose [an AI on your PC](docs/local.md): these rules don't apply to it.
 
 ### Do and don't
 
 | Do | Don't |
 | --- | --- |
 | Ask for one thing at a time | Let the assistant act alone on a site you don't know |
-| Leave the mouse and keyboard alone while it works. Otherwise it pauses | Open your bank, email or a password while the microphone is open with Gemini |
+| Wait until it has finished before you click or type. Otherwise it can pause | Open your bank, email or a password while the microphone is open with Gemini |
 | Press **Stop** as soon as you've finished | Dictate a password or a card number |
 | Read each question before you allow it | Set **Ask before** to **Never** |
 | Set a spending limit with Google | Put your key in this repository, a message or a screenshot |
@@ -316,7 +336,9 @@ A simulation is not a success rate on your PC. Details and how to repeat the mea
 
 ### Take part
 
-Tests on a Mac and corrections to the French are the most useful. See [CONTRIBUTING.md](CONTRIBUTING.md#english) and [the version history](CHANGELOG.md#english). Parlécran's code was written with the help of an AI. For the original project, go to [OpenSky](https://github.com/saadkamal/opensky).
+Anyone can propose a change: make your copy, create a branch, then send a pull request. Nobody writes directly to `main`. Every proposal is read before it is accepted. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md#english).
+
+Tests on a Mac and corrections to the French are the most useful. See also [the version history](CHANGELOG.md#english). Parlécran's code was written with the help of an AI. For the original project, go to [OpenSky](https://github.com/saadkamal/opensky).
 
 ---
 

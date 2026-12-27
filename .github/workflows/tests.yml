@@ -1,13 +1,20 @@
 name: Tests
 on:
   workflow_dispatch:
+  pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     name: ${{ matrix.os }}
+    # Pull requests run the tests once the repository is public, where they are free.
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -42,3 +49,15 @@ jobs:
       - name: Start the app and use it on a virtual screen
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run smoke
+
+  # One result for the three systems. The ruleset of main asks for this name.
+  tests-ok:
+    name: tests-ok
+    needs: tests
+    if: always() && (github.event_name == 'workflow_dispatch' || !github.event.repository.private)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.tests.result }}
+        run: test "$RESULT" = success

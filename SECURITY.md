@@ -31,7 +31,7 @@ Parlécran voit votre écran et peut cliquer à votre place. Aucun réglage ne s
 
 Vos autres notes, la liste de vos applications et votre clé ne sont jamais envoyées à l'IA. Si une note est visible à l'écran, l'IA peut la voir.
 
-**Europe :** nous n'avons pas vérifié dans quel pays Google traite ces données. Parlécran ne garantit donc pas qu'elles restent dans l'Union européenne. L'IA sur votre PC, ou sur un serveur que vous contrôlez, évite cette question.
+**Europe :** selon [ses conditions](https://ai.google.dev/gemini-api/terms), Google peut garder ces données un moment dans tout pays où lui ou ses sous-traitants ont des installations. Avec Gemini, elles peuvent donc sortir de l'Union européenne. L'IA sur votre PC, ou sur un serveur que vous contrôlez, évite cette question.
 
 ## Vérifié le 27 décembre 2026
 
@@ -78,7 +78,7 @@ Parlécran sees your screen and can click for you. No setting removes every risk
 
 Your other notes, the list of your apps and your key are never sent to the AI. If a note is visible on the screen, the AI can see it.
 
-**Europe:** we haven't checked in which country Google processes this data. Parlécran therefore can't promise that it stays in the European Union. An AI on your PC, or on a server you control, avoids the question.
+**Europe:** under [its terms](https://ai.google.dev/gemini-api/terms), Google may keep this data for a time in any country where it or its agents have facilities. With Gemini, it can therefore leave the European Union. An AI on your PC, or on a server you control, avoids the question.
 
 ## Checked on December 27, 2026
 
@@ -130,7 +130,7 @@ Opensky can click and type in apps with your desktop permissions. A model can mi
 | Private on this computer | Nothing. Whisper and the Qwen3-VL model both run here. The one-time model download comes from [Hugging Face](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF), which receives your IP address. |
 | OpenAI API | Whisper transcribes speech on this computer. For model requests, OpenAI receives your text, recent conversation, tool results and a current screenshot. Requests ask OpenAI not to store the response. Exact built-in commands bypass OpenAI. |
 | OpenAI Realtime | OpenAI receives microphone audio while Opensky is listening, plus prompts and selected screen images. |
-| Google AI Studio without Live | Whisper transcribes speech on this computer. For model requests, Google receives your text, recent conversation, tool results and a current screenshot. On the free plan, Google may use what you send to improve its products. |
+| Google AI Studio without Live | Whisper transcribes speech on this computer. For model requests, Google receives your text, recent conversation, tool results and a current screenshot. On the free plan, Google may use what you send to improve its products. Its terms make an exception for the European Economic Area, Switzerland and the United Kingdom. |
 | [OpenAI-compatible API](#custom-gateways) | The server you choose receives your prompt or transcript, custom instructions, recent conversation, tool results and current screenshots. Whisper processes microphone audio locally. Exact built-in commands bypass the server. |
 | Vercel AI Gateway | The model list comes from Vercel’s public catalog without credentials. Whisper transcribes speech on this computer. For model requests, Vercel and the selected upstream provider receive your text, recent conversation, tool results and a current screenshot. Exact built-in commands bypass the gateway. |
 | DeepSeek API | Whisper transcribes speech on this computer. For model requests, DeepSeek receives your text, recent conversation, tool results and a current screenshot. Your key is used to list models. Exact built-in commands bypass DeepSeek. |
