@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { bringSettings } = require("../app/first-start");
+const { bringSettings, spokenLanguage } = require("../app/first-start");
 
 test("settings of the earlier name come along once, and nothing is removed", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "first-start-"));
@@ -43,4 +43,19 @@ test("broken settings of the earlier name don't stop a first start", (t) => {
     false,
   );
   assert(!fs.existsSync(path.join(to, "preferences.json")));
+});
+
+test("people speak the language of the menus until they choose another", () => {
+  const spoken = (config, locale) => spokenLanguage(config, locale).language;
+  assert.equal(spoken({}, "fr"), "fr");
+  assert.equal(spoken({}, "en"), "en");
+  // Set by the earlier app, not by the person.
+  const old = { language: "en", englishFirst: true };
+  assert.equal(spoken(old, "fr"), "fr");
+  assert(!("englishFirst" in spokenLanguage(old, "fr")));
+  assert.equal(spoken({ language: "de", englishFirst: true }, "fr"), "de");
+  // Chosen here.
+  assert.equal(spoken({ language: "en" }, "fr"), "en");
+  assert.equal(spoken({ language: "auto" }, "fr"), "auto");
+  assert.equal(spoken({}, "ko"), undefined);
 });

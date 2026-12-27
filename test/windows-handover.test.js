@@ -283,6 +283,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
         shared: () => shared().id,
         cancel: () => cancel(),
         place: () => followScreen(),
+        lookAt: (number) => lookAtScreen(number),
         reads() {
           guard.access.focus = async () => state.focused?.();
         },
@@ -1392,6 +1393,58 @@ test("an app that opens on the other screen is where the work goes on", async (t
     else assert.match(result, /on another display now/);
     assert.equal(desk.api.shared(), touched ? 2 : 1);
     // Either way, the AI looks before anything is typed there.
+    assert.deepEqual(desk.sent, []);
+  }
+});
+
+test("a screen that the AI went to look at is left again, unless the person did something", async (t) => {
+  for (const step of [
+    { action: "open", text: "notepad" },
+    { action: "type", text: "hello" },
+    { action: "scroll", dy: 100 },
+  ])
+    for (const touched of [false, true]) {
+      const desk = automatic(t);
+      desk.front = desk.app = "editor";
+      desk.barFocused = false;
+      desk.api.cancel();
+      await desk.api.place();
+      assert.match(desk.api.lookAt(1), /You now see screen 1/);
+      assert.equal(desk.api.shared(), 1);
+      if (touched) desk.clicks++;
+      const act = desk.api.bound([step]);
+      if (touched) await assert.rejects(act, /Click the window on the shared/);
+      else assert.match(await act, /Not done: the window in use/);
+      assert.equal(desk.api.shared(), touched ? 1 : 2);
+      assert.deepEqual([...desk.sent, ...desk.opened], []);
+      if (touched) continue;
+      // It has seen that screen now, so the same step is fine.
+      if (step.action === "type") await desk.api.bound([step]);
+      // The person can still go elsewhere, and then it pauses.
+      desk.front = "notepad.exe";
+      await assert.rejects(desk.api.bound([step]), /Paused/);
+    }
+});
+
+test("an app that takes seconds to open on the other screen doesn't pause the work", async (t) => {
+  for (const touched of [false, true]) {
+    const desk = automatic(t);
+    desk.front = desk.app = "editor";
+    desk.barFocused = false;
+    desk.api.cancel();
+    await desk.api.place();
+    desk.later(4000, () => {
+      desk.front = desk.app = "notepad.exe";
+      if (touched) desk.clicks++;
+    });
+    await desk.api.bound([{ action: "open", text: "notepad" }]);
+    assert.equal(desk.api.shared(), 2);
+    // Meanwhile the AI thinks, and the app comes forward.
+    while (desk.front === "editor") await desk.api.bound([{ action: "wait" }]);
+    const type = desk.api.bound([{ action: "type", text: "hello" }]);
+    if (touched) await assert.rejects(type, /Paused/);
+    else assert.match(await type, /Not done: the window in use/);
+    assert.equal(desk.api.shared(), touched ? 2 : 1);
     assert.deepEqual(desk.sent, []);
   }
 });

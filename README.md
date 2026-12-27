@@ -4,7 +4,7 @@
 
 [English version](README.en.md) · [Comment ça marche](docs/comment-ca-marche.md) · [Sécurité](SECURITE.md) · [Utiliser son propre serveur](docs/serveur.md)
 
-> **Version d'essai 0.1.0.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
+> **Version d'essai 0.1.1.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
 
 ## Ce que Parlécran ajoute
 
@@ -24,7 +24,7 @@ Le contrôle du bureau, les demandes d'autorisation et la connexion aux différe
 
 | Appareil | État |
 | --- | --- |
-| Windows 10 et 11 | Une version précédente a été utilisée sur un vrai PC avec Gemini. La version 0.1.0 reste à essayer |
+| Windows 10 et 11 | La version 0.1.0 démarre sur un vrai PC. Les corrections de la 0.1.1 restent à essayer |
 | Mac | Prévu par OpenSky, avec un démarreur ajouté ici. **Pas encore essayé sur un vrai Mac** |
 | Linux | Les tests automatiques passent. Pas essayé sur un vrai bureau |
 | Android, iPhone, iPad | Non. Voir [pourquoi](docs/comment-ca-marche.md#et-sur-un-téléphone-) |
@@ -69,7 +69,7 @@ Avec Gemini Live, **votre voix et votre écran partent chez Google** tant que le
 ## Limites connues
 
 - « Ouvre Claude » et les rapports complets ont été corrigés. Ces corrections passent les tests automatiques et restent à confirmer sur un vrai PC.
-- L'IA ne voit pas deux écrans en même temps.
+- L'IA ne voit pas deux écrans en même temps. Pour écrire sur un autre écran, cliquez d'abord sur sa fenêtre.
 - Les rapports et la mémoire marchent seulement avec Gemini.
 - La traduction française vient d'être écrite. Les corrections sont bienvenues.
 - Certaines commandes avancées, comme `learn workflow`, se tapent encore en anglais.

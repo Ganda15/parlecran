@@ -1983,7 +1983,12 @@ function lookAtScreen(number) {
   numbers.clear();
   workOn(screen.getAllDisplays().find((d) => d.id === found.id));
   placed = epoch;
-  return "You now see " + here + ". Positions are on this screen.";
+  ownChange = { token: epoch, hand: { ...guard.hands(), own: {} } };
+  return (
+    "You now see " +
+    here +
+    ". Positions are on this screen. If the window in use is on another screen, only buttons can be clicked here. Before you type, press keys or scroll here, ask the person to click the window first."
+  );
 }
 const screenGuide = () => {
   const screens = workScreen.numbered();
@@ -2025,6 +2030,17 @@ async function followedStep(action, { hand, atApp }) {
     if (atApp) return false;
   }
   return false;
+}
+// Opensky changed the screen itself when it looked at another one, and an app
+// it opened can come forward late, on any screen. Then the window in use isn't
+// on the shared screen, and the person did nothing. Go to that window once and
+// look again. If they clicked or typed since, it still pauses.
+let ownChange;
+async function backToWindow() {
+  const change = ownChange;
+  ownChange = undefined;
+  if (change?.token !== epoch || !workScreen.automatic) return false;
+  return followedStep("return", { hand: change.hand });
 }
 function cancel({ keepWarm = true } = {}) {
   clearThinkingBar();
@@ -2874,6 +2890,13 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       if (mac && a !== "open" && !trusted()) throw Error(needsAccess);
       away = !pointed && (await screenForInput(signal));
       signal.throwIfAborted();
+      // A button behind the window in use can be pressed where it is.
+      if (away && !localOnly && a !== "click" && (await backToWindow())) {
+        relocated(index);
+        result =
+          "Not done: the window in use is on another display. The next image shows that display. Send the step again if it belongs there.";
+        break;
+      }
       // On Linux there's only one pointer, and no way to press a button in a
       // window behind the one in use.
       if (away == null || (away && linux)) throw Error(needsFocus);
@@ -3103,6 +3126,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         if (relocated(index)) break;
         continue;
       }
+      ownChange = { token, hand };
       await verify();
       if (guard.unverified) break;
       continue;
@@ -3459,6 +3483,10 @@ function connect() {
     language: languageCode(config.language),
     preferences: [
       languageInstructions(config.language),
+      // The other instructions and most tools are in English, which pulls the
+      // answers that way.
+      languageCode(config.language) === "fr" &&
+        "Réponds toujours en français, à l’oral comme à l’écrit, même si l’écran, un outil ou ces consignes sont en anglais. Ne change de langue que si la personne le demande.",
       // A short or unclear phrase was sometimes taken for another language.
       languageCode(config.language) === "auto" &&
         "This person only speaks French and English. Take unclear speech for one of these two, and never reply in another language unless asked.",
@@ -4440,8 +4468,7 @@ else
     locale = language(
       config.uiLanguage || process.env.OPENSKY_UI_LANGUAGE || "fr",
     );
-    if (!config.language && ["fr", "en"].includes(locale))
-      config = { ...config, language: locale };
+    config = require("./first-start").spokenLanguage(config, locale);
     packagedWhisper();
     startApps.load();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));

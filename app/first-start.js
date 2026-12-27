@@ -26,4 +26,13 @@ function bringSettings(getPath) {
     return false;
   }
 }
-module.exports = { bringSettings };
+// People speak the language of the menus until they choose another one. The
+// earlier app set English by itself, so that choice was never theirs.
+function spokenLanguage(config, locale) {
+  const { englishFirst, ...rest } = config;
+  if (!["fr", "en"].includes(locale)) return rest;
+  if (!rest.language || (englishFirst && rest.language === "en"))
+    return { ...rest, language: locale };
+  return rest;
+}
+module.exports = { bringSettings, spokenLanguage };
