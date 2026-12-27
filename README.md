@@ -36,7 +36,7 @@ J'ai trois raisons de la publier séparément.
 
 *Un seul essai par IA, sur une page de recette et sur un Mac. [Voir la mesure](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md). Il écrit aussi que, dans OpenSky, Gemini Live est [ce qui se rapproche le plus](docs/fast-voice.md) de Skydive, l'assistant d'OpenAI.*
 
-**Et Skydive ?** Au 27 décembre 2026, dans l'Espace économique européen, en Suisse et au Royaume-Uni, Skydive demande une place Premium de ChatGPT Business. L'offre Pro ne l'inclut pas dans ces pays ([aide d'OpenAI](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)). Parlécran fonctionne avec votre propre clé ou avec une IA sur votre PC. Je n'ai comparé ni leur vitesse, ni leur qualité.
+**Et Skydive ?** Au 27 décembre 2026, dans l'Espace économique européen, en Suisse et au Royaume-Uni, Skydive demande une place Premium de ChatGPT Business. L'offre Pro ne l'inclut pas dans ces pays ([aide d'OpenAI](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)). Jusqu'au 2 janvier 2027, une place Standard de ChatGPT Business donne aussi droit à une heure gratuite par semaine ([offre de fin d'année](https://help.openai.com/en/articles/20001753-skydive-holiday-promo)). Parlécran fonctionne avec votre propre clé ou avec une IA sur votre PC. Je n'ai comparé ni leur vitesse, ni leur qualité.
 
 ### OpenSky ou Parlécran ?
 
@@ -205,7 +205,7 @@ I have three reasons to publish it separately.
 
 *One run per AI, on one recipe page and one Mac. [See the measurement](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md). OpenSky's author also writes that, in OpenSky, Gemini Live [comes closest](docs/fast-voice.md) to Skydive, OpenAI's assistant.*
 
-**What about Skydive?** As of December 27, 2026, in the European Economic Area, Switzerland and the United Kingdom, Skydive needs a Premium seat in ChatGPT Business. The Pro plan doesn't include it in these countries ([OpenAI help](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)). Parlécran works with your own key or with an AI on your PC. I haven't compared their speed or their quality.
+**What about Skydive?** As of December 27, 2026, in the European Economic Area, Switzerland and the United Kingdom, Skydive needs a Premium seat in ChatGPT Business. The Pro plan doesn't include it in these countries ([OpenAI help](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)). Until January 2, 2027, a Standard seat in ChatGPT Business also gets one free hour a week ([holiday offer](https://help.openai.com/en/articles/20001753-skydive-holiday-promo)). Parlécran works with your own key or with an AI on your PC. I haven't compared their speed or their quality.
 
 ### OpenSky or Parlécran?
 
