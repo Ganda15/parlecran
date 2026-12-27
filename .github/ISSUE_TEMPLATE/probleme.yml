@@ -1,0 +1,40 @@
+name: Signaler un problème · Report a problem
+description: Quelque chose ne marche pas · Something doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **N'envoyez jamais de clé, de mot de passe ni de capture privée.** Pour une faille de sécurité, utilisez **Security > Report a vulnerability**.
+        **Never send a key, a password or a private screenshot.** For a security problem, use **Security > Report a vulnerability**.
+  - type: input
+    id: version
+    attributes:
+      label: Version de Parlécran · Parlécran version
+      placeholder: 0.1.14
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Système · System
+      options: [Windows 11, Windows 10, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: ai
+    attributes:
+      label: IA utilisée · AI you use
+      placeholder: Gemini 4 Live
+  - type: textarea
+    id: steps
+    attributes:
+      label: Ce que vous avez demandé, étape par étape · What you asked, step by step
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Ce qui s'est passé, et le message affiché · What happened, and the message you saw
+    validations:
+      required: true

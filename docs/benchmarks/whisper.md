@@ -1,3 +1,20 @@
+[← Parlécran](../../README.md) · [Français](#reconnaître-une-petite-commande) · [English](#how-fast-can-opensky-recognize-a-short-command)
+
+# Reconnaître une petite commande
+
+L'auteur d'OpenSky a testé 12 commandes dans 12 langues, avec la reconnaissance vocale locale Whisper, sur un Mac M3 Max.
+
+| Modèle | Commandes reconnues | Temps médian |
+| --- | ---: | ---: |
+| Base, 148 Mo | 8 sur 12 | 38 ms |
+| Small, 488 Mo | 10 sur 12 | 89 ms |
+
+Base est plus rapide, small se trompe moins. Ces temps ne comptent ni la parole, ni la pause à la fin de la phrase.
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
+
 # How fast can Opensky recognize a short command?
 
 I tried 12 commands in 12 languages on an Apple M3 Max. The awkward part was getting a useful transcript from just a few words. In Japanese, for example, Whisper sometimes heard a different word that sounded like “calculator.”

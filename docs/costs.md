@@ -1,3 +1,29 @@
+[← Parlécran](../README.md) · [Français](#combien-coûte-une-heure-) · [English](#what-does-an-hour-of-opensky-cost)
+
+# Combien coûte une heure ?
+
+**L'application est gratuite.** Si vous utilisez une clé API, le service facture ce que vous consommez. Les chiffres de cette page sont des estimations d'OpenSky, en dollars, avec les tarifs publiés au 15 décembre 2026.
+
+| Pour une heure | Léger, 10 demandes | Régulier, 30 demandes | Intense, 60 demandes |
+| --- | ---: | ---: | ---: |
+| Gemini Live, 20 secondes de micro par demande | 0,09 $ | 1,03 $ | 5,11 $ |
+| OpenAI Realtime | 0,19 $ | 1,33 $ | 5,94 $ |
+| OpenAI Realtime mini | 0,03 $ | 0,22 $ | 1,00 $ |
+| Gemini 4 Neon par OpenRouter | 0,08 $ | 0,55 $ | 1,80 $ |
+| Gemini 4 Neon Fast par Vercel | 0,14 $ | 0,92 $ | 2,95 $ |
+| DeepSeek, heures creuses | moins de 0,01 $ | 0,02 $ | 0,08 $ |
+
+- **Gemini Live, micro ouvert toute l'heure :** 5,09 $. Le silence compte aussi. Appuyez sur **Stop** quand vous avez fini.
+- **Une longue conversation coûte plus cher**, car l'IA relit ce qui a été dit avant.
+- **Sans frais par demande :** les commandes rapides tapées, et une IA sur votre ordinateur.
+- **ChatGPT :** les demandes comptent dans votre abonnement.
+
+Pour recalculer le tableau : `npm run costs`. Le montant réel est dans le tableau de bord de votre service.
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
+
 # What does an hour of Opensky cost?
 
 **Opensky is free.** If you use an API key, your provider charges for usage. I priced out an hour with 30 short voice commands.

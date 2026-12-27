@@ -1,5 +1,7 @@
 # Opensky design
 
+> **En français :** ce guide vient d'OpenSky 0.9.18. Il décrit l'aspect, les mots et le comportement de chaque écran. Il s'adresse aux personnes qui modifient l'interface.
+
 This is how Opensky looks, reads and behaves, and why. Follow it for anything a person can see or hear. It’s written for people and coding agents alike, and `npm run check` enforces the parts a test can check.
 
 | File | What it’s for |

@@ -1,5 +1,7 @@
 # Working on Parlécran
 
+> **En français :** ce fichier donne les règles de travail aux personnes et aux IA qui modifient le code. L'essentiel : garder la personne aux commandes, tester avant de changer, ne jamais affaiblir une vérification de sécurité, et écrire chaque nouveau texte en français et en anglais.
+
 Parlécran is an Electron app that can see a desktop and send real input. It is based on OpenSky 0.9.18 by Saad Kamal, and these rules come from that project. Keep the user in control. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant part of [SECURITY.md](SECURITY.md) before changing code. [PRODUCT.md](PRODUCT.md) explains the features of the original and names their rules, such as ASK-3. Keep those rules true.
 
 - French is the main language of the interface and the guides. Write French and English for every new text.

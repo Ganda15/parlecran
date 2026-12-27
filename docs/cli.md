@@ -1,3 +1,31 @@
+[← Parlécran](../README.md) · [Français](#la-ligne-de-commande) · [English](#command-line)
+
+# La ligne de commande
+
+`opensky-cli` envoie une demande depuis un terminal, sans la barre. Cette page s'adresse aux personnes qui programment.
+
+```sh
+npm run cli -- "open the downloads folder"
+node bin/opensky-cli.js --provider ollama "what is on screen?"
+```
+
+| Option | Rôle |
+| --- | --- |
+| `--provider` | `openrouter`, `vercel`, `custom`, `ollama` ou `chatgpt` |
+| `--model` | Le modèle à utiliser |
+| `--json` | Une ligne JSON par événement |
+| `--slow` | Déplacer le pointeur lentement |
+
+- **Les clés** viennent des variables d'environnement. La ligne de commande ne lit pas les clés enregistrées dans l'application.
+- **L'écran** part chez le service choisi à chaque demande. Sous Linux X11, tous les écrans sont inclus.
+- **Les autorisations** se donnent dans le terminal, avec un code à quatre chiffres. Sous Windows, une action qui demande une autorisation est refusée.
+- **Arrêter :** Ctrl + C.
+- **Pas disponible ici :** la voix, Gemini Live, les commandes numérotées et les enchaînements enregistrés.
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
+
 # Command line
 
 `opensky-cli` runs Opensky requests from a terminal or a script, without the bar, overlay or Electron. It uses the same model clients, tool contract and batch validation as the app. It controls the desktop it runs on, so run it in a graphical session.

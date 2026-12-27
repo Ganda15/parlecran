@@ -1,6 +1,43 @@
-[← Opensky](../README.md) · [Language guides](https://github.com/saadkamal/opensky/blob/v0.9.18/docs/languages/README.md) · [Local voice setup](local.md#add-voice-with-whisper)
+[← Parlécran](../README.md) · [Français](#les-commandes-locales) · [English](#local-desktop-commands)
+
+# Les commandes locales
+
+Pour un premier essai, tapez `label Bonjour` dans la barre, puis Entrée. Une étiquette s'affiche quelques secondes. Il ne faut ni compte, ni clé, ni modèle.
+
+**La liste des commandes en français est dans [options.md](options.md#les-commandes-rapides).** Voici les règles qui valent pour toutes.
+
+- **La phrase entière doit correspondre.** Sinon, elle part chez votre IA, si vous en avez choisi une.
+- **À la voix, avec Gemini Live,** votre voix passe toujours par Google.
+- **Par numéro :** « Affiche les numéros », puis « Clique sur le 6 ». Les numéros restent 20 secondes, et une question s'affiche avant le clic.
+- **Une seule fenêtre :** activez **Réglages > Plus > Une seule fenêtre**, placez-vous dans la fenêtre, puis tapez `use this window`.
+- **Votre souris :** la déplacer ne met rien en pause sous Windows. Cliquer ou écrire peut mettre l'assistant en pause.
+
+## Enregistrer un enchaînement
+
+Ces commandes se tapent en anglais, une par une.
+
+```text
+save workflow find-text ["find on page","type {{query}}"]
+run workflow find-text with ferry tickets
+list workflows
+delete workflow find-text
+```
+
+La première ligne enregistre huit commandes au maximum, sans les lancer. `learn workflow find-text` fait la même chose en regardant ce que vous demandez, et `review workflow` montre le résultat avant de l'enregistrer.
+
+## Comment un clic est vérifié
+
+Avant de cliquer, l'application cherche le bouton par son nom dans la fenêtre. Si deux boutons ont le même nom, si la fenêtre change ou si le bouton est caché, elle ne clique pas. Après le clic, elle vérifie que l'écran a changé. Elle ne recommence jamais un clic ou une saisie toute seule.
+
+Windows ne permet pas d'agir dans une application lancée en administrateur. Faites cette étape vous-même.
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
 
 # Local desktop commands
+
+[Language guides](https://github.com/saadkamal/opensky/blob/v0.9.18/docs/languages/README.md) · [Local voice setup](local.md#add-voice-with-whisper)
 
 For a first test, type `label Hello` in the bar and press Enter. A label appears for a few seconds. You can do this without an account, API key or installed model.
 
@@ -13,7 +50,7 @@ reset zoom
 open downloads
 ```
 
-[Opensky 0.9.18](../README.md#download) includes [numbered navigation](#choose-a-control-by-number) and [saved workflows](#save-and-replay-a-workflow). Both work with typed commands or local Whisper on supported connections.
+[Opensky 0.9.18](https://github.com/saadkamal/opensky/releases/tag/v0.9.18) includes [numbered navigation](#choose-a-control-by-number) and [saved workflows](#save-and-replay-a-workflow). Both work with typed commands or local Whisper on supported connections.
 
 ## What runs locally?
 

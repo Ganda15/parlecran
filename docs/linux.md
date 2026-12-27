@@ -1,3 +1,29 @@
+[← Parlécran](../README.md) · [Français](#linux) · [English](#linux-and-omarchy)
+
+# Linux
+
+**Parlécran n'a pas été essayé sur un vrai bureau Linux.** Les tests automatiques passent sur un écran virtuel. Cette page vient d'OpenSky 0.9.18, et ses téléchargements installent OpenSky, pas Parlécran.
+
+| Bureau | Ce qu'il faut |
+| --- | --- |
+| X11 | `xdotool` |
+| Omarchy avec Hyprland | `grim`, `wtype`, `wlrctl`, un seul écran actif |
+| GNOME avec Wayland | Le portail GNOME. Choisissez un écran, activez l'interaction à distance, puis **Partager** |
+| niri et Sway | Un mode limité à quelques commandes tapées |
+
+Pour essayer Parlécran, installez Node.js, puis, dans le dossier du projet :
+
+```sh
+npm ci --ignore-scripts
+npm start
+```
+
+Commencez dans une fenêtre sans données privées avec `label Bonjour`, puis `screenshot`. Si un clic tombe à côté, appuyez sur **Stop**.
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
+
 # Linux and Omarchy
 
 The 0.9.18 Linux x64 downloads support **X11**, and **Omarchy with Hyprland** on one active display. On X11 with several displays, Opensky works on the one you’re using. You can also use the [GNOME desktop portal on Wayland](#gnome-on-wayland) or try a limited local mode on [niri and Sway](#niri-and-sway). KDE Plasma and COSMIC on Wayland aren’t supported yet. If your login screen offers an X11 session, use that one. Run Opensky as your regular user.

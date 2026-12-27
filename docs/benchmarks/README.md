@@ -1,8 +1,22 @@
+[← Parlécran](../../README.md) · [Français](#les-données-des-tests-dopensky) · [English](#opensky-test-data)
+
+# Les données des tests d'OpenSky
+
+Ces fichiers contiennent les résultats bruts mesurés par l'auteur d'OpenSky sur un Mac M3 Max. Chaque ligne est un essai, et les temps sont en millisecondes. Pour recalculer les médianes, sans connexion :
+
+```sh
+node scripts/results.js
+```
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
+
 # Opensky test data
 
 [Methods and limits](../latency.md) · [Scoring code](../../scripts/results.js) · [Original screenshots](screenshots/) · [Local setup](../local.md)
 
-Run `npm run results` from the project root. No API calls or model downloads. Each JSONL file has one JSON object per line. Times are milliseconds. In the pointing files, `point` is in 0–1000 coordinates and `box` is in original PNG pixels. The original `hit` flags use the first version of the test, which misplaced the checkbox. The scorer applies the [corrected reference rectangle](../latency.md#pointing-at-controls) without changing the logs. An unanswered question counts as a miss.
+Run `node scripts/results.js` from the project root. No API calls or model downloads. Each JSONL file has one JSON object per line. Times are milliseconds. In the pointing files, `point` is in 0–1000 coordinates and `box` is in original PNG pixels. The original `hit` flags use the first version of the test, which misplaced the checkbox. The scorer applies the [corrected reference rectangle](../latency.md#pointing-at-controls) without changing the logs. An unanswered question counts as a miss.
 
 - [Voice scroll with ChatGPT connected](scroll-chatgpt.jsonl) and [local Whisper alone](scroll-local.jsonl) record the first changed pixels in an offscreen Electron window. Each file has one setup row, a warm-up and ten alternating scrolls. [How to reproduce the test](../fast-voice.md#run-the-test).
 - [Gemini Live](gemini.jsonl) transcribes the eight setup and first-action measurements from the [original table](../latency.md#raw-timings).

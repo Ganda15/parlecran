@@ -1,5 +1,7 @@
 # Every step
 
+> **En français :** ce qui se passe à chaque étape, y compris quand quelque chose échoue, repris d'OpenSky 0.9.18.
+
 What people do, what Opensky does and what happens when it goes wrong. Names like `mic` match the pictures in [SCREENS.md](SCREENS.md), and open directly in the prototype: `prototype.html#mic`.
 
 Every screen must appear here. `npm run check` looks for it.

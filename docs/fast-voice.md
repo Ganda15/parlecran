@@ -1,3 +1,25 @@
+[← Parlécran](../README.md) · [Français](#comment-la-voix-peut-agir-en-266-ms) · [English](#how-i-got-a-page-to-scroll-in-266-ms)
+
+# Comment la voix peut agir en 266 ms
+
+Pour « descends », l'ordinateur sait déjà quelle fenêtre est active. Inutile d'envoyer une image à une IA. La reconnaissance vocale commence pendant la petite pause à la fin de la phrase, et la page bouge ensuite.
+
+**266 ms** : c'est le temps médian mesuré par l'auteur d'OpenSky, sur un Mac M3 Max, entre la fin de la voix et le premier changement à l'écran, sur 10 essais.
+
+| Vous voulez | Choisissez | Votre voix |
+| --- | --- | --- |
+| Une conversation qui suit l'écran | Une clé Google et **Gemini 4 Live** | Va chez Google |
+| Des commandes rapides avec un abonnement | **Utiliser ChatGPT**, avec la voix transformée en texte sur l'ordinateur | Reste sur l'ordinateur |
+| Tout garder chez vous | L'IA sur cet ordinateur, ou votre serveur | Reste sur l'ordinateur |
+
+- **Choisissez votre langue** dans **Réglages > Langues** si la reconnaissance locale se trompe. En mode automatique, elle se trompe souvent de langue quand la phrase est courte.
+- **Avec Parlécran**, la reconnaissance vocale locale demande qu'OpenSky soit installé sur le même PC, ou [une installation à part](local.md#add-voice-with-whisper).
+- Ce test mesure un seul défilement. Il ne permet pas de comparer l'application à un autre produit.
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
+
 # How I got a page to scroll in 266 ms
 
 When I say “scroll down”, my computer already knows which window has focus. Sending a picture of it to a model adds a round trip. I let Whisper start transcribing the command during the pause at the end of my sentence. By the time Opensky decides I’ve stopped speaking, the words are usually ready.
@@ -8,7 +30,7 @@ When I say “scroll down”, my computer already knows which window has focus. 
 
 ## Choose a setup
 
-[Opensky 0.9.18](../README.md#download) turns speech into text on your Mac or Windows PC, with nothing to install. If you have an older version, choose **Check for updates** in the menu bar or tray.
+[Opensky 0.9.18](https://github.com/saadkamal/opensky/releases/tag/v0.9.18) turns speech into text on your Mac or Windows PC, with nothing to install. If you have an older version, choose **Check for updates** in the menu bar or tray.
 
 <p align="center">
   <img src="https://github.com/saadkamal/opensky/blob/v0.9.18/docs/screenshots/setup-ai.png" width="60%" alt="Choose your AI: ChatGPT, this computer, an API key or your own server">
@@ -130,9 +152,9 @@ These are synthetic voices on one Mac on 24 December 2026. If Opensky often mish
 
 ## Run the test
 
-To inspect the published data without a microphone, model, key or network connection, run `npm run results` from the Opensky checkout.
+To inspect the published data without a microphone, model, key or network connection, run `node scripts/results.js` from the Opensky checkout.
 
-For a fresh run, [start Whisper](#start-whisper), then in a second terminal use the [Opensky source checkout](../README.md#build-from-source).
+For a fresh run, [start Whisper](#start-whisper), then in a second terminal use the [Opensky source checkout](../CONTRIBUTING.md#change-the-code).
 
 ```sh
 npm ci

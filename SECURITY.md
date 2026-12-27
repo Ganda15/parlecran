@@ -1,8 +1,102 @@
-# Security and privacy
+[← Parlécran](README.md) · [Français](#sécurité-et-données-personnelles) · [English](#english) · [Technical details](#technical-details-from-opensky)
 
-**In French, with a solution for each risk: [SECURITE.md](SECURITE.md).**
+# Sécurité et données personnelles
 
-Report a vulnerability in Parlécran with **Security > Report a vulnerability** on the page of this repository. Never include a key, a private screenshot or a recording. If the problem is also in the original project, [report it there](https://github.com/saadkamal/opensky/security/advisories/new) too.
+Parlécran voit votre écran et peut cliquer à votre place. Aucun réglage ne supprime tous les risques. Voici les principaux, ce que l'application fait déjà et ce que vous pouvez faire.
+
+## Risques et solutions
+
+| Risque | Ce que l'application fait | Ce que vous faites |
+| --- | --- | --- |
+| **Votre voix et votre écran partent chez Google** avec Gemini Live | Le partage s'arrête avec **Stop**. Un seul écran est partagé à la fois | Fermez banque, e-mails et mots de passe avant. Appuyez sur **Stop** dès que vous avez fini. Pour ne rien envoyer à une entreprise d'IA : [votre propre IA](docs/serveur.md) |
+| **Une clé API volée** peut coûter de l'argent | La clé est chiffrée dans votre profil par le système, hors de ce dossier. L'IA n'y a pas accès | Une clé par personne. Fixez une limite de dépense chez Google. En cas de doute, supprimez la clé dans Google AI Studio |
+| **Un mauvais clic** peut envoyer, payer ou supprimer | Une question s'affiche avant de payer, envoyer, supprimer, déplacer ou exécuter. L'IA ne peut pas y répondre à votre place | Gardez **Demander avant : Seulement quand c'est important**, ou **Chaque clic**. Ne choisissez pas **Jamais** |
+| **Une page web piégée** peut contenir de fausses consignes pour l'IA | L'IA reçoit la consigne de ne rien enregistrer parce que l'écran le dit. Les autorisations ci-dessus restent actives | Ne laissez pas l'assistant agir seul sur un site inconnu. **Stop** ou Échap arrête tout |
+| **Un secret enregistré dans vos notes** | Un texte qui contient une clé API courante, une clé privée ou un numéro de carte est refusé. Un mot de passe ordinaire n'est pas reconnu | Ne dictez jamais un mot de passe. Relisez `Memory.md` : son contenu part chez Google |
+| **Une application dangereuse ouverte par la voix** | Les terminaux, l'éditeur du registre et les programmes de désinstallation sont exclus. L'IA choisit un nom dans la liste, jamais une commande | Vérifiez le nom affiché |
+| **Un composant piraté** dans le code | Les versions sont fixées avec leur empreinte, et leurs scripts d'installation ne sont pas exécutés | Téléchargez seulement depuis ce dépôt |
+| **Une fausse copie de Parlécran** | Aucune mise à jour automatique | Il n'existe pas d'autre page de téléchargement officielle |
+| **Sur Mac, les autorisations de Parlecran** | L'application a son propre nom, au lieu d'utiliser les droits de Terminal | Elle n'est pas signée par un développeur connu d'Apple : un autre programme déjà lancé dans votre session pourrait s'en servir. Retirez ces autorisations si vous arrêtez l'essai |
+| **Votre serveur d'IA ouvert sur Internet** | Une adresse HTTP publique est refusée. Sur un réseau privé, un avertissement s'affiche | Passez par un tunnel SSH. Voir [le guide](docs/serveur.md#relier-votre-pc-au-serveur-sans-louvrir-à-internet) |
+
+## Qui reçoit quoi ?
+
+| Votre choix | Votre voix | Votre écran | Vos notes |
+| --- | --- | --- | --- |
+| Commandes rapides tapées, sans IA | Rien | Rien | Rien |
+| Gemini Live | Google, tant que le micro est ouvert | Google, tant que le micro est ouvert | `Memory.md` seulement |
+| IA sur votre PC | Reste sur le PC | Reste sur le PC | Rien |
+| Votre serveur | Transformée en texte sur le PC | Votre serveur, à chaque demande | Rien |
+| ChatGPT ou une autre IA en ligne | Dépend du réglage **Voix** | Le service choisi | Rien |
+
+Vos autres notes, la liste de vos applications et votre clé ne sont jamais envoyées à l'IA. Si une note est visible à l'écran, l'IA peut la voir.
+
+**Europe :** nous n'avons pas vérifié dans quel pays Google traite ces données. Parlécran ne garantit donc pas qu'elles restent dans l'Union européenne. L'IA sur votre PC, ou sur un serveur que vous contrôlez, évite cette question.
+
+## Vérifié le 27 décembre 2026
+
+- `npm audit` : aucune faille connue dans les composants.
+- Recherche de clés dans tous les fichiers du dépôt : aucune trouvée.
+- Tests automatiques sur l'arrêt, les autorisations, les secrets et l'ouverture des applications.
+
+**Pas vérifié :** aucun audit par un spécialiste, aucun test d'intrusion et aucun essai sur un vrai Mac. L'application marche sur le PC Windows de son auteur, mais cet essai ne portait pas sur la sécurité. Elle n'est pas signée.
+
+## Signaler un problème
+
+Utilisez **Security > Report a vulnerability** sur la page de ce dépôt. N'envoyez jamais de clé, de capture privée ou d'enregistrement. Les [détails techniques hérités d'OpenSky](#technical-details-from-opensky) sont en anglais, en bas de cette page.
+
+---
+
+# English
+
+Parlécran sees your screen and can click for you. No setting removes every risk. These are the main ones, what the app already does, and what you can do.
+
+## Risks and solutions
+
+| Risk | What the app does | What you do |
+| --- | --- | --- |
+| **Your voice and screen go to Google** with Gemini Live | Sharing ends with **Stop**. One screen is shared at a time | Close your bank, email and passwords first. Press **Stop** as soon as you've finished. To send nothing to an AI company: [your own AI](docs/serveur.md#english) |
+| **A stolen API key** can cost money | The system encrypts the key in your profile, outside this folder. The AI has no access to it | One key per person. Set a spending limit with Google. If in doubt, delete the key in Google AI Studio |
+| **A wrong click** can send, pay or delete | A question appears before paying, sending, deleting, moving or running something. The AI can't answer it for you | Keep **Ask before: Only when it matters**, or **Every click**. Don't choose **Never** |
+| **A malicious web page** can hold false instructions for the AI | The AI is told to save nothing just because the screen says so. The permission questions above stay on | Don't let the assistant act alone on a site you don't know. **Stop** or Escape ends everything |
+| **A secret saved in your notes** | Text with a common API key, a private key or a card number is refused. An ordinary password isn't recognized | Never dictate a password. Read `Memory.md` now and then: its content goes to Google |
+| **A dangerous app opened by voice** | Terminals, the registry editor and uninstallers are excluded. The AI picks a name from the list, never a command | Check the name that is shown |
+| **A compromised component** in the code | Versions are fixed with their fingerprint, and their install scripts don't run | Download from this repository only |
+| **A fake copy of Parlécran** | No automatic updates | There is no other official download page |
+| **On a Mac, Parlecran's permissions** | The app has its own name instead of using Terminal's rights | It isn't signed by a developer known to Apple: another program already running in your session could make use of them. Remove these permissions if you stop testing |
+| **Your AI server open to the internet** | A public HTTP address is refused. On a private network, a warning appears | Use an SSH tunnel. See [the guide](docs/serveur.md#connect-your-pc-to-the-server-without-opening-it-to-the-internet) |
+
+## Who receives what?
+
+| Your choice | Your voice | Your screen | Your notes |
+| --- | --- | --- | --- |
+| Typed quick commands, no AI | Nothing | Nothing | Nothing |
+| Gemini Live | Google, while the microphone is open | Google, while the microphone is open | `Memory.md` only |
+| AI on your PC | Stays on the PC | Stays on the PC | Nothing |
+| Your server | Turned into text on the PC | Your server, with each request | Nothing |
+| ChatGPT or another online AI | Depends on the **Voice** setting | The service you chose | Nothing |
+
+Your other notes, the list of your apps and your key are never sent to the AI. If a note is visible on the screen, the AI can see it.
+
+**Europe:** we haven't checked in which country Google processes this data. Parlécran therefore can't promise that it stays in the European Union. An AI on your PC, or on a server you control, avoids the question.
+
+## Checked on December 27, 2026
+
+- `npm audit`: no known vulnerability in the components.
+- Search for keys in every file of the repository: none found.
+- Automated tests of stopping, permissions, secrets and opening apps.
+
+**Not checked:** no audit by a specialist, no penetration test, and no try on a real Mac. The app works on its author's Windows PC, but that try wasn't about security. It isn't signed.
+
+## Report a problem
+
+Use **Security > Report a vulnerability** on the page of this repository. Never send a key, a private screenshot or a recording. If the problem is also in the original project, [report it there](https://github.com/saadkamal/opensky/security/advisories/new) too.
+
+---
+
+# Technical details from OpenSky
+
+*En français : cette partie vient d'OpenSky 0.9.18. Elle s'adresse aux personnes qui vérifient ou modifient le code. L'essentiel est expliqué plus haut.*
 
 The rest of this page comes from OpenSky 0.9.18 and describes the parts that Parlécran keeps. Three things differ here: Parlécran never looks for updates by itself, it can save reports and facts in a folder that you choose, and with Gemini it sends the facts in `Memory.md` with your requests.
 
@@ -241,7 +335,7 @@ The updater checks the file against the SHA-512 digest in the release metadata. 
 
 ## Where keys and settings live
 
-- Opensky ships without provider keys. It encrypts saved keys with Electron’s `safeStorage`. On Linux, it won’t save a key if the only available backend is `basic_text`. You can also use [environment variables](README.md#choose-a-connection). A key you enter in Opensky while such a variable is set replaces it for that service. The preferences file remembers for which service, not which key.
+- Opensky ships without provider keys. It encrypts saved keys with Electron’s `safeStorage`. On Linux, it won’t save a key if the only available backend is `basic_text`. You can also use [environment variables](docs/cli.md#choose-a-provider). A key you enter in Opensky while such a variable is set replaces it for that service. The preferences file remembers for which service, not which key.
 - On startup, Opensky keeps its provider credentials in the main process and removes variables ending in `_API_KEY` from the environment it passes to other apps. This leaves your shell unchanged. If an app needs its own key, launch it separately.
 - Both OpenRouter connections use the same key. Removing it affects both. TrustedRouter, Vercel AI Gateway, DeepSeek, Google and OpenAI each have their own key.
 - Opensky also stores how far you got in setup, your shortcut, where its icon appears and whether voice is on.

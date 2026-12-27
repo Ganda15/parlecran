@@ -1,3 +1,25 @@
+[← Parlécran](../README.md) · [Français](#les-tests-sur-un-bureau-simulé) · [English](#desktop-benchmarks)
+
+# Les tests sur un bureau simulé
+
+Ces tests vérifient que l'application clique au bon endroit, et seulement là. Ils n'utilisent ni IA, ni clé, ni micro.
+
+```sh
+npm run bench:desktop
+npm run bench:desktop:window
+npm run bench:scroll
+```
+
+- La première commande tourne en mémoire. La deuxième refait les mêmes tâches dans une fenêtre cachée. La troisième vérifie qu'un défilement est bien reconnu.
+- Un test réussit seulement si la suite exacte des clics est la bonne. « C'est fait » ne suffit pas.
+- Les cas difficiles sont inclus : deux boutons du même nom, une fenêtre qui change pendant la question, un refus, un arrêt, un bouton qui ne réagit pas.
+
+**Avec une vraie IA**, `npm run test:understanding` lance 25 petites tâches et utilise votre abonnement ChatGPT. Mesures d'OpenSky, sur un Mac, en décembre 2026 : le meilleur modèle a réussi 23 tâches sur 23, et la petite IA locale 6 sur 23. La petite IA trouve bien un bouton, mais se perd souvent dans une longue tâche.
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
+
 # Desktop benchmarks
 
 Run these checks from a reviewed checkout after the [development setup](../CONTRIBUTING.md). They need no provider, API key, microphone, screen sharing or accessibility permission. Each run creates temporary workflows and deletes them when it finishes.

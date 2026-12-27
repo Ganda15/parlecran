@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: OpenSky, le projet d'origine · the original project
+    url: https://github.com/saadkamal/opensky
+    about: Pour un problème qui existe aussi dans OpenSky · For a problem that is also in OpenSky

@@ -1,3 +1,29 @@
+[← Parlécran](../README.md) · [Français](#quelle-vitesse-) · [English](#how-fast-is-opensky)
+
+# Quelle vitesse ?
+
+Toutes ces mesures viennent de l'auteur d'OpenSky, en décembre 2026, sur un Mac M3 Max avec 48 Go de mémoire, sauf indication contraire. Celles de Parlécran sont dans [mesures.md](mesures.md).
+
+| Test | Résultat médian | Essais |
+| --- | ---: | ---: |
+| Défilement à la voix, sans IA de vision | 266 ms | 10 |
+| Gemini 4 Live, connexion | 0,83 s | 4 |
+| Gemini 4 Live, de la fin de la phrase à la première action | 1,31 s | 4 |
+| Gemini 3.8 Live par OpenRouter, même test | 1,16 s | 4 |
+| Dix demandes sur une page de recette | environ 1,26 s | 10 |
+| Six demandes sur un bureau Linux avec ChatGPT | 3,47 s | 6 |
+| Qwen3-VL 2B local, trouver un bouton | 1,1 s | 7 |
+
+- **Ce que mesure « première action » :** la fin de la phrase, le réseau, l'IA et les vérifications. Le temps de réaction de votre application s'ajoute.
+- **Le bureau est simulé** dans plusieurs tests. Un vrai PC peut être plus lent.
+- **Peu d'essais.** Quatre essais ne suffisent pas pour classer deux services.
+
+Les données brutes sont dans [benchmarks](benchmarks/).
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
+
 # How fast is Opensky?
 
 **A local voice shortcut.** I measured **266 ms** from the last voiced audio block to a page moving in an offscreen window with Whisper and ChatGPT connected. All ten warm scrolls ran locally. Whisper alone measured **267 ms**. [Choose a setup, inspect the architecture and rerun the scroll test](fast-voice.md).
@@ -159,4 +185,4 @@ npm run test:local -- studio
 npm run test:local -- minicpm
 ```
 
-Run `npm run results` to recheck the recorded timings and score the saved points offline. The [20 warm label samples](benchmarks/overlay.jsonl) come from `OPENSKY_SAMPLE_TIMES=1 npm run smoke`. The median was **7.7 ms** to the overlay DOM and the nearest-rank 95th percentile was **10.1 ms**. A screen refresh adds time.
+Run `node scripts/results.js` to recheck the recorded timings and score the saved points offline. The [20 warm label samples](benchmarks/overlay.jsonl) come from `OPENSKY_SAMPLE_TIMES=1 npm run smoke`. The median was **7.7 ms** to the overlay DOM and the nearest-rank 95th percentile was **10.1 ms**. A screen refresh adds time.

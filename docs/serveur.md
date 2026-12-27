@@ -1,6 +1,10 @@
+[← Parlécran](../README.md) · [Français](#utiliser-votre-propre-ia) · [English](#english)
+
 # Utiliser votre propre IA
 
 Vous avez un bon PC ou un serveur puissant ? Parlécran peut utiliser une IA que vous faites tourner vous-même. Votre écran ne part alors chez aucune entreprise d'IA.
+
+**Cette connexion vient d'OpenSky. Elle n'a pas encore été essayée avec Parlécran sur un vrai PC.**
 
 ## Est-ce la même qualité que Gemini Live ?
 
@@ -88,3 +92,98 @@ Si vous louez le serveur, son hébergeur peut techniquement accéder à la machi
 - Dites « Affiche les numéros », puis « Clique sur le 6 ».
 - Commencez avec le modèle 4B. Prenez un modèle plus gros seulement s'il se trompe souvent.
 - Gardez Gemini pour les longues conversations et les rapports, sans données privées à l'écran.
+
+---
+
+# English
+
+Do you have a good PC or a powerful server? Parlécran can use an AI that you run yourself. Your screen then goes to no AI company.
+
+**This connection comes from OpenSky. It hasn't been tried with Parlécran on a real PC yet.**
+
+## Is it as good as Gemini Live?
+
+**No, not entirely.** It is close when it finds a button or answers a question about the screen. The conversation is different.
+
+| | Gemini Live | Your own AI |
+| --- | --- | --- |
+| Conversation | Live, while you speak | You take turns: you speak, then it answers |
+| Vision | A stream of pictures, up to one per second | One picture per request |
+| Voice | Gemini's natural voice | A voice installed in Windows |
+| Reports and memory | Yes | Not yet |
+| “Look at screen 2” | Yes | No. The AI sees the screen you're using |
+| Quick commands | Yes | Yes, the same and immediate |
+| Permission questions | Yes | Yes, the same |
+| Privacy | Voice and screen go to Google | Everything stays with you |
+| Price | Set by Google | Your hardware and electricity |
+
+## How long does it take?
+
+These measurements come from OpenSky's author, on an M3 Max Mac with 48 GB of memory. **We haven't measured anything on a Windows PC or an NVIDIA card.** Your hardware changes the result.
+
+| Model | Median time to find a button | Buttons found |
+| --- | ---: | ---: |
+| Qwen3-VL 2B | 1.1 s | 7 of 7 |
+| Qwen3-VL 4B | 2.3 s | 7 of 7 |
+| Qwen3-VL 8B | 4.9 s | 7 of 7 |
+| Gemini 4 Live, for comparison | about 1.3 s, in another test | 10 requests of 10 |
+
+Seven buttons in one app is a small test. With your own AI, add the pause at the end of your sentence and speech recognition, measured at about 0.4 s on the same Mac. A task with five steps takes about five times as long. [Original measurements](latency.md#local-models).
+
+## Which model for which machine?
+
+| Your machine | Model to start with | Download |
+| --- | --- | ---: |
+| PC without a graphics card, 8 GB of memory | **Keep it on this PC**, in the app | 1.9 GB |
+| Small graphics card, 6 to 8 GB | `qwen3-vl:4b-instruct` | 3.3 GB |
+| Graphics card with 12 to 16 GB | `qwen3-vl:8b-instruct` | about 6.2 GB |
+| Graphics card with 24 GB, or a server | `qwen3-vl:30b` or `qwen3-vl:32b` | 20 to 21 GB |
+
+The sizes come from the [Ollama library](https://ollama.com/library/qwen3-vl/tags). The “machine” column is our estimate: the model has to fit in the card's memory, with some room left. A larger model understands long requests better, but isn't always faster.
+
+**Keep it on this PC** uses a program that comes with the OpenSky app, so OpenSky has to be installed on the same Windows PC. The same goes for speech recognition on the PC. Without OpenSky, type your requests or follow [this guide](local.md#add-voice-with-whisper).
+
+## With Ollama, on the same PC
+
+1. Install [Ollama](https://ollama.com/download).
+2. In PowerShell, download a model:
+
+```powershell
+ollama pull qwen3-vl:4b-instruct
+```
+
+3. In Parlécran, open **Settings > Your AI > Switch > Connect your own server**.
+4. Enter `http://localhost:11434/v1`, press **Connect**, choose the model, then **Continue**.
+5. Try “Point to the Save button”.
+
+Ollama also offers models in the cloud. To keep everything with you, choose a downloaded model and turn off its cloud features.
+
+## With a powerful server
+
+**Ollama** is the simplest. **vLLM** suits several people better. An example for a Linux server with a large graphics card, to adapt:
+
+```sh
+vllm serve Qwen/Qwen3-VL-32B-Instruct --host 127.0.0.1 --port 8000 --api-key YOUR_KEY --enable-auto-tool-choice --tool-call-parser hermes
+```
+
+The last two options let the model ask for a click. Without them, it describes the action and doesn't do it. They come from a [deployment example for this model](https://docs.baseten.co/examples/models/llm/qwen3-vl.md). For a Qwen3.5 model, the [vLLM recipe](https://docs.vllm.ai/projects/recipes/en/latest/Qwen/Qwen3.5.html) gives `qwen3_coder`. **We haven't tried these commands.** An uncompressed model with 32 billion parameters needs far more than 24 GB.
+
+### Connect your PC to the server, without opening it to the internet
+
+Ollama has no password. **Never open its port to the internet.** An SSH tunnel encrypts everything, and Windows already has it:
+
+```powershell
+ssh -N -L 11434:localhost:11434 user@server-address
+```
+
+Leave that window open. In Parlécran, the address stays `http://localhost:11434/v1`. For vLLM, replace both `11434` with `8000`.
+
+If you rent the server, its host can technically reach the machine. Choose its country and read its contract.
+
+## Make it pleasant with a local AI
+
+- Use quick commands as much as you can. They don't wait for the AI.
+- Ask for **one step at a time**: “Open the settings”, then “Show me the subtitles”.
+- Say “Show numbers”, then “Click 6”.
+- Start with the 4B model. Take a larger one only if it often gets things wrong.
+- Keep Gemini for long conversations and reports, with no private data on the screen.

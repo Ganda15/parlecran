@@ -1,3 +1,26 @@
+[← Parlécran](../README.md) · [Français](#faire-tourner-lia-sur-votre-ordinateur) · [English](#run-opensky-locally)
+
+# Faire tourner l'IA sur votre ordinateur
+
+**Le guide pour Parlécran est [serveur.md](serveur.md)** : quelle machine, quel modèle, quelle adresse. Cette page garde les détails d'OpenSky.
+
+- **Le plus simple :** Ollama. Installez-le, téléchargez un modèle, puis choisissez **Réglages > Votre IA > Changer > Connecter votre propre serveur** et entrez `http://localhost:11434/v1`.
+- **Sous Windows**, l'IA intégrée utilise le processeur, donc elle est plus lente que sur un Mac récent. La première réponse est la plus longue.
+- **Testez d'abord sans risque :** « Montre-moi le bouton Enregistrer ». Une étiquette s'affiche, sans clic.
+- **Si rien ne se passe**, tapez « Ouvre le bloc-notes ». Cette commande marche sans IA. Si elle marche, attendez que le modèle ait fini de se charger.
+
+## La voix sur votre ordinateur
+
+La reconnaissance vocale s'appelle **Whisper**. Elle est incluse dans l'application OpenSky pour Windows et Mac. Parlécran s'en sert si OpenSky est installé sur le même PC. Sinon, [lancez votre propre serveur Whisper](#add-voice-with-whisper), en anglais plus bas.
+
+- Le modèle `base` est plus rapide. Le modèle `small` se trompe moins.
+- **Avec ChatGPT**, vérifiez dans **Réglages > Voix** que la voix est transformée en texte sur l'ordinateur.
+- Une phrase mal comprise peut déclencher un clic. Restez devant l'écran, et appuyez sur **Stop** au besoin.
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
+
 # Run Opensky locally
 
 **On a Mac or Windows PC, choose Keep it on this Mac or this PC in setup.** Opensky downloads a vision model once, 1.9 GB, and runs it together with the speech recognition that’s already included. There’s nothing else to install, no account, no API key and no charge. After that it works with the internet disconnected.
@@ -101,7 +124,7 @@ Whisper can start on a short command during the pause at the end. If you keep ta
 
 **This can’t be chosen in the new setup.** If you connected MiniCPM Live in an earlier version, it keeps working and these steps still apply. If you’d like it back in setup, [tell us how you use it](https://github.com/saadkamal/opensky/discussions).
 
-MiniCPM-o 4.5 takes both microphone audio and images. It works on its own, without Whisper, Ollama or a second language model. MiniCPM Live answers in text. Its replies can’t click or type. You can still type [built-in commands](../README.md#local-commands) yourself.
+MiniCPM-o 4.5 takes both microphone audio and images. It works on its own, without Whisper, Ollama or a second language model. MiniCPM Live answers in text. Its replies can’t click or type. You can still type [built-in commands](commands.md#local-desktop-commands) yourself.
 
 From the Studio checkout above, run these commands.
 

@@ -1,5 +1,7 @@
 # The Opensky product guide
 
+> **En français :** ce guide technique vient d'OpenSky 0.9.18. Il décrit chaque fonction et ses règles. Les options de Parlécran sont expliquées dans [docs/options.md](docs/options.md).
+>
 > This guide describes OpenSky 0.9.18, which Parlécran is based on. What Parlécran adds is in [README.md](README.md).
 
 Everything Opensky does, in one place: what each feature is for, how it behaves, the rules it has to follow, what it looks like, where it works and which files make it happen.
@@ -1273,7 +1275,7 @@ Every pull request runs these on Mac, Windows and Linux. The same job builds the
 
 What automated tests can’t tell us is how Opensky feels on a real computer: your microphone, your display, your apps. That’s why a report such as “I tried this on Windows 11 and it worked” is so useful.
 
-For a release, the Mac and Windows downloads are signed, the Mac one is also checked by Apple, and [a separate job](https://github.com/saadkamal/opensky/blob/v0.9.18/.github/workflows/verify-downloads.yml) downloads what was published and checks it. On the official hosted desktops, the checks compare the downloaded app code and assets with the release source and verify startup. The [release task test](https://github.com/saadkamal/opensky/blob/v0.9.18/scripts/test-release.sh) runs the hidden editor scenario with the downloaded speech server on Mac and Windows and a separate test server on Linux. Only [the maintainer](https://github.com/saadkamal/opensky/blob/v0.9.18/GOVERNANCE.md) publishes releases. [Every step](CONTRIBUTING.md#package-a-build)
+For a release, the Mac and Windows downloads are signed, the Mac one is also checked by Apple, and [a separate job](https://github.com/saadkamal/opensky/blob/v0.9.18/.github/workflows/verify-downloads.yml) downloads what was published and checks it. On the official hosted desktops, the checks compare the downloaded app code and assets with the release source and verify startup. The [release task test](https://github.com/saadkamal/opensky/blob/v0.9.18/scripts/test-release.sh) runs the hidden editor scenario with the downloaded speech server on Mac and Windows and a separate test server on Linux. Only [the maintainer](https://github.com/saadkamal/opensky/blob/v0.9.18/GOVERNANCE.md) publishes releases. [Every step](CONTRIBUTING.md#change-the-code)
 
 The [Windows launch check](scripts/test-windows-launch.ps1) uses a fresh temporary profile for each copy. If a helper still has a file open after the app exits, the check gives it up to five seconds to release the file. A profile that can’t be removed fails the check.
 
@@ -1295,10 +1297,10 @@ Things we know about. [The roadmap](https://github.com/saadkamal/opensky/blob/ma
 
 ## Your first day
 
-1. **Use it.** [Download Opensky](README.md#download), go through setup and do the three practice tasks. Then try “Show numbers”, and press Stop in the middle of something.
+1. **Use it.** [Download Opensky](README.md#install-on-windows), go through setup and do the three practice tasks. Then try “Show numbers”, and press Stop in the middle of something.
 2. **Read [what happens when you ask for something](#what-happens-when-you-ask-for-something)** and [asking first](#asking-first). Those two explain most decisions in the code.
 3. **Look through [every screen](design/SCREENS.md)**, or open [the prototype](design/prototype.html) in your browser and click around.
-4. **Run it yourself.** You need Node.js 24. [CONTRIBUTING.md](CONTRIBUTING.md#run-a-local-copy) has the commands.
+4. **Run it yourself.** You need Node.js 24. [CONTRIBUTING.md](CONTRIBUTING.md#change-the-code) has the commands.
 5. **Follow one request through the code.** Start at `run` in [main.js](app/main.js) with “scroll down”, then with something only an AI can do.
 6. **Read [the security page](SECURITY.md)** before you change anything that clicks, types, asks or sends.
 7. **Pick something small.** Until 31 December 2026 we’re [focusing on fixing bugs](https://github.com/saadkamal/opensky/blob/main/ANNOUNCEMENT.md), so a bug you can reproduce is the best place to start.

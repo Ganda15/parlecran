@@ -1,6 +1,30 @@
-[← Opensky](../README.md) · [Local commands](commands.md)
+[← Parlécran](../README.md) · [Français](#utiliser-un-site-dans-une-fenêtre-à-part) · [English](#use-a-website-in-a-separate-window)
+
+# Utiliser un site dans une fenêtre à part
+
+Tapez `open browser https://example.org/` dans la barre. Une fenêtre de navigateur neuve s'ouvre, sans vos comptes ni vos mots de passe. Tapez `close browser` pour la fermer.
+
+Ces commandes se tapent en anglais, une par une. Elles restent sur votre ordinateur, sans IA.
+
+| Vous tapez | Ce qui se passe |
+| --- | --- |
+| `browser type Search = ferry tickets` | Remplace le texte du champ **Search** |
+| `browser click Find` | Clique sur **Find** |
+| `browser select Sort = Most recent` | Choisit une option dans une liste |
+| `browser in May > click Edit` | Clique sur **Edit**, dans la ligne **May** |
+
+- **Une autorisation à chaque action.** Vérifiez le site, le nom du bouton et le texte avant d'accepter.
+- **Le nom doit être unique** sur la page. Sinon, précisez la ligne ou le groupe, comme dans le dernier exemple.
+- **N'y mettez pas** de mot de passe, de code ou de carte bancaire. Les champs reconnus comme sensibles sont ignorés.
+- **Limites :** une seule fenêtre, un seul site à la fois. Les téléchargements, les pop-ups et les contenus venant d'un autre site sont bloqués.
+
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+
+---
 
 # Use a website in a separate window
+
+[Local commands](commands.md)
 
 Type `open browser https://example.org/` in the bar to open a fresh Chromium window. Check the address in its title before continuing. The window has its own temporary storage and starts signed out of your usual browser accounts. The shorter command `open browser` still launches your default browser.
 
