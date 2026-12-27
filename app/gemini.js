@@ -23,6 +23,7 @@ const {
   nextPart,
   wholeRequest,
   goOn,
+  reconnected,
 } = require("./gemini-wire");
 const { liveModels } = require("./providers");
 const { untrusted } = require("./certificates");
@@ -174,6 +175,8 @@ class Gemini {
     this.wire = this.dial(this.voiceName);
     this.rate = this.wire.rate;
     this.seen = new Set();
+    this.held = [];
+    this.revivals = 0;
   }
   async voiceReady() {
     await this.connect();
@@ -191,10 +194,13 @@ class Gemini {
         handshakeTimeout: 10000,
       }));
       const current = () => !this.closed && ws === this.ws;
-      const fail = (message) => {
+      const fail = (message, cut = false) => {
         if (!current()) return;
-        if (this.ready) this.fail(message);
-        else {
+        if (this.ready) {
+          if (cut && this.canRevive())
+            this.revive().catch((e) => this.fail(e.message));
+          else this.fail(message);
+        } else {
           reject(Error(message));
           this.disconnect();
         }
@@ -237,6 +243,7 @@ class Gemini {
             if (retry && !opened) return retryHandshake();
             return fail(
               "Gemini Live connection was reset. Check your network and try again.",
+              true,
             );
           case "ENOTFOUND":
           case "EAI_AGAIN":
@@ -250,6 +257,7 @@ class Gemini {
             }
             fail(
               "Gemini Live connection failed. Check your network and API key.",
+              true,
             );
         }
       });
@@ -280,7 +288,14 @@ class Gemini {
           const message = googleLocationError(reason?.toString());
           if (message) return fail(this.tr?.(message) ?? message);
         }
-        fail(ending(code, String(reason ?? ""), this.model));
+        // Google ends each connection after some minutes, also in the middle of
+        // the work. That's nothing to bother anybody with.
+        const why = String(reason ?? "");
+        const ordinary =
+          this.renew || /abort|deadline|duration|session/i.test(why);
+        const cut =
+          !usedUp(why) && code !== 1007 && (code !== 1008 || ordinary);
+        fail(ending(code, why, this.model), cut);
       });
       ws.on("message", (data) => {
         if (!current()) return;
@@ -303,11 +318,20 @@ class Gemini {
             (e) => fail(e.message),
             this.displayVersion,
           );
+          this.born = performance.now();
           if (this.streaming) this.startVideo();
+          // What was said while it connected again.
+          const { held } = this;
+          this.held = [];
+          for (const piece of held) this.audio(piece);
           resolve();
           return;
         }
-        if (this.ready) this.receive(event).catch((e) => fail(e.message));
+        if (this.ready)
+          this.receive(event).catch((e) => {
+            this.fault?.(e);
+            fail(e.message);
+          });
       });
     });
   }
@@ -322,9 +346,15 @@ class Gemini {
     });
   }
   audio(bytes) {
-    if (this.closed || !this.ready) return;
+    if (this.closed) return;
     const data = Buffer.from(bytes);
     if (data.length !== this.rate / 25) return;
+    if (!this.ready) {
+      // Three seconds at most. Older words would come too late.
+      if (this.streaming && this.connection && this.held.push(data) > 75)
+        this.held.shift();
+      return;
+    }
     if (!this.streaming) {
       this.streaming = true;
       this.startVideo();
@@ -612,9 +642,51 @@ class Gemini {
   }
   renewIfIdle() {
     if (!this.renew || this.turn || this.speaking || this.closed) return;
-    this.renew = false;
+    // Work that a noise stopped goes on first.
+    if (this.halted) return;
+    this.reconnect().catch((err) => this.fail(err.message));
+  }
+  async reconnect() {
+    this.renew = this.speaking = false;
     this.disconnect();
-    this.connect().catch((err) => this.fail(err.message));
+    try {
+      await this.connect();
+    } catch (error) {
+      if (this.closed) return;
+      if (!this.streaming) throw error;
+      // The saved conversation can be too old. A new one still works.
+      this.handle = null;
+      await delay(this.retryWait ?? 1000);
+      await this.connect();
+    }
+  }
+  // Only a talk that is going on. A connection that breaks again and again has
+  // another problem, and the person should hear about it.
+  canRevive() {
+    if (!this.direct || !this.streaming) return false;
+    if (performance.now() - this.born > 30000) this.revivals = 0;
+    return ++this.revivals <= 3;
+  }
+  async revive() {
+    const { turn, halted } = this;
+    const answered = turn?.checking;
+    const work = answered
+      ? null
+      : turn && (turn.rounds || turn.heard?.trim() || turn.request)
+        ? turn
+        : halted;
+    this.note?.("renewed");
+    if (turn) {
+      this.sound?.(null);
+      turn.controller.abort();
+      this.turn = null;
+      clearTimeout(this.timer);
+      this.cancel();
+      this.done(answered ? turn.kept || "Done" : "Listening…");
+    }
+    await this.reconnect();
+    if (!work || this.closed || this.turn || this.speaking) return;
+    await this.carryOn(work, reconnected);
   }
   async execute(turn, calls) {
     if (calls.every((c) => this.seen.has(c.id))) return;
@@ -873,18 +945,25 @@ class Gemini {
     if (!halted || this.closed || !this.ready || !this.streaming) return;
     // A sound that still goes on, or a turn without words so far.
     if (this.speaking || (this.turn && !this.turn.answered)) {
-      if ((halted.waits = (halted.waits ?? 0) + 1) > 4) return this.forget();
+      if ((halted.waits = (halted.waits ?? 0) + 1) > 4) {
+        this.forget();
+        return this.renewIfIdle();
+      }
       return this.waitForWords();
     }
     this.forget();
     if (this.turn) return;
-    const turn = this.begin();
-    turn.request = halted.request ?? halted.heard;
-    turn.rounds = halted.rounds;
-    turn.checks = halted.checks;
-    turn.resumed = halted.resumed + 1;
-    turn.asked = goOn(turn.request);
     this.note?.("resumed");
+    halted.resumed++;
+    await this.carryOn(halted);
+  }
+  async carryOn(work, why) {
+    const turn = this.begin();
+    turn.request = work.request ?? work.heard;
+    turn.rounds = work.rounds;
+    turn.checks = work.checks;
+    turn.resumed = Math.max(1, work.resumed);
+    turn.asked = goOn(turn.request, why);
     await this.again(turn);
     turn.again = 0;
   }

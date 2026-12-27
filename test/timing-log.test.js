@@ -107,3 +107,18 @@ test("the summary gives the middle time and skips damaged lines", () => {
     { name: "screen settled", count: 1, median: 200, worst: 200 },
   ]);
 });
+
+test("a pause names its place in the code, never a path", () => {
+  const { placeOf } = require("../app/timing-log");
+  const at = (stack) => placeOf({ stack });
+  const path = "C:\\Users\\Anna\\app\\controls\\guard.js";
+  assert.equal(
+    at(
+      `Error: x\n    at stale (${path}:93:9)\n    at Guard.before (${path}:842:58)`,
+    ),
+    "guard 842",
+  );
+  assert.equal(at(`Error: x\n    at async ${path}:12:3`), "guard 12");
+  assert.equal(at("Error: x"), "");
+  assert.equal(placeOf(null), "");
+});

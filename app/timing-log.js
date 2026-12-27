@@ -15,7 +15,10 @@ const words = {
     "moved",
     "again",
     "target",
+    "renewed",
   ],
+  // Why the app didn’t look again before it paused.
+  held: ["sent", "unseen", "often", "asked", "input", "moving"],
   kind: ["began", "settled", "small", "moving"],
   route: ["command", "voice"],
   result: [
@@ -34,10 +37,25 @@ function clean(event, fields = {}) {
   const line = { event };
   for (const [name, allowed] of Object.entries(words))
     if (allowed.includes(fields[name])) line[name] = fields[name];
+  // The place in this app's own code, never a path or a word of anybody.
+  if (/^[a-z-]{1,30} \d{1,5}$/.test(fields.where ?? ""))
+    line.where = fields.where;
   if (Number.isFinite(fields.ms)) line.ms = Math.round(fields.ms);
   if (Number.isFinite(fields.changed))
     line.changed = Math.round(fields.changed * 1000) / 1000;
   return line;
+}
+
+// “guard 842” for an error that started in guard.js, line 842.
+function placeOf(error) {
+  for (const line of String(error?.stack ?? "")
+    .split("\n")
+    .slice(1)) {
+    if (/\bat (?:stale|redrawn) /.test(line)) continue;
+    const [, file, at] = line.match(/([a-z-]+)\.js:(\d+):\d+\)?$/) ?? [];
+    if (file) return file + " " + at;
+  }
+  return "";
 }
 
 class TimingLog {
@@ -117,4 +135,4 @@ function summary(text) {
       };
     });
 }
-module.exports = { TimingLog, RequestTimer, summary };
+module.exports = { placeOf, TimingLog, RequestTimer, summary };

@@ -32,10 +32,16 @@ const wholeRequest = (request) =>
   quoted(request) +
   ". If a part of it is still missing, do that part now, without speaking. Don’t repeat a part that is done. If nothing is missing, or you need an answer from the person first, say only “Done”.";
 // A noise stopped the work, and nobody said anything.
-const goOn = (request) =>
-  "Nobody spoke, that was only a noise. This is the screen now. " +
+const goOn = (
+  request,
+  why = "Nobody spoke, that was only a noise. This is the screen now. ",
+) =>
+  why +
   (request?.trim() ? "The whole request was " + quoted(request) + ". " : "") +
   "Carry on with the parts of my request that are still missing, without speaking first. Don’t repeat what is done. If nothing is missing, answer in one short sentence.";
+// Google ended the connection in the middle of the work.
+const reconnected =
+  "The connection was renewed. This is the screen now. Part of the work may be done already, so look first. ";
 // A spoken request whose answer Google lost. Its words are in the conversation.
 const spokenAgain =
   "Your answer to what I just said got lost, and nothing was done. This is the screen now. Do what I asked.";
@@ -265,4 +271,5 @@ module.exports = {
   nextPart,
   wholeRequest,
   goOn,
+  reconnected,
 };

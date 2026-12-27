@@ -1141,16 +1141,15 @@ class Guard {
       lively,
       pressed,
     } = error?.redrawn ?? {};
-    if (
-      !step ||
-      !observation ||
-      this.looks >= 2 ||
-      // Someone allowed exactly what they saw.
-      this.answered ||
-      capture?.goal ||
-      this.scope?.active
-    )
-      return null;
+    // Why it didn't look again. Only these words, for the time log.
+    const no = (why) => ((this.refused = why), null);
+    this.refused = null;
+    if (!step) return no("sent");
+    if (!observation) return no("unseen");
+    if (this.looks >= 2) return no("often");
+    // Someone allowed exactly what they saw.
+    if (this.answered || capture?.goal || this.scope?.active)
+      return no("asked");
     signal.throwIfAborted();
     const seen = await observation.focus;
     // After a key of theirs, the AI has to click the box again. That's fine as
@@ -1169,7 +1168,7 @@ class Guard {
       return this.pressed(this.placed.at);
     };
     // The first answer can take a while on X11. That's no time for the screen.
-    if (!(await stayed())) return null;
+    if (!(await stayed())) return no("input");
     signal.throwIfAborted();
     const until = performance.now() + 1200;
     // Nothing moved if only the click is missing, and a game never gets calm.
@@ -1178,17 +1177,17 @@ class Guard {
     if (adrift) await this.delay(400);
     let frame = !calm && (await this.read());
     for (let i = 0; !calm; i++) {
-      if (i > 10 || performance.now() >= until) return null;
+      if (i > 10 || performance.now() >= until) return no("moving");
       await this.delay(100);
       signal.throwIfAborted();
       const last = frame;
       frame = await this.read();
       signal.throwIfAborted();
-      if (!(await stayed())) return null;
+      if (!(await stayed())) return no("input");
       calm = this.patchMatches(last, frame, step, area);
     }
     // Once more, because they can do something at any time.
-    if (!(await stayed())) return null;
+    if (!(await stayed())) return no("input");
     signal.throwIfAborted();
     this.looks++;
     if (keys(step)) this.held = kindOf(step);

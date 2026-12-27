@@ -2121,3 +2121,89 @@ test("words written down too late don’t end the talk", async (t) => {
   t.mock.timers.tick(30001);
   assert.equal(errors.length, 1);
 });
+
+// Google ends each connection after some minutes, whatever happens on it.
+async function longTalk(t, options) {
+  const notes = [];
+  const all = setup(t, "gemini", {
+    note: (why) => notes.push(why),
+    retryWait: 5,
+    ...options,
+  });
+  const ws = await start(all.bot);
+  all.bot.audio(new Uint8Array(640));
+  await flush();
+  ws.message({
+    sessionResumptionUpdate: { resumable: true, newHandle: "saved" },
+  });
+  return { ...all, ws, notes };
+}
+const hangUp = (ws, code = 1008, reason = "The operation was aborted.") => {
+  ws.readyState = 3;
+  ws.emit("close", code, Buffer.from(reason));
+};
+const answerCall = async (bot) => {
+  bot.ws.open();
+  bot.ws.message({ setupComplete: {} });
+  for (let i = 0; i < 5; i++) await flush();
+};
+
+test("a talk goes on when Google ends the connection, and keeps what was said", async (t) => {
+  const { bot, ws, errors, answers } = await longTalk(t);
+  hangUp(ws, 1011, "aborted");
+  assert.notEqual(bot.ws, ws);
+  bot.audio(new Uint8Array(640).fill(7));
+  await answerCall(bot);
+  assert.equal(bot.ws.sent[0].setup.sessionResumption.handle, "saved");
+  assert.equal(bot.ws.sent.filter((m) => m.realtimeInput?.audio).length, 1);
+  assert.deepEqual([errors, answers], [[], []]);
+});
+
+test("a task goes on after a new connection, without doing a step twice", async (t) => {
+  const { bot, ws, errors, actions, answers, notes, cancelled } =
+    await longTalk(t);
+  ws.message({
+    serverContent: { inputTranscription: { text: "Ouvre Chrome" } },
+  });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  ws.message({ goAway: { timeLeft: "10s" } });
+  assert.equal(bot.ws, ws, "Not in the middle of the work");
+  hangUp(ws);
+  assert.equal(cancelled(), 1);
+  await answerCall(bot);
+  assert.match(lastWords(bot.ws), /renewed.*Ouvre Chrome.*Don’t repeat/s);
+  assert.equal(actions.length, 1);
+  await says(bot.ws, "Chrome est ouvert.");
+  assert.equal(answers.at(-1), "Chrome est ouvert.");
+  assert.deepEqual([errors, notes], [[], ["renewed"]]);
+});
+
+test("a saved talk that Google refuses starts again as a new one", async (t) => {
+  const { setTimeout: wait } = require("node:timers/promises");
+  const { bot, ws, errors } = await longTalk(t);
+  ws.message({ goAway: { timeLeft: "10s" } });
+  hangUp(bot.ws, 1008, "session not found");
+  await wait(20);
+  await answerCall(bot);
+  assert.deepEqual(bot.ws.sent[0].setup.sessionResumption, {});
+  assert.deepEqual([errors, bot.ready], [[], true]);
+});
+
+test("a used-up quota, a wrong key or a broken line still ends the talk", async (t) => {
+  for (const [code, reason] of [
+    [1011, "You exceeded your current quota."],
+    [1008, "Your project has been denied access."],
+    [1007, "API key not valid."],
+  ]) {
+    const { ws, errors } = await longTalk(t);
+    hangUp(ws, code, reason);
+    assert.equal(errors.length, 1, reason);
+  }
+  const { bot, errors } = await longTalk(t);
+  for (let i = 0; i < 4; i++) {
+    hangUp(bot.ws, 1006, "");
+    if (i < 3) await answerCall(bot);
+  }
+  assert.equal(errors.length, 1);
+});

@@ -4,7 +4,7 @@
 
 [English version](README.en.md) · [Comment ça marche](docs/comment-ca-marche.md) · [Sécurité](SECURITE.md) · [Utiliser son propre serveur](docs/serveur.md)
 
-> **Version d'essai 0.1.4.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
+> **Version d'essai 0.1.5.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
 
 ## Ce que Parlécran ajoute
 
@@ -24,7 +24,7 @@ Le contrôle du bureau, les demandes d'autorisation et la connexion aux différe
 
 | Appareil | État |
 | --- | --- |
-| Windows 10 et 11 | La version 0.1.0 démarre sur un vrai PC. Les corrections de la 0.1.4 restent à essayer |
+| Windows 10 et 11 | La version 0.1.0 démarre sur un vrai PC. Les corrections de la 0.1.5 restent à essayer |
 | Mac | Prévu par OpenSky, avec un démarreur ajouté ici. **Pas encore essayé sur un vrai Mac** |
 | Linux | Les tests automatiques passent. Pas essayé sur un vrai bureau |
 | Android, iPhone, iPad | Non. Voir [pourquoi](docs/comment-ca-marche.md#et-sur-un-téléphone-) |

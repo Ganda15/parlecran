@@ -116,7 +116,7 @@ const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
-const { TimingLog, RequestTimer } = require("./timing-log");
+const { placeOf, TimingLog, RequestTimer } = require("./timing-log");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds, trim, watchDisplays } = require("./bar-bounds");
 const {
@@ -380,6 +380,11 @@ const paused = (message) => ({
   left: { label: tr("Stop"), act: "dismiss" },
   right: { label: tr("Carry on"), act: "carry" },
 });
+// Where the last error in a request started, and why it wasn't tried again.
+let fault = null;
+const sawFault = (error, held) => {
+  fault = { where: placeOf(error), held };
+};
 function problem(message) {
   const original = originals.get(message) || message;
   if (original === lostWindow || original === unsupported) {
@@ -416,8 +421,15 @@ function problem(message) {
         : tr(message),
       right: { label: tr("OK"), act: "dismiss" },
     });
-  if (original === "Paused · The target changed. Ask again.")
-    timings?.note("task", { why: "target" });
+  if (original === "Paused · The target changed. Ask again.") {
+    const { where = "done", held } = fault ?? {};
+    fault = null;
+    timings?.note("task", { why: "target", where, held });
+    // A picture of this message then says which check it was.
+    const page = paused(tr(message));
+    if (where) page.text += " (" + where + (held ? " " + held : "") + ")";
+    return end("notice", page);
+  }
   if (original.startsWith("Paused · ") || original === "Cancelled")
     return end("notice", paused(tr(message)));
   end(
@@ -2679,7 +2691,10 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
       const ran = steps.slice(0, progress.index);
       const unsent = progress.sent ? null : steps[progress.index];
       const said = again && (await guard.lookAgain(error, ran, unsent));
-      if (!said || token !== epoch) throw error;
+      if (!said || token !== epoch) {
+        if (ai) error.held = guard.refused;
+        throw error;
+      }
       timings?.note("task", { why: "again" });
       // What it learned about the steps before still counts.
       return [progress.result, said].filter(Boolean).join(" ");
@@ -3488,6 +3503,7 @@ function connect() {
     notes: mode === "gemini",
     note: (why) => timings?.note("task", { why }),
     unfinished: () => guard.unfinished,
+    fault: (error) => sawFault(error, error.held),
     tr: trace,
     provider: mode,
     model: modelSettings(config, providerEnv)[mode],
