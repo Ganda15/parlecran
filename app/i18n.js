@@ -4817,6 +4817,13 @@ function tr(text, values) {
 // Chinese, Traditional Chinese, Tamil. Missing words would mix two languages on a page.
 const ownLanguages = ["fr", "ko", "zh-Hans", "zh-Hant", "ta"];
 const ownTexts = {
+  "Parlécran couldn’t start. Send a picture of this message.": [
+    "Parlécran n’a pas pu démarrer. Envoyez une photo de ce message.",
+    "Parlécran을 시작하지 못했습니다. 이 메시지의 사진을 보내 주세요.",
+    "Parlécran 无法启动。请发送此消息的图片。",
+    "Parlécran 無法啟動。請傳送此訊息的圖片。",
+    "Parlécran தொடங்க முடியவில்லை. இந்தச் செய்தியின் படத்தை அனுப்புங்கள்.",
+  ],
   Languages: ["Langues", "언어", "语言", "語言", "மொழிகள்"],
   "Menus: {menus}. Voice: {voice}.": [
     "Menus : {menus}. Voix : {voice}.",

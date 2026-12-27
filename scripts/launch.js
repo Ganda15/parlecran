@@ -1,6 +1,7 @@
 // Starts the app on its own, so no window has to stay open. The first time, it
 // also puts an icon on the desktop that does the same without this script.
 const { spawn, spawnSync } = require("node:child_process");
+const fs = require("node:fs");
 const { join } = require("node:path");
 const root = join(__dirname, "..");
 
@@ -34,45 +35,85 @@ function shortcut(program, run = spawnSync, platform = process.platform) {
   );
   return status === 0;
 }
-// Resolves once it's clear that the app stays open. A second start ends at once
-// without an error, because it only brings the first one forward.
-function launch(program, start = spawn, patience = 4000) {
+// Where the app writes that somebody can see it. See app/awake.js.
+function awakeFolder(env = process.env, platform = process.platform) {
+  const base =
+    platform === "win32"
+      ? env.APPDATA
+      : platform === "darwin"
+        ? join(env.HOME || "", "Library", "Application Support")
+        : env.XDG_CONFIG_HOME || join(env.HOME || "", ".config");
+  return join(base || "", "Parlecran");
+}
+// Resolves once somebody can see the app, with false if that never happens. A
+// second start ends at once without an error, because the first one shows itself.
+function launch(program, start = spawn, { awake, patience, log = "ignore" }) {
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
+  const since = Date.now();
   return new Promise((resolve, reject) => {
     const child = start(program, [root], {
       cwd: root,
       env,
       detached: true,
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", log],
     });
-    const timer = setTimeout(resolve, patience);
-    child.once("error", (error) => {
-      clearTimeout(timer);
-      reject(error);
-    });
+    child.once("error", reject);
     child.once("exit", (code) => {
-      clearTimeout(timer);
       if (code) reject(Error("Parlecran closed with code " + code + "."));
-      else resolve();
     });
     child.unref();
+    awake.answers(since, { patience }).then(resolve, reject);
   });
 }
-module.exports = { shortcut, launch };
+module.exports = { shortcut, launch, awakeFolder };
 
-if (require.main === module) {
+async function main() {
   require("./windows-helper").build();
   const program = require("electron");
   if (shortcut(program))
     console.log(
       "Icone sur le bureau : Parlecran. Utilisez-la la prochaine fois.",
     );
-  launch(program).then(
-    () => process.exit(0),
+  const folder = awakeFolder();
+  const { Awake } = require("../app/awake");
+  const awake = new Awake(folder);
+  fs.mkdirSync(folder, { recursive: true });
+  const file = join(folder, "demarrage.txt");
+  const log = fs.openSync(file, "w");
+  const tell = () => {
+    const lines = fs.readFileSync(file, "utf8").trim().split(/\r?\n/);
+    console.error(lines.slice(-12).join("\n").slice(-2000));
+  };
+  try {
+    for (let tries = 0; tries < 2; tries++) {
+      console.log("J'attends que la barre s'affiche...");
+      if (await launch(program, spawn, { awake, patience: 25000, log })) {
+        console.log("Parlecran est ouvert. Regardez en haut de votre ecran.");
+        return 0;
+      }
+      if (awake.read().failed) {
+        console.error("Parlecran n'a pas pu demarrer.");
+        tell();
+        return 1;
+      }
+      if (tries) break;
+      console.log("Rien ne s'affiche. Je le ferme et je recommence une fois.");
+      await awake.end({ program });
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    console.error("Parlecran tourne, mais sa barre ne s'affiche pas.");
+  } catch (error) {
+    console.error(error.message);
+  }
+  tell();
+  return 1;
+}
+if (require.main === module)
+  main().then(
+    (code) => process.exit(code),
     (error) => {
       console.error(error.message);
       process.exit(1);
     },
   );
-}

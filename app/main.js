@@ -116,6 +116,7 @@ const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
+const { Awake } = require("./awake");
 const { placeOf, TimingLog, RequestTimer } = require("./timing-log");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds, trim, watchDisplays } = require("./bar-bounds");
@@ -4471,224 +4472,289 @@ function cleanup() {
 }
 if (!waylandOnly && process.platform === "win32")
   require("./first-start").bringSettings((name) => app.getPath(name));
-if (
-  !app.requestSingleInstanceLock({ waylandOnly }) ||
-  process.argv.includes("--stop")
-)
-  app.quit();
-else
-  app.whenReady().then(() => {
-    startedAtLogin = login.launchedAtLogin();
-    if (!waylandOnly) login.repair();
-    const systemLanguages = app.getPreferredSystemLanguages();
-    expectLanguages(systemLanguages);
-    configPath = path.join(app.getPath("userData"), "preferences.json");
-    timings = new TimingLog({
-      folder: path.join(app.getPath("userData"), "journal"),
-    });
-    if (driver.gnome) {
-      const file = path.join(app.getPath("userData"), "gnome-session");
-      driver.portal.token = {
-        load: () => {
-          try {
-            return fs.readFileSync(file, "utf8");
-          } catch {
-            return null;
-          }
-        },
-        save: (token) => fs.writeFileSync(file, token, { mode: 0o600 }),
-        clear: () => fs.rmSync(file, { force: true }),
-      };
-      // GNOME has its own stop button. Stop listening too, not just sharing.
-      driver.portal.ended = (message) => {
-        if (busy || voice) stop(message);
-      };
-    }
-    if (fs.existsSync(configPath)) {
-      try {
-        const saved = JSON.parse(fs.readFileSync(configPath, "utf8"));
-        if (saved && typeof saved === "object")
-          config = waylandOnly ? { language: saved.language } : askLess(saved);
-      } catch {
-        console.warn("Could not read preferences. Using defaults.");
-      }
-    }
-    // French first. Each language can be changed in Settings on its own: the
-    // one on the screen under More, and the one people speak under Voice.
-    locale = language(
-      config.uiLanguage || process.env.OPENSKY_UI_LANGUAGE || "fr",
-    );
-    config = require("./first-start").spokenLanguage(config, locale);
-    packagedWhisper();
-    startApps.load();
-    useConnectorFolder(path.join(app.getPath("userData"), "connector"));
-    // Voice works with every model here. Keep the choice of anyone who made one.
-    if (whisper) config = { localVoice: true, ...config };
-    session.defaultSession.setDisplayMediaRequestHandler((req, callback) => {
-      if (waylandOnly || req.frame !== bar.webContents.mainFrame)
-        return callback(null);
-      sharing.answer(callback);
-    });
-    overlay = windowFor("overlay", {
-      focusable: false,
-      ...primary().bounds,
-    });
-    overlay.setIgnoreMouseEvents(true);
-    if (windows)
-      unseen = new Unseen({
-        win: overlay,
-        leftOut: () => driver.leftOut(overlay.getNativeWindowHandle()),
-        showing: () => pointing,
-      });
-    bar = windowFor("bar", compact);
-    if (windows) trueFocus(bar, () => driver.active());
-    toBar = mail(bar.webContents);
-    visibility = new Visibility(bar, driver, driver.leaving && barLeaves);
-    if (waylandOnly)
-      bar.on("blur", () => {
-        previous = undefined;
-      });
-    bar.on("focus", barFocused);
-    for (const change of ["show", "hide", "move", "resize"])
-      bar.on(change, coverBar);
-    if (linux && !waylandOnly)
-      bar.on("show", () => {
-        position();
-        layout.appeared();
-      });
-    // Dragged to another display, Windows sizes it again.
-    if (windows) bar.on("moved", trimBar);
-    bar.webContents.on("before-input-event", (_, input) => barTyped(input));
+const clicked = Date.now();
+let awake;
+// Nobody can use an app that they can't see. Bring the bar to the main screen
+// if it hides or stands beside all screens, then write down that it's there.
+async function beSeen() {
+  const visible = () =>
+    !!setup?.active || (!bar.isDestroyed() && bar.isVisible());
+  for (let i = 0; i < 15 && !visible() && !visibility?.parked; i++)
+    await delay(200);
+  if (bar.isDestroyed()) return;
+  if (!visible() && !visibility?.parked && !busy) {
     bar.setBounds(layout.place(primary().workArea, null));
-    driver.steady?.().catch(() => {});
-    if (mac)
-      systemPreferences.subscribeWorkspaceNotification(
-        "NSWorkspaceDidActivateApplicationNotification",
-        () => lastApp.look(),
-      );
-    if (process.platform === "win32")
-      stopActiveWatch = watchActiveWindow(bar, () => {
-        if (!setup?.coach?.isFocused()) noteWindow();
+    bar.show();
+    bar.focus();
+  }
+  const { x, y, width, height } = bar.getBounds();
+  const middle = { x: x + width / 2, y: y + height / 2 };
+  if (
+    bar.isVisible() &&
+    !compositor &&
+    !screen.getAllDisplays().some(({ bounds }) => contains(bounds, middle))
+  )
+    bar.setBounds(layout.place(primary().workArea, null));
+  if (visible() || visibility?.parked) awake?.seen();
+}
+// It never stays half open. The reason shows, and the next click starts afresh.
+function failedStart(error) {
+  console.error(error);
+  awake?.failed();
+  const text = String(error?.stack ?? error)
+    .replaceAll(path.join(__dirname, ".."), "")
+    .slice(0, 900);
+  // prettier-ignore
+  const title = ownText(locale, "Parlécran couldn’t start. Send a picture of this message.");
+  dialog.showErrorBox(appName, title + "\n\n" + text);
+  app.exit(1);
+}
+// The one that is open should show itself now. If it can't, take its place.
+async function secondStart() {
+  const other = new Awake(app.getPath("userData"));
+  if (!(await other.answers(clicked)) && (await other.end())) {
+    await delay(1500);
+    app.relaunch();
+  }
+  app.exit(0);
+}
+if (process.argv.includes("--stop")) {
+  app.requestSingleInstanceLock({ waylandOnly });
+  app.quit();
+} else if (!app.requestSingleInstanceLock({ waylandOnly })) {
+  if (waylandOnly) app.quit();
+  else secondStart().catch(() => app.quit());
+} else {
+  if (!waylandOnly) awake = new Awake(app.getPath("userData"));
+  // The graphics card is the usual reason for a window that never shows.
+  if (awake?.starting() >= 2) app.disableHardwareAcceleration();
+  app
+    .whenReady()
+    .then(() => {
+      startedAtLogin = login.launchedAtLogin();
+      if (!waylandOnly) login.repair();
+      const systemLanguages = app.getPreferredSystemLanguages();
+      expectLanguages(systemLanguages);
+      configPath = path.join(app.getPath("userData"), "preferences.json");
+      timings = new TimingLog({
+        folder: path.join(app.getPath("userData"), "journal"),
       });
-    if (!waylandOnly) {
-      // Before the first connection, while the windows load.
-      trustSystem();
-      followSystemProxy(session.defaultSession);
-      // Somebody who comes back from their VPN program may have just turned it
-      // on or off. ChatGPT and live conversations don't ask before they connect.
-      const refresh = () => followProxy(provider());
-      refresh();
-      app.on("browser-window-focus", refresh);
-      onDevice = new OnDevice({
-        programs: packagedModel(),
-        translated: windows && app.runningUnderARM64Translation,
-        folder: path.join(app.getPath("userData"), "models"),
-        changed: (state) => setup?.send("onDevice", state),
-      });
-      setup = new Setup({
-        permissions: permissionState,
-        transcribe: (audio, signal) =>
-          transcribe(audio, fetch, signal, languageCode(config.language), tr),
-        isScroll: (text) =>
-          shortcuts.match(text, config.language)?.action === "scroll",
-        stopListening: () => {
-          ui("reset");
-          bar.hide();
-        },
-        showBar: show,
-        guideBar: (card) =>
-          ui(
-            "practice",
-            card && {
-              title: card.title,
-              text: card.text,
-              button: card.done ? card.next : card.skip,
-            },
-          ),
-        focusBar: (last) => {
-          if (bar.isDestroyed() || busy || voice || reviewing()) return;
-          bar.show();
-          bar.focus();
-          ui("focus", last ? "last" : undefined);
-        },
-        remember,
-      });
-    }
-    const toggle = () => {
-      if (!bar.isVisible() && setup?.pressed()) return;
-      if (bar.isVisible() && bar.isFocused()) {
-        stop();
-        hideBar();
-      } else {
-        open();
+      if (driver.gnome) {
+        const file = path.join(app.getPath("userData"), "gnome-session");
+        driver.portal.token = {
+          load: () => {
+            try {
+              return fs.readFileSync(file, "utf8");
+            } catch {
+              return null;
+            }
+          },
+          save: (token) => fs.writeFileSync(file, token, { mode: 0o600 }),
+          clear: () => fs.rmSync(file, { force: true }),
+        };
+        // GNOME has its own stop button. Stop listening too, not just sharing.
+        driver.portal.ended = (message) => {
+          if (busy || voice) stop(message);
+        };
       }
-    };
-    hotkey = new Hotkey(globalShortcut, toggle);
-    // GNOME and the Wayland-only mode set their shortcut in the desktop.
-    if (!driver.gnome && !waylandOnly)
-      hotkey.start(config.shortcut).then((value) => {
-        shortcut = value;
-        refreshSettings();
-        presence.refresh();
+      if (fs.existsSync(configPath)) {
+        try {
+          const saved = JSON.parse(fs.readFileSync(configPath, "utf8"));
+          if (saved && typeof saved === "object")
+            config = waylandOnly
+              ? { language: saved.language }
+              : askLess(saved);
+        } catch {
+          console.warn("Could not read preferences. Using defaults.");
+        }
+      }
+      // French first. Each language can be changed in Settings on its own: the
+      // one on the screen under More, and the one people speak under Voice.
+      locale = language(
+        config.uiLanguage || process.env.OPENSKY_UI_LANGUAGE || "fr",
+      );
+      config = require("./first-start").spokenLanguage(config, locale);
+      packagedWhisper();
+      startApps.load();
+      useConnectorFolder(path.join(app.getPath("userData"), "connector"));
+      // Voice works with every model here. Keep the choice of anyone who made one.
+      if (whisper) config = { localVoice: true, ...config };
+      session.defaultSession.setDisplayMediaRequestHandler((req, callback) => {
+        if (waylandOnly || req.frame !== bar.webContents.mainFrame)
+          return callback(null);
+        sharing.answer(callback);
       });
-    presence = new Presence({ state: presenceState, choose, tr });
-    applyPresence();
-    if (!waylandOnly) updates.schedule(config.automaticUpdates);
-    // macOS activates the app on its first launch. That must not reveal a
-    // login start; a later Dock click still opens the bar.
-    app.on("activate", (_, visible) => {
-      if (setup?.active) return visible ? undefined : setup.returnToWindow();
-      if (!startedAtLogin || barReady) open();
-    });
-    app.on("second-instance", (_, argv, _cwd, data) => {
-      if (argv.includes("--stop")) {
-        stop();
-        if (!bar.isDestroyed()) bar.hide();
-      } else if (argv.includes("--settings") && !waylandOnly)
-        choose("settings");
-      else if (
-        !argv.includes(LOGIN_FLAG) &&
-        Boolean(data?.waylandOnly) === waylandOnly
-      )
-        open();
-    });
-    const unchanged = watchDisplays(screen, mac);
-    function displayChanged(_, display, metrics) {
-      if (bar.isDestroyed()) return;
-      if (unchanged(display, metrics)) return position();
-      if (
-        busy ||
-        voice ||
-        reviewing() ||
-        numbers.active ||
-        numberedEpoch === epoch ||
-        windowOnly.pin
-      )
-        stop(tr("Display changed. Ask again."));
-      if (manyScreens) refreshSettings();
-      position();
-    }
-    screen.on("display-metrics-changed", displayChanged);
-    screen.on("display-removed", (event, display) => {
-      workScreen.removed(display.id);
-      displayChanged(event, display);
-    });
-    if (manyScreens || waylandOnly) screen.on("display-added", displayChanged);
-    // A login launch waits in the tray; the shortcut and tray menu still work.
-    bar.once("ready-to-show", () => {
-      barReady = true;
-      if (startedAtLogin) return;
-      if (!waylandOnly && !config.onboarded)
-        return setup.open(config.setupStep || "welcome");
-      if (process.argv.includes("--settings") && !waylandOnly)
-        return choose("settings");
-      visibility.showOnReady(show, voice);
-    });
-    bar.on("closed", () => {
-      cleanup();
-      app.quit();
-    });
-  });
+      overlay = windowFor("overlay", {
+        focusable: false,
+        ...primary().bounds,
+      });
+      overlay.setIgnoreMouseEvents(true);
+      if (windows)
+        unseen = new Unseen({
+          win: overlay,
+          leftOut: () => driver.leftOut(overlay.getNativeWindowHandle()),
+          showing: () => pointing,
+        });
+      bar = windowFor("bar", compact);
+      if (windows) trueFocus(bar, () => driver.active());
+      toBar = mail(bar.webContents);
+      visibility = new Visibility(bar, driver, driver.leaving && barLeaves);
+      if (waylandOnly)
+        bar.on("blur", () => {
+          previous = undefined;
+        });
+      bar.on("focus", barFocused);
+      for (const change of ["show", "hide", "move", "resize"])
+        bar.on(change, coverBar);
+      if (linux && !waylandOnly)
+        bar.on("show", () => {
+          position();
+          layout.appeared();
+        });
+      // Dragged to another display, Windows sizes it again.
+      if (windows) bar.on("moved", trimBar);
+      bar.webContents.on("before-input-event", (_, input) => barTyped(input));
+      bar.setBounds(layout.place(primary().workArea, null));
+      driver.steady?.().catch(() => {});
+      if (mac)
+        systemPreferences.subscribeWorkspaceNotification(
+          "NSWorkspaceDidActivateApplicationNotification",
+          () => lastApp.look(),
+        );
+      if (process.platform === "win32")
+        stopActiveWatch = watchActiveWindow(bar, () => {
+          if (!setup?.coach?.isFocused()) noteWindow();
+        });
+      if (!waylandOnly) {
+        // Before the first connection, while the windows load.
+        trustSystem();
+        followSystemProxy(session.defaultSession);
+        // Somebody who comes back from their VPN program may have just turned it
+        // on or off. ChatGPT and live conversations don't ask before they connect.
+        const refresh = () => followProxy(provider());
+        refresh();
+        app.on("browser-window-focus", refresh);
+        onDevice = new OnDevice({
+          programs: packagedModel(),
+          translated: windows && app.runningUnderARM64Translation,
+          folder: path.join(app.getPath("userData"), "models"),
+          changed: (state) => setup?.send("onDevice", state),
+        });
+        setup = new Setup({
+          permissions: permissionState,
+          transcribe: (audio, signal) =>
+            transcribe(audio, fetch, signal, languageCode(config.language), tr),
+          isScroll: (text) =>
+            shortcuts.match(text, config.language)?.action === "scroll",
+          stopListening: () => {
+            ui("reset");
+            bar.hide();
+          },
+          showBar: show,
+          guideBar: (card) =>
+            ui(
+              "practice",
+              card && {
+                title: card.title,
+                text: card.text,
+                button: card.done ? card.next : card.skip,
+              },
+            ),
+          focusBar: (last) => {
+            if (bar.isDestroyed() || busy || voice || reviewing()) return;
+            bar.show();
+            bar.focus();
+            ui("focus", last ? "last" : undefined);
+          },
+          remember,
+        });
+      }
+      const toggle = () => {
+        if (!bar.isVisible() && setup?.pressed()) return;
+        if (bar.isVisible() && bar.isFocused()) {
+          stop();
+          hideBar();
+        } else {
+          open();
+        }
+      };
+      hotkey = new Hotkey(globalShortcut, toggle);
+      // GNOME and the Wayland-only mode set their shortcut in the desktop.
+      if (!driver.gnome && !waylandOnly)
+        hotkey.start(config.shortcut).then((value) => {
+          shortcut = value;
+          refreshSettings();
+          presence.refresh();
+        });
+      presence = new Presence({ state: presenceState, choose, tr });
+      applyPresence();
+      if (!waylandOnly) updates.schedule(config.automaticUpdates);
+      // macOS activates the app on its first launch. That must not reveal a
+      // login start; a later Dock click still opens the bar.
+      app.on("activate", (_, visible) => {
+        if (setup?.active) return visible ? undefined : setup.returnToWindow();
+        if (!startedAtLogin || barReady) open();
+      });
+      app.on("second-instance", (_, argv, _cwd, data) => {
+        if (argv.includes("--stop")) {
+          stop();
+          if (!bar.isDestroyed()) bar.hide();
+        } else if (argv.includes("--settings") && !waylandOnly)
+          choose("settings");
+        else if (
+          !argv.includes(LOGIN_FLAG) &&
+          Boolean(data?.waylandOnly) === waylandOnly
+        )
+          open();
+        if (barReady && !argv.includes("--stop")) beSeen().catch(() => {});
+      });
+      const unchanged = watchDisplays(screen, mac);
+      function displayChanged(_, display, metrics) {
+        if (bar.isDestroyed()) return;
+        if (unchanged(display, metrics)) return position();
+        if (
+          busy ||
+          voice ||
+          reviewing() ||
+          numbers.active ||
+          numberedEpoch === epoch ||
+          windowOnly.pin
+        )
+          stop(tr("Display changed. Ask again."));
+        if (manyScreens) refreshSettings();
+        position();
+      }
+      screen.on("display-metrics-changed", displayChanged);
+      screen.on("display-removed", (event, display) => {
+        workScreen.removed(display.id);
+        displayChanged(event, display);
+      });
+      if (manyScreens || waylandOnly)
+        screen.on("display-added", displayChanged);
+      // A login launch waits in the tray; the shortcut and tray menu still work.
+      bar.once("ready-to-show", () => {
+        barReady = true;
+        if (startedAtLogin) return awake?.seen();
+        if (!waylandOnly && !config.onboarded)
+          setup.open(config.setupStep || "welcome");
+        else if (process.argv.includes("--settings") && !waylandOnly)
+          choose("settings");
+        else visibility.showOnReady(show, voice);
+        beSeen().catch(failedStart);
+      });
+      // The page of the bar can fail to load. Then there's nothing to wait for.
+      if (!waylandOnly)
+        setTimeout(() => {
+          if (!barReady)
+            failedStart(Error("The bar didn’t load within 45 seconds."));
+        }, 45000).unref?.();
+      bar.on("closed", () => {
+        cleanup();
+        app.quit();
+      });
+    })
+    .catch(failedStart);
+}
 app.on("will-quit", () => {
   cleanup();
   globalShortcut.unregisterAll();
