@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/icon.png" width="96" alt=""></p>
 <h1 align="center">Parlécran</h1>
-<p align="center"><b>Parlez à votre ordinateur, en français.</b><br>Talk to your computer, in French or English.</p>
+<p align="center"><b>Parlez à votre ordinateur, en français.</b><br>Talk to your computer, in French, English and other languages.</p>
 <p align="center"><a href="#français">Français</a> · <a href="#english">English</a></p>
 
 ---
@@ -11,7 +11,44 @@ Parlécran est un assistant pour Windows, avec une version pour Mac à essayer. 
 
 > **Version d'essai 0.1.14.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
 
-**Aller à :** [Ce que vous pouvez demander](#ce-que-vous-pouvez-demander) · [Installer](#installer-sur-windows) · [Gemini](#ajouter-gemini) · [À faire, à ne pas faire](#à-faire-et-à-ne-pas-faire) · [Choisir une IA](#quelle-ia-choisir-) · [Mesures](#les-mesures) · [Limites](#limites-connues)
+**Aller à :** [Pourquoi](#pourquoi-parlécran-) · [OpenSky ou Parlécran](#opensky-ou-parlécran-) · [Ce que vous pouvez demander](#ce-que-vous-pouvez-demander) · [Installer](#installer-sur-windows) · [Gemini](#ajouter-gemini) · [À faire, à ne pas faire](#à-faire-et-à-ne-pas-faire) · [Choisir une IA](#quelle-ia-choisir-) · [Mesures](#les-mesures) · [Limites](#limites-connues)
+
+### Pourquoi Parlécran ?
+
+**[OpenSky](https://github.com/saadkamal/opensky) est la base.** Saad Kamal et ses contributeurs ont construit l'essentiel : voir l'écran, cliquer au bon endroit, demander la permission et se connecter à plusieurs IA, dont Gemini Live. Parlécran en est une version à part, avec un but précis : **parler naturellement à son ordinateur, dans sa langue.**
+
+J'ai trois raisons de la publier séparément.
+
+1. **La langue.** Les menus d'OpenSky existent en anglais, en coréen et en chinois. Son guide et ses commandes simples existent en français, mais pas ses menus, et j'ai trouvé peu d'assistants de ce type en français. Parlécran démarre en français. Ses menus existent aussi en anglais et en tamoul.
+2. **La conversation.** Sur mon PC, OpenSky marchait avec ChatGPT, mais l'attente cassait le rythme. Avec Gemini Live, le micro reste ouvert et l'IA suit l'écran pendant que vous parlez : la conversation est devenue naturelle. Parlécran est donc réglé d'abord pour Gemini Live, et vous fait entendre sa voix.
+3. **L'usage.** Je voulais un assistant qui explique ce qu'il voit, écrit une leçon ou un rapport, et range tout dans mon dossier de notes.
+
+**La vitesse, sur le même test.** L'auteur d'OpenSky a posé les mêmes dix demandes, à la voix, à chaque IA :
+
+| IA | Demandes réussies | Attente médiane |
+| --- | ---: | ---: |
+| **Gemini 4 Live** | 10 sur 10 | 1,26 s |
+| ChatGPT, GPT-6.3 Astra Fast | 7 sur 10 | 2,94 s |
+
+*Un seul essai par IA, sur une page de recette et sur un Mac. [Voir la mesure](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md). Il écrit aussi que, dans OpenSky, Gemini Live est [ce qui se rapproche le plus](docs/fast-voice.md) de Skydive, l'assistant d'OpenAI. Je n'ai pas comparé Parlécran et Skydive.*
+
+### OpenSky ou Parlécran ?
+
+| | OpenSky 0.9.18 | Parlécran 0.1.14 |
+| --- | --- | --- |
+| Menus | Anglais, coréen, chinois, selon la langue du système | **Français** au départ, puis anglais, tamoul, coréen ou chinois, en un clic |
+| Gemini Live | Une connexion parmi d'autres | **Le choix conseillé**, avec les rapports, la mémoire et « Regarde l'écran 2 » |
+| Réponses | Écrites dans la barre | Écrites, et **dites avec la voix de Gemini** |
+| Ouvrir une application par son nom | Une liste d'applications connues | **Celles qui sont installées**, sauf les terminaux et les outils système |
+| Rapports et mémoire | Non | **Oui**, dans un dossier que vous choisissez |
+| Installation | **Installateur signé**, mises à jour automatiques | ZIP et Node.js, sans signature ni mise à jour automatique |
+| Voix et IA sur l'ordinateur | **Incluses** sur Mac et Windows | À installer à part |
+| Essais | **Tests automatiques sur Mac, Windows et Linux** | Un vrai PC Windows, et des tests automatiques sur Linux |
+
+- **Prenez Parlécran** pour des menus en français ou en tamoul, une vraie conversation avec Gemini Live, ou des leçons et des notes enregistrées.
+- **Prenez OpenSky** pour une installation simple, votre abonnement ChatGPT ou une IA locale prête à l'emploi.
+
+D'autres assistants utilisent aussi Gemini Live, comme [jarvis-fr](https://github.com/fredo-jarvis/jarvis-fr) en français ou [my-jarvis](https://github.com/prawinkumar2k/my-jarvis), qui parle tamoul. Leurs pages n'indiquent aucun lien avec OpenSky. Je ne les ai pas essayés.
 
 ### Ce que vous pouvez demander
 
@@ -32,8 +69,6 @@ Parlécran est un assistant pour Windows, avec une version pour Mac à essayer. 
 *Les fenêtres de Parlécran sont les vraies. Le bureau et les réponses sont des exemples.*
 
 Toutes les possibilités et tous les réglages : [docs/options.md](docs/options.md).
-
-**Ce que Parlécran ajoute à OpenSky :** l'interface et les commandes en français, la voix naturelle de Gemini, « Regarde l'écran 2 », l'ouverture des applications installées, les rapports et la mémoire. Le contrôle du bureau, les demandes d'autorisation et la connexion aux différentes IA viennent d'OpenSky.
 
 ### Où ça marche ?
 
@@ -130,7 +165,44 @@ Parlécran is an assistant for Windows, with a Mac version to try. It listens, s
 
 > **Trial version 0.1.14.** Parlécran is based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version, and its author doesn't support it.
 
-**Go to:** [What you can ask](#what-you-can-ask) · [Install](#install-on-windows) · [Gemini](#add-gemini) · [Do and don't](#do-and-dont) · [Choose an AI](#which-ai-should-you-choose) · [Measurements](#measurements) · [Limits](#known-limits)
+**Go to:** [Why](#why-parlécran) · [OpenSky or Parlécran](#opensky-or-parlécran) · [What you can ask](#what-you-can-ask) · [Install](#install-on-windows) · [Gemini](#add-gemini) · [Do and don't](#do-and-dont) · [Choose an AI](#which-ai-should-you-choose) · [Measurements](#measurements) · [Limits](#known-limits)
+
+### Why Parlécran?
+
+**[OpenSky](https://github.com/saadkamal/opensky) is the base.** Saad Kamal and the contributors built the core: seeing the screen, clicking in the right place, asking for permission, and connecting to several AIs, including Gemini Live. Parlécran is a separate version with one goal: **talking naturally to your computer, in your own language.**
+
+I have three reasons to publish it separately.
+
+1. **The language.** OpenSky's menus exist in English, Korean and Chinese. Its guide and simple commands exist in French, but its menus don't, and I found few assistants of this kind in French. Parlécran starts in French. Its menus also exist in English and Tamil.
+2. **The conversation.** On my PC, OpenSky worked with ChatGPT, but the wait broke the rhythm. With Gemini Live, the microphone stays open and the AI follows the screen while you talk: the conversation became natural. So Parlécran is set up for Gemini Live first, and lets you hear its voice.
+3. **The use.** I wanted an assistant that explains what it sees, writes a lesson or a report, and keeps everything in my notes folder.
+
+**Speed, on the same test.** OpenSky's author gave each AI the same ten spoken requests:
+
+| AI | Correct requests | Median wait |
+| --- | ---: | ---: |
+| **Gemini 4 Live** | 10 of 10 | 1.26 s |
+| ChatGPT, GPT-6.3 Astra Fast | 7 of 10 | 2.94 s |
+
+*One run per AI, on one recipe page and one Mac. [See the measurement](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md). OpenSky's author also writes that, in OpenSky, Gemini Live [comes closest](docs/fast-voice.md) to Skydive, OpenAI's assistant. I haven't compared Parlécran with Skydive.*
+
+### OpenSky or Parlécran?
+
+| | OpenSky 0.9.18 | Parlécran 0.1.14 |
+| --- | --- | --- |
+| Menus | English, Korean, Chinese, following the system language | **French** at first, then English, Tamil, Korean or Chinese in one click |
+| Gemini Live | One connection among others | **The suggested choice**, with reports, memory and “Look at screen 2” |
+| Answers | Written in the bar | Written, and **spoken with Gemini's voice** |
+| Opening an app by name | A list of known apps | **The ones that are installed**, except terminals and system tools |
+| Reports and memory | No | **Yes**, in a folder you choose |
+| Installation | **Signed installer**, automatic updates | ZIP and Node.js, no signature and no automatic updates |
+| Voice and AI on the computer | **Included** on Mac and Windows | To be installed separately |
+| Testing | **Automated tests on Mac, Windows and Linux** | One real Windows PC, and automated tests on Linux |
+
+- **Take Parlécran** for menus in French or Tamil, a real conversation with Gemini Live, or saved lessons and notes.
+- **Take OpenSky** for a simple installation, your ChatGPT plan, or a local AI that is ready to use.
+
+Other assistants use Gemini Live too, such as [jarvis-fr](https://github.com/fredo-jarvis/jarvis-fr) in French or [my-jarvis](https://github.com/prawinkumar2k/my-jarvis), which speaks Tamil. Their pages mention no link with OpenSky. I haven't tried them.
 
 ### What you can ask
 
@@ -151,8 +223,6 @@ Parlécran is an assistant for Windows, with a Mac version to try. It listens, s
 *The Parlécran windows are real. The desktop and the answers are samples.*
 
 Every feature and setting: [docs/options.md](docs/options.md#english).
-
-**What Parlécran adds to OpenSky:** the French interface and commands, Gemini's natural voice, “Look at screen 2”, opening installed apps by name, reports and memory. Desktop control, permission questions and the connections to each AI come from OpenSky.
 
 ### Where it works
 

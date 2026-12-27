@@ -23,7 +23,17 @@ Parlécran marche avec plusieurs IA. **Seul Gemini Live a été essayé avec Par
 
 ## Vitesse
 
-Mesures d'OpenSky sur un Mac M3 Max avec 48 Go de mémoire, le 15 décembre 2026. Les tests sont petits et différents entre les deux tableaux : ne comparez pas leurs chiffres.
+Mesures d'OpenSky sur un Mac M3 Max avec 48 Go de mémoire, le 15 décembre 2026. Les tests sont petits et différents d'un tableau à l'autre : comparez les chiffres seulement à l'intérieur d'un même tableau.
+
+**Dix demandes à la voix sur une page de recette**, les mêmes pour chaque IA, un seul essai par IA, sans date indiquée. [Voir la mesure](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md) :
+
+| IA | Demandes réussies | Attente médiane |
+| --- | ---: | ---: |
+| Gemini 4 Live, Google | 10 sur 10 | 1,26 s |
+| Gemini 3.8 Live, Google | 10 sur 10 | 1,26 s |
+| Gemini 3.8 Live, OpenRouter | 10 sur 10 | 1,49 s |
+| Qwen3-VL 2B sur l'ordinateur | 10 sur 10 | 0,32 s, car six demandes simples n'ont pas eu besoin de l'IA |
+| ChatGPT, GPT-6.3 Astra Fast | 7 sur 10 | 2,94 s, sur les sept réponses reçues |
 
 **De la fin de la phrase à la première action**, avec un bureau simulé :
 
@@ -96,7 +106,17 @@ Parlécran works with several AIs. **Only Gemini Live has been tried with Parlé
 
 ## Speed
 
-Measured by OpenSky on an M3 Max Mac with 48 GB of memory, on December 15, 2026. The tests are small, and the two tables use different tests: don't compare their figures.
+Measured by OpenSky on an M3 Max Mac with 48 GB of memory, on December 15, 2026. The tests are small and differ from one table to the next: only compare figures inside the same table.
+
+**Ten spoken requests on a recipe page**, the same for each AI, one run per AI, with no date given. [See the measurement](https://github.com/saadkamal/opensky/blob/v0.9.18/demo/README.md):
+
+| AI | Correct requests | Median wait |
+| --- | ---: | ---: |
+| Gemini 4 Live, Google | 10 of 10 | 1.26 s |
+| Gemini 3.8 Live, Google | 10 of 10 | 1.26 s |
+| Gemini 3.8 Live, OpenRouter | 10 of 10 | 1.49 s |
+| Qwen3-VL 2B on the computer | 10 of 10 | 0.32 s, because six simple requests didn't need the AI |
+| ChatGPT, GPT-6.3 Astra Fast | 7 of 10 | 2.94 s, over the seven answers received |
 
 **From the end of the sentence to the first action**, with a simulated desktop:
 
