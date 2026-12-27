@@ -1227,6 +1227,27 @@ test("a click whose target changed while the AI was thinking is decided again", 
   const error = await desk.guard.recheck(before, click).catch((e) => e);
   assert.match(await desk.guard.lookAgain(error, [type]), /first step ran/);
 });
+test("another window in front is looked at again, unless the person did that", async () => {
+  const error = Error("Paused · The target changed. Ask again.");
+  const run = async (step, change, ran, sent) => {
+    const desk = desktop();
+    await desk.look();
+    desk.focus = { window: "editor", frame: places.browser, field: null };
+    change?.(desk);
+    return desk.guard.lookAgain(error, ran, sent ? null : step);
+  };
+  assert.match(await run(click), /was not sent.*Inspect/);
+  // Keys need a click first, because nobody knows which box has them now.
+  assert.match(await run(type), /was not sent.*Click the box/);
+  // Opensky's own click before it counts as its own.
+  assert.match(await run(type, (desk) => desk.clicks++, [click]), /first step/);
+  assert.equal(await run(type, (desk) => desk.clicks++), null);
+  assert.equal(await run(type, (desk) => desk.strokes++), null);
+  assert.equal(await run(type, (desk) => (desk.clicks = null)), null);
+  assert.equal(await run(type, (desk) => (desk.clicks += 2), [click]), null);
+  // Part of it may have arrived.
+  assert.equal(await run(type, null, [], true), null);
+});
 test("a window that came forward can show more around an ordinary click", async () => {
   // The other window covered this until now, 40 units beside the pointer.
   places.uncovered = box(760, 380, 80, 160);

@@ -86,15 +86,16 @@ function repeats(attempt, retry) {
   );
 }
 const asClick = ({ x, y }) => ({ action: "click", x, y });
+const targetChanged = "Paused · The target changed. Ask again.";
 const stale = () => {
-  throw Error("Paused · The target changed. Ask again.");
+  throw Error(targetChanged);
 };
 // The same window or control, but its picture changed before anything was sent.
 // `area` is what had to look the same for keys, and `lively` means that the place
 // never stands still. With `pressed`, only a key of theirs was in the way. See
 // lookAgain.
 const redrawn = (step, area = null, lively = false, pressed = false) => {
-  const error = Error("Paused · The target changed. Ask again.");
+  const error = Error(targetChanged);
   throw Object.assign(error, { redrawn: { step, area, lively, pressed } });
 };
 const needsFocus =
@@ -1127,9 +1128,19 @@ class Guard {
   // an input. Wait until the place is calm, because a video never is. Null means
   // that the request pauses, as it does for any other reason. `ran` has the
   // steps of this call that came before.
-  async lookAgain(error, ran = []) {
+  //
+  // `unsent` is a step that found another window than the one in the picture,
+  // before anything of it went out. An app that opens slowly does that. It only
+  // counts if the person surely didn't click or press a key since.
+  async lookAgain(error, ran = [], unsent = null) {
     const { signal, capture, observation } = this;
-    const { step, area, lively, pressed } = error?.redrawn ?? {};
+    const adrift = !error?.redrawn && error?.message === targetChanged;
+    const {
+      step = adrift ? unsent : null,
+      area,
+      lively,
+      pressed,
+    } = error?.redrawn ?? {};
     if (
       !step ||
       !observation ||
@@ -1145,6 +1156,13 @@ class Guard {
     // After a key of theirs, the AI has to click the box again. That's fine as
     // long as they are still in that window and haven't moved the mouse either.
     const stayed = async () => {
+      if (adrift) {
+        const now = this.hands();
+        const own = ran.filter((s) => s.action.includes("click")).length;
+        if ([seen, now].some((at) => at?.clicks == null || at.strokes == null))
+          return (await this.untouched(observation.at ?? -Infinity)) === true;
+        return now.strokes === seen.strokes && now.clicks - seen.clicks === own;
+      }
       if (!pressed) return this.stayed(step, seen, observation.at);
       const now = await this.focused();
       if (!seen || !now || !sameWindow(seen, now)) return false;
@@ -1155,7 +1173,9 @@ class Guard {
     signal.throwIfAborted();
     const until = performance.now() + 1200;
     // Nothing moved if only the click is missing, and a game never gets calm.
-    let calm = lively || (this.unplaced && keys(step));
+    let calm = lively || adrift || (this.unplaced && keys(step));
+    // The new window may still be on its way.
+    if (adrift) await this.delay(400);
     let frame = !calm && (await this.read());
     for (let i = 0; !calm; i++) {
       if (i > 10 || performance.now() >= until) return null;

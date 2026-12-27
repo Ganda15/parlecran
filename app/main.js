@@ -416,6 +416,8 @@ function problem(message) {
         : tr(message),
       right: { label: tr("OK"), act: "dismiss" },
     });
+  if (original === "Paused · The target changed. Ask again.")
+    timings?.note("task", { why: "target" });
   if (original.startsWith("Paused · ") || original === "Cancelled")
     return end("notice", paused(tr(message)));
   end(
@@ -2675,8 +2677,10 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
       const ai = !localOnly && !resolveStep && checkCapture;
       const again = ai && token === epoch && !reviewing();
       const ran = steps.slice(0, progress.index);
-      const said = again && (await guard.lookAgain(error, ran));
+      const unsent = progress.sent ? null : steps[progress.index];
+      const said = again && (await guard.lookAgain(error, ran, unsent));
       if (!said || token !== epoch) throw error;
+      timings?.note("task", { why: "again" });
       // What it learned about the steps before still counts.
       return [progress.result, said].filter(Boolean).join(" ");
     }
@@ -2867,7 +2871,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     return true;
   };
   for (const [index, step] of steps.entries()) {
-    Object.assign(progress, { index, result });
+    // From the moment when a step may have reached an app, it's never repeated.
+    Object.assign(progress, { index, result, sent: false });
+    const sending = () => (progress.sent = true);
     await soundsClear(signal);
     away = background = physical = false;
     if (steering) watchPointer(last);
@@ -3037,6 +3043,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       const double = a === "double_click" ? 2 : 1;
       // Windows tells that a button went down, not how often.
       starts({ clicks: mac ? double : 1 });
+      sending();
       await driver.click(place, a === "right_click" ? "right" : "left", double);
       hand.at = performance.now();
       // Look once, so the next press counts by itself.
@@ -3066,6 +3073,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
     if (before.pressed) {
+      sending();
       returned = null;
       Object.assign(hand, before.hands);
       tapPointer();
@@ -3117,6 +3125,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         returned = null;
         continue;
       }
+      sending();
       const expected = await openProgram(s.text);
       returned = null;
       if (expected) {
@@ -3166,7 +3175,10 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       const send = (place) => {
         checkCapture?.();
         checkDisplay();
-        if (a === "scroll") return driver.scroll(s.dy);
+        if (a === "scroll") {
+          sending();
+          return driver.scroll(s.dy);
+        }
         tapPointer();
         return clicking(place);
       };
@@ -3251,6 +3263,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       }
       if (a === "scroll") {
         await check();
+        sending();
         await driver.scroll(s.dy);
       }
       // It arrived. Where the mouse goes now makes no difference to it.
@@ -3266,6 +3279,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         globalShortcut.isRegistered("Escape");
       if (sendEscape) globalShortcut.unregister("Escape");
       try {
+        sending();
         await driver.press(s.text, signal, target);
         // A text expander or a keyboard remapper looks at each key first and
         // passes it on a moment later. Until then, our shortcut would catch it
@@ -3286,6 +3300,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
           await checkKeys();
         },
         send: async () => {
+          sending();
           await driver.paste();
           await delay(250);
         },
@@ -3293,7 +3308,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     else if (a === "type" && process.platform === "win32")
       await typeWindowsText(
         s.text,
-        driver,
+        {
+          active: driver.active,
+          passing: driver.passing,
+          type: (character) => {
+            sending();
+            return driver.type(character);
+          },
+        },
         async () => {
           await check();
           await stays?.();
@@ -3314,6 +3336,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         const start = performance.now();
         await checkKeys();
         signal.throwIfAborted();
+        sending();
         await driver.type(character, signal, target, check);
         if (!localOnly && token === epoch)
           live?.typingPause?.(performance.now() - start + gap);
@@ -3331,6 +3354,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
             ? s.text.match(/.{1,60}/gsu)
             : [s.text]) {
         await checkKeys();
+        sending();
         await driver.type(chunk, signal);
         await delay(12);
       }
@@ -3463,6 +3487,7 @@ function connect() {
     screens: looksAround,
     notes: mode === "gemini",
     note: (why) => timings?.note("task", { why }),
+    unfinished: () => guard.unfinished,
     tr: trace,
     provider: mode,
     model: modelSettings(config, providerEnv)[mode],

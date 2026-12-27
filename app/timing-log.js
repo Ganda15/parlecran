@@ -6,7 +6,16 @@ const path = require("node:path");
 const events = ["screen", "action", "end", "task"];
 const words = {
   // Why a spoken task went on or stopped.
-  why: ["noise", "resumed", "checked", "late", "silent"],
+  why: [
+    "noise",
+    "resumed",
+    "checked",
+    "late",
+    "silent",
+    "moved",
+    "again",
+    "target",
+  ],
   kind: ["began", "settled", "small", "moving"],
   route: ["command", "voice"],
   result: [

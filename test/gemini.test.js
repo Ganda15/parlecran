@@ -205,8 +205,58 @@ test("a spoken answer cannot use an old monitor, even with identical pixels", as
   await bot.screen.update(true);
   ws.message({ toolCall: { functionCalls: [call] } });
   await flush();
-  assert.deepEqual(actions, []);
+  assert.deepEqual([actions, errors], [[], []]);
+  // It says so and shows that monitor, and the next answer is about it.
+  assert.match(results(ws)[0].response.output, /Not sent.*another display/);
+  assert.equal(picture(ws), "Ymx1ZQ==");
+  ws.message({ toolCall: { functionCalls: [{ ...call, id: "two" }] } });
+  await flush();
+  assert.equal(actions.length, 1);
+});
+
+test("a picture that never stays on one monitor ends the request", async (t) => {
+  let version = 1;
+  const notes = [];
+  const { bot, actions, errors } = setup(t, "gemini", {
+    displayVersion: () => version,
+    note: (why) => notes.push(why),
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  ws.message({ voiceActivity: { type: "ACTIVITY_END" } });
+  for (const id of ["a", "b", "c"]) {
+    version++;
+    ws.message({ toolCall: { functionCalls: [{ ...call, id }] } });
+    await flush();
+  }
+  assert.deepEqual([actions, notes], [[], ["moved", "moved"]]);
   assert.match(errors.at(-1), /target changed/i);
+});
+
+test("“Done” isn’t believed while a step is still missing", async (t) => {
+  let missing = true;
+  const { bot, answers } = setup(t, "gemini", { unfinished: () => missing });
+  const ws = await start(bot);
+  await bot.ask("Write hello");
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  ws.message({ serverContent: { turnComplete: true } });
+  await flush();
+  const done = {
+    serverContent: {
+      outputTranscription: { text: "Done" },
+      turnComplete: true,
+    },
+  };
+  ws.message(done);
+  await flush();
+  assert.deepEqual(answers, []);
+  assert.match(JSON.stringify(ws.sent.at(-1)), /still missing/);
+  missing = false;
+  ws.message(done);
+  await flush();
+  assert.deepEqual(answers, ["Done"]);
 });
 
 test("a spoken Gemini click stays bound to the request even as live video changes", async (t) => {

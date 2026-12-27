@@ -63,6 +63,8 @@ function openingFailure(code) {
   }
 }
 
+const otherScreen =
+  "Not sent. The shared picture shows another display now. Inspect the new image and decide again.";
 const limitReached = "Gemini Live rate limit reached. Try again shortly.";
 const stopped = "Gemini Live stopped. Try again soon.";
 // Why a conversation ended. A used-up quota comes with the same code as any
@@ -560,7 +562,7 @@ class Gemini {
         turn.rounds &&
         turn.rounds !== turn.checked &&
         turn.checks < 3 &&
-        severalParts(whole)
+        (severalParts(whole) || (whole && this.unfinished?.()))
       ) {
         turn.checks++;
         turn.checked = turn.rounds;
@@ -659,11 +661,16 @@ class Gemini {
     });
     if (!this.screen.previous)
       throw Error("Waiting for a screen image. Retry your request.");
+    // With several screens, the app can go on to another one while somebody
+    // still talks. Nothing ran yet, so the AI decides again on that screen.
     if (
       turn.requestFrame &&
       turn.requestVersion !== this.screen.displayVersion()
-    )
-      throw Error("Paused · The target changed. Ask again.");
+    ) {
+      if (!this.direct || (turn.moves = (turn.moves ?? 0) + 1) > 2)
+        throw Error("Paused · The target changed. Ask again.");
+      return this.otherScreen(turn, calls);
+    }
     if (single) {
       const first = batches[0][0];
       if (turn.builtin) {
@@ -794,6 +801,41 @@ class Gemini {
         this.send(message);
     } catch (e) {
       if (this.turn === turn) throw e;
+    }
+  }
+  async otherScreen(turn, calls) {
+    this.note?.("moved");
+    turn.pending = new Set(calls.map(({ id }) => id));
+    turn.toolTurn = true;
+    for (const { id } of calls) this.seen.add(id);
+    try {
+      this.arm();
+      const view = await this.look(turn);
+      if (!view) return;
+      turn.pending = null;
+      turn.answered = false;
+      turn.observed = true;
+      turn.requestFrame = this.screen.previous;
+      turn.requestVersion = this.screen.version;
+      if (turn.heard) this.expect(turn, turn.heard);
+      this.deadline(turn);
+      turn.asked = nextStep;
+      turn.handed = turn.toolTurn;
+      const output = [otherScreen, view.hint].filter(Boolean).join("\n");
+      const results = calls.map(({ id, name }) => ({
+        id,
+        name,
+        response: { output },
+      }));
+      for (const message of this.wire.results(
+        results,
+        view.data,
+        false,
+        turn.asked,
+      ))
+        this.send(message);
+    } catch (error) {
+      if (this.turn === turn) throw error;
     }
   }
   // Everything stops at once when somebody may be speaking.
