@@ -3,7 +3,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { bringSettings, spokenLanguage } = require("../app/first-start");
+const {
+  bringSettings,
+  spokenLanguage,
+  voiceFollows,
+} = require("../app/first-start");
 
 test("settings of the earlier name come along once, and nothing is removed", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "first-start-"));
@@ -58,4 +62,35 @@ test("people speak the language of the menus until they choose another", () => {
   assert.equal(spoken({ language: "en" }, "fr"), "en");
   assert.equal(spoken({ language: "auto" }, "fr"), "auto");
   assert.equal(spoken({}, "ko"), undefined);
+});
+
+test("the voice changes with the menus only if it had the same language", () => {
+  const after = (language, from, to) =>
+    voiceFollows({ language }, from, to).language;
+  assert.equal(after("fr", "fr", "en"), "en");
+  assert.equal(after("en", "en", "ko"), "ko");
+  assert.equal(after("auto", "fr", "en"), "auto");
+  assert.equal(after("de", "fr", "en"), "de");
+});
+
+test("a longer text moves the box under it, and a short one leaves it", () => {
+  const source = require("node:fs").readFileSync(
+    __dirname + "/../app/setup.js",
+    "utf8",
+  );
+  const code = source.match(/function makeRoom\(nodes\) \{[\s\S]*?\n\}/)[0];
+  const makeRoom = new Function(code + "; return makeRoom;")();
+  const box = (offsetTop, foot) => ({
+    offsetTop,
+    style: {},
+    matches: () => !!foot,
+  });
+  const run = (height) => {
+    const copy = { className: "copy top", offsetTop: 56, offsetHeight: height };
+    const nodes = [copy, box(176), box(180, true)];
+    makeRoom(nodes);
+    return nodes.map((node) => node.style?.top);
+  };
+  assert.deepEqual(run(90), [undefined, undefined, undefined]);
+  assert.deepEqual(run(130), [undefined, "200px", undefined]);
 });

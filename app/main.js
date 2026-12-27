@@ -185,7 +185,7 @@ const {
 } = require("./input-guard");
 const { idleSince } = require("./idle");
 const { x11Idle } = require("./x11-idle");
-const { appName, plainName, language, translate } = require("./i18n");
+const { appName, plainName, language, translate, ownText } = require("./i18n");
 // By default, each address of a server gets a quarter of a second to answer. On
 // a slow or busy line none of them makes it, and every download and request
 // fails, however often someone tries.
@@ -899,7 +899,9 @@ function change(name, value) {
     refreshSettings();
     return settings();
   }
-  const next = setOption(config, name, value);
+  let next = setOption(config, name, value);
+  if (name === "uiLanguage")
+    next = require("./first-start").voiceFollows(next, locale, value);
   if (name === "autoListen" && value && config.voice === false)
     throw Error("Turn on Voice first.");
   write(next);
@@ -1049,7 +1051,7 @@ handle("openSetup", (step) => setup.open(step));
 handle("notes", async (action) => {
   if (action === "choose") {
     const { canceled, filePaths } = await dialog.showOpenDialog({
-      title: locale === "fr" ? "Notes et mémoire" : "Notes and memory",
+      title: ownText(locale, "Notes and memory"),
       defaultPath: notes.folder(),
       properties: ["openDirectory", "createDirectory"],
     });
@@ -3487,9 +3489,11 @@ function connect() {
       // answers that way.
       languageCode(config.language) === "fr" &&
         "Réponds toujours en français, à l’oral comme à l’écrit, même si l’écran, un outil ou ces consignes sont en anglais. Ne change de langue que si la personne le demande.",
+      languageCode(config.language) === "ta" &&
+        "எப்போதும் எளிய தமிழில் பேசவும் எழுதவும் செய், திரையோ கருவிகளோ இந்த அறிவுறுத்தல்களோ ஆங்கிலத்தில் இருந்தாலும். பயனர் கேட்டால் மட்டுமே மொழியை மாற்று.",
       // A short or unclear phrase was sometimes taken for another language.
       languageCode(config.language) === "auto" &&
-        "This person only speaks French and English. Take unclear speech for one of these two, and never reply in another language unless asked.",
+        `This person only speaks French${locale === "ta" ? ", Tamil" : ""} and English. Take unclear speech for one of these, and never reply in another language unless asked.`,
       config.preferences,
       looksAround > 1 && screenGuide(),
       mode === "gemini" && noteGuide,

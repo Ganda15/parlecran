@@ -221,3 +221,53 @@ test("data that is shown later is translated too", () => {
     for (const text of shown)
       assert.ok(Object.hasOwn(table, text), locale + ": " + text);
 });
+
+test("the texts that only this app has exist in every menu language", () => {
+  const { ownText, ownTexts, ownLanguages, tables } = require("../app/i18n");
+  assert.deepEqual(ownLanguages, Object.keys(tables));
+  const fs = require("node:fs");
+  const used = new Set();
+  for (const file of fs.readdirSync(__dirname + "/../app"))
+    if (file.endsWith(".js"))
+      for (const [, text] of fs
+        .readFileSync(__dirname + "/../app/" + file, "utf8")
+        .matchAll(/\b(?:mine\(|ownText\(locale,)\s*("(?:[^"\\]|\\.)*")/g))
+        used.add(JSON.parse(text));
+  assert(used.size > 20);
+  assert.deepEqual([...used].sort(), Object.keys(ownTexts).sort());
+  const marks = (text) => (text.match(/\{\w+\}/g) || []).sort();
+  for (const [text, list] of Object.entries(ownTexts)) {
+    assert.equal(list.length, ownLanguages.length, text);
+    for (const translated of list) {
+      assert(translated, text);
+      assert.deepEqual(marks(translated), marks(text), text);
+    }
+  }
+  assert.equal(ownText("ko", "Folder"), "폴더");
+  assert.equal(ownText("en", "Folder"), "Folder");
+});
+
+test("Tamil covers every text of the French menus", () => {
+  const { tables } = require("../app/i18n");
+  for (const locale of ["ta", "ta-IN", "ta_LK"])
+    assert.equal(language(locale), "ta");
+  assert.equal(language("tah"), "en");
+  assert.deepEqual(
+    Object.keys(tables.ta).sort(),
+    Object.keys(tables.fr).sort(),
+  );
+  const marks = (text) => (text.match(/\{\w+\}/g) || []).sort();
+  for (const [text, translated] of Object.entries(tables.ta)) {
+    assert.deepEqual(marks(translated), marks(text), text);
+    // Only names such as Dock and OK may stay as they are.
+    assert(/[\u0B80-\u0BFF]/.test(translated) || text === "Dock", text);
+  }
+  assert.equal(
+    translate("ta", "On {computer}", {
+      computer: translate("ta", "this computer"),
+    }),
+    "இந்தக் கணினியில்",
+  );
+  const options = require("../app/options");
+  assert.equal(options.setOption({}, "uiLanguage", "ta").uiLanguage, "ta");
+});

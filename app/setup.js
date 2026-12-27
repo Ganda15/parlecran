@@ -109,7 +109,24 @@ const foot = (...right) =>
 function show(...nodes) {
   wave?.stop();
   wave = null;
-  view.replaceChildren(...nodes.filter(Boolean));
+  nodes = nodes.filter(Boolean);
+  view.replaceChildren(...nodes);
+  makeRoom(nodes);
+}
+// What sits under the title has a fixed place, right for English. A title or a
+// text with one more line in another language moves it down.
+function makeRoom(nodes) {
+  const top = nodes.find((node) => node.className === "copy top");
+  if (!top) return;
+  const end = top.offsetTop + top.offsetHeight + 14;
+  for (const node of nodes)
+    if (
+      node !== top &&
+      !node.matches(".foot") &&
+      node.offsetTop > top.offsetTop &&
+      node.offsetTop < end
+    )
+      node.style.top = end + "px";
 }
 const line = (state, title, detail, right) => {
   const node = h(

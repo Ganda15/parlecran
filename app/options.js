@@ -6,7 +6,7 @@ const geminiVoices = ["Sulafat", "Achird", "Charon", "Kore", "Puck"];
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
-const interfaceLanguages = ["fr", "en", "ko", "zh-Hans", "zh-Hant"];
+const interfaceLanguages = ["fr", "en", "ta", "ko", "zh-Hans", "zh-Hant"];
 const flag = (value) => typeof value === "boolean";
 const options = {
   voice: flag,

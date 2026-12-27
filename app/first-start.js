@@ -35,4 +35,10 @@ function spokenLanguage(config, locale) {
     return { ...rest, language: locale };
   return rest;
 }
-module.exports = { bringSettings, spokenLanguage };
+// Menus in one language and answers in another look like a mistake. Somebody who
+// spoke the language of the menus goes on speaking the new one. Any other
+// choice, such as Automatic, stays.
+function voiceFollows(config, from, to) {
+  return config.language === from ? { ...config, language: to } : config;
+}
+module.exports = { bringSettings, spokenLanguage, voiceFollows };

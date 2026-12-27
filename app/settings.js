@@ -28,13 +28,36 @@ const quietly = (fn) => (value) => attempt(fn)(value).catch(() => {});
 const uiLanguages = [
   { value: "fr", title: "Français" },
   { value: "en", title: "English" },
+  { value: "ta", title: "தமிழ்" },
   { value: "ko", title: "한국어" },
   { value: "zh-Hans", title: "简体中文" },
   { value: "zh-Hant", title: "繁體中文" },
 ];
+// Every language under its own name, with its name in the language of the menus.
+// The three that this app is made for come first.
+function spokenLanguages() {
+  const names = new Intl.DisplayNames([prefs.locale], {
+    type: "language",
+    fallback: "none",
+  });
+  const upper = (text, id) =>
+    text && text[0].toLocaleUpperCase(id) + text.slice(1);
+  const first = (l) => ["ta", "en", "fr"].indexOf(l.id);
+  return prefs.languages
+    .map((l) => ({
+      ...l,
+      // Without a name of its own, a language comes back in English.
+      own: (l.native !== l.label || l.id === "en") && upper(l.native, l.id),
+      here: upper(names.of(l.id) || l.label, prefs.locale),
+    }))
+    .sort(
+      (a, b) =>
+        first(b) - first(a) || a.here.localeCompare(b.here, prefs.locale),
+    );
+}
 const languageName = (id) => {
-  const entry = prefs.languages.find((l) => l.id === id);
-  return entry?.native || entry?.label || tr("Automatic");
+  const entry = spokenLanguages().find((l) => l.id === id);
+  return entry?.own || entry?.here || tr("Automatic");
 };
 const askNames = {
   matters: "Moving, sending, buying, deleting",
@@ -120,17 +143,13 @@ function aiStatus() {
 // Which of the two languages this computer can read aloud.
 function voicesFound() {
   const missing = [
-    !aloud?.has("fr") && inBoth("French", "française"),
-    !aloud?.has("en") && inBoth("English", "anglaise"),
+    !aloud?.has("fr") && mine("French"),
+    !aloud?.has("en") && mine("English"),
   ].filter(Boolean);
-  if (!missing.length)
-    return inBoth(
-      "In French and English. Nothing is sent.",
-      "En français et en anglais. Rien n’est envoyé.",
-    );
-  return inBoth(
-    `No ${missing.join(" or ")} voice found. Add one in the speech settings of Windows.`,
-    `Aucune voix ${missing.join(" ou ")} trouvée. Ajoutez-en une dans les paramètres vocaux de Windows.`,
+  if (!missing.length) return mine("In French and English. Nothing is sent.");
+  return mine(
+    "No {names} voice found. Add one in the speech settings of Windows.",
+    { names: missing.join(mine(" or ")) },
   );
 }
 // Where the sound goes. Only ChatGPT works both ways without a live
@@ -449,12 +468,9 @@ const pages = {
         ),
       hearing(),
       toggles(
-        inBoth("Read answers aloud", "Lire les réponses à voix haute"),
+        mine("Read answers aloud"),
         prefs.provider === "gemini"
-          ? inBoth(
-              "With the natural voice of Gemini",
-              "Avec la voix naturelle de Gemini",
-            )
+          ? mine("With the natural voice of Gemini")
           : voicesFound(),
         prefs.speakReplies,
         attempt((on) => set("speakReplies", on)),
@@ -462,28 +478,28 @@ const pages = {
       prefs.speakReplies &&
         prefs.provider === "gemini" &&
         choices(
-          inBoth("Voice of Gemini", "Voix de Gemini"),
+          mine("Voice of Gemini"),
           [
             {
               value: "Sulafat",
               title: "Sulafat",
-              detail: inBoth("Warm", "Chaleureuse"),
+              detail: mine("Warm"),
             },
             {
               value: "Achird",
               title: "Achird",
-              detail: inBoth("Friendly", "Amicale"),
+              detail: mine("Friendly"),
             },
             {
               value: "Charon",
               title: "Charon",
-              detail: inBoth("Informative", "Claire"),
+              detail: mine("Informative"),
             },
-            { value: "Kore", title: "Kore", detail: inBoth("Firm", "Assurée") },
+            { value: "Kore", title: "Kore", detail: mine("Firm") },
             {
               value: "Puck",
               title: "Puck",
-              detail: inBoth("Upbeat", "Enjouée"),
+              detail: mine("Upbeat"),
             },
           ],
           prefs.geminiVoice,
@@ -492,10 +508,10 @@ const pages = {
       prefs.speakReplies &&
         prefs.provider !== "gemini" &&
         two(
-          btn("sec", inBoth("French example", "Exemple français"), () =>
+          btn("sec", mine("French example"), () =>
             aloud?.say({ language: "fr", text: "Bonjour, je suis prêt." }),
           ),
-          btn("sec", inBoth("English example", "Exemple anglais"), () =>
+          btn("sec", mine("English example"), () =>
             aloud?.say({ language: "en", text: "Hello, I am ready." }),
           ),
         ),
@@ -516,15 +532,16 @@ const pages = {
         detail: tr("Switches as you do"),
         badge: tr("Suggested"),
       },
-      ...prefs.languages.map((l) => ({
+      ...spokenLanguages().map((l) => ({
         value: l.id,
-        title: l.native || l.label,
+        title: l.own || l.here,
         detail:
           l.whisper === false && prefs.hears === "here"
             ? tr("Typing only")
-            : l.native && l.native !== l.label
-              ? l.label
+            : l.own && l.own !== l.here
+              ? l.here
               : "",
+        also: l.label,
       })),
     ];
     find.oninput = () => {
@@ -532,8 +549,9 @@ const pages = {
       const shown = all.filter(
         (l) =>
           // Some have no name on this computer. A search by code finds them.
-          (query || l.title !== l.value) &&
-          (l.value + " " + l.title + " " + l.detail)
+          (query || l.title.toLowerCase() !== l.value.toLowerCase()) &&
+          [l.value, l.title, l.detail, l.also]
+            .join(" ")
             .toLowerCase()
             .includes(query),
       );
@@ -643,14 +661,10 @@ const pages = {
         tr("Instructions"),
         tr("How Opensky should work with you"),
       ),
-      section(
-        "notes",
-        inBoth("Notes and memory", "Notes et mémoire"),
-        inBoth("Reports and lessons", "Rapports et leçons"),
-      ),
+      section("notes", mine("Notes and memory"), mine("Reports and lessons")),
       section(
         "appLanguage",
-        inBoth("App language", "Langue de l’application"),
+        mine("App language"),
         uiLanguages.find(({ value }) => value === prefs.locale)?.title,
       ),
       prefs.screens?.length > 0 &&
@@ -727,38 +741,55 @@ const pages = {
   },
   commands() {
     const french = [
-      ["« Descends un peu »", "Dans n’importe quelle page"],
-      ["« Ouvre Chrome »", "Ou la calculatrice, Word, mes téléchargements…"],
-      ["« Nouvel onglet »", "Ou onglet suivant, onglet 3"],
-      ["« Reviens en arrière »", ""],
-      ["« Appuie sur contrôle C »", "N’importe quelle touche"],
-      ["« Tape : Bonjour »", "Là où vous écrivez"],
-      ["« Affiche les numéros »", "Puis « Clique sur le 6 »"],
-      ["« Capture d’écran »", "Dans le presse-papiers"],
-      ["« Arrête »", ""],
+      ["« Descends un peu »", "Toute page"],
+      ["« Ouvre Chrome »", "Toute application"],
+      ["« Nouvel onglet »", "Ou « Onglet suivant »"],
+      ["« Reviens en arrière »", ""],
+      ["« Appuie sur contrôle C »", "Toute touche"],
+      ["« Tape : Bonjour »", "Là où vous écrivez"],
+      ["« Affiche les numéros »", "Puis « Clique sur le 6 »"],
+      ["« Capture d’écran »", "Dans le presse-papiers"],
+      ["« Arrête »", ""],
     ];
-    const own = prefs.languages.find((l) => l.id === prefs.language)?.examples;
+    const english = [
+      ["“Scroll down”", tr("Any page")],
+      ["“Open Calculator”", tr("Any app")],
+      [
+        prefs.platform === "darwin" ? "“Press Command A”" : "“Press Control A”",
+        tr("Any keys"),
+      ],
+      ["“Type Hello”", tr("Where you’re typing")],
+      [
+        "“Show numbers”",
+        tr("Then “Click 6”").replace("Clique sur le", "Click"),
+      ],
+      ["“Point to the Search button”", ""],
+      ["“Take a screenshot”", tr("To the clipboard")],
+      ["“Record 10”", tr("Seconds of video")],
+    ];
+    const speaks = prefs.language === "auto" ? prefs.locale : prefs.language;
+    const spoken = prefs.languages.find((l) => l.id === speaks);
+    const other =
+      spoken?.examples &&
+      !["en", "fr"].includes(spoken.id) &&
+      spoken.examples.map((text) => ["“" + text + "”", ""]);
+    // One language after the other, each under its name.
+    const groups = [
+      speaks === "fr" && ["fr", french],
+      other && [spoken.id, other],
+      ["en", english],
+    ].filter(Boolean);
     return [
-      h(
-        ".cmds",
-        null,
-        ...[
-          ...(["auto", "fr"].includes(prefs.language) ? french : []),
-          ...(own && !["en", "fr"].includes(prefs.language)
-            ? own.map((text) => ["“" + text + "”", ""])
-            : []),
-          ["“Scroll down”", "Any page"],
-          ["“Open Calculator”", "Any app"],
-          ["“Press Command A”", "Any keys"],
-          ["“Type Hello”", "Where you’re typing"],
-          ["“Show numbers”", "Then “Click 6”"],
-          ["“Point to the Search button”", ""],
-          ["“Take a screenshot”", "To the clipboard"],
-          ["“Record 10”", "Seconds of video"],
-        ].map(([say, what]) =>
-          h("div", null, h("bdi", null, say), h("span", null, tr(what))),
+      ...groups.flatMap(([id, list]) => [
+        groups.length > 1 && h(".lab", null, languageName(id)),
+        h(
+          ".cmds",
+          null,
+          ...list.map(([say, what]) =>
+            h("div", null, h("bdi", null, say), h("span", null, what)),
+          ),
         ),
-      ),
+      ]),
       tip(tr("These happen right away, without your AI.")),
     ];
   },
@@ -792,15 +823,14 @@ const pages = {
   appLanguage() {
     return [
       choices(
-        inBoth("App language", "Langue de l’application"),
+        mine("App language"),
         uiLanguages,
         prefs.locale,
         attempt((id) => id !== prefs.locale && set("uiLanguage", id)),
       ),
       tip(
-        inBoth(
-          "The app restarts in the new language. What you speak is chosen in Settings, Voice, Language.",
-          "L’application redémarre dans la nouvelle langue. La langue que vous parlez se choisit dans Réglages, Voix, Langue.",
+        mine(
+          "The app restarts in the new language. If you spoke the old one, the voice changes too.",
         ),
       ),
     ];
@@ -813,32 +843,23 @@ const pages = {
       });
     return [
       tip(
-        inBoth(
+        mine(
           "Ask Gemini for a report or a lesson and it is saved here. Pick a folder of your Obsidian vault to find it there.",
-          "Demandez un rapport ou une leçon à Gemini : le fichier arrive ici. Choisissez un dossier de votre coffre Obsidian pour l’y retrouver.",
         ),
       ),
-      row(inBoth("Folder", "Dossier"), prefs.notesFolder, ""),
+      row(mine("Folder"), prefs.notesFolder, ""),
       two(
-        btn(
-          "pri",
-          inBoth("Change folder", "Changer de dossier"),
-          ask("choose"),
-        ),
-        btn("sec", inBoth("Open folder", "Ouvrir le dossier"), ask("open")),
+        btn("pri", mine("Change folder"), ask("choose")),
+        btn("sec", mine("Open folder"), ask("open")),
       ),
       opens(
-        inBoth("What it remembers", "Ce qu’il retient"),
-        inBoth(
-          "Say “Remember that…”. You can edit this file.",
-          "Dites « Retiens que… ». Vous pouvez modifier ce fichier.",
-        ),
+        mine("What it remembers"),
+        mine("Say “Remember that…”. You can edit this file."),
         ask("memory"),
       ),
       tip(
-        inBoth(
+        mine(
           "What it remembers goes to Google with your requests. Your other notes in this folder are never read.",
-          "Ce qu’il retient part chez Google avec vos demandes. Vos autres notes dans ce dossier ne sont jamais lues.",
         ),
       ),
     ];
@@ -881,10 +902,10 @@ const titles = {
   commands: ["What you can say", "more"],
   instructions: ["Instructions", "more"],
   get notes() {
-    return [inBoth("Notes and memory", "Notes et mémoire"), "more"];
+    return [mine("Notes and memory"), "more"];
   },
   get appLanguage() {
-    return [inBoth("App language", "Langue de l’application"), "more"];
+    return [mine("App language"), "more"];
   },
   updates: ["Updates", "more"],
 };

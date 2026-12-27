@@ -4,11 +4,11 @@
 
 [Version française](README.md) · [Security](SECURITY.md)
 
-> **Trial version 0.1.1**, based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version and its author doesn't support it.
+> **Trial version 0.1.2**, based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version and its author doesn't support it.
 
 ## What it adds to OpenSky
 
-- A French interface. To change it, open **Réglages > Plus > Langue de l'application** and pick English, Korean or Chinese.
+- A French interface. To change it, open **Réglages > Plus > Langue de l'application** and pick English, Tamil, Korean or Chinese.
 - French commands that run at once without an AI.
 - Gemini's natural voice, "Look at screen 2", and opening any installed app by name.
 - Reports and lessons saved as Markdown, and a memory file you can edit. Both need Gemini.

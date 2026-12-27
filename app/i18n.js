@@ -3257,10 +3257,8 @@ const french = {
   "Groceries and eating out": "Les courses et les restaurants",
   "Reads the sheet in front of you and explains it.":
     "Lit le tableau devant vous et l’explique.",
-  "“Put my screenshots in a folder”":
-    "« Range mes captures d’écran dans un dossier »",
-  "Put my screenshots in a folder":
-    "Range mes captures d’écran dans un dossier",
+  "“Put my screenshots in a folder”": "« Range mes captures d’écran »",
+  "Put my screenshots in a folder": "Range mes captures d’écran",
   "Moved 9 screenshots": "9 captures d’écran déplacées",
   "Tidies up, and checks before it moves anything.":
     "Range, et vous demande avant de déplacer quoi que ce soit.",
@@ -3300,9 +3298,9 @@ const french = {
   Dock: "Dock",
   Tray: "Zone de notification",
   Taskbar: "Barre des tâches",
-  "Any page": "Dans n’importe quelle page",
-  "Any app": "N’importe quelle application",
-  "Any keys": "N’importe quelles touches",
+  "Any page": "Toute page",
+  "Any app": "Toute application",
+  "Any keys": "Toute touche",
   "Where you’re typing": "Là où vous écrivez",
   "Then “Click 6”": "Puis « Clique sur le 6 »",
   "To the clipboard": "Dans le presse-papiers",
@@ -3420,7 +3418,7 @@ const french = {
     "Rien trouvé. Seuls les modèles qui voient les images sont dans la liste.",
   "Uses the plan you already have": "Utilise l’abonnement que vous avez déjà",
   "Private and free. One 1.9 GB download.":
-    "Privé et gratuit. Un seul téléchargement de 1,9 Go.",
+    "Privé et gratuit. Un seul téléchargement de 1,9 Go.",
   "API key": "Clé API",
   "OpenAI, Google, OpenRouter, Vercel and more":
     "OpenAI, Google, OpenRouter, Vercel et d’autres",
@@ -3532,7 +3530,7 @@ const french = {
   Instructions: "Consignes",
   "How Opensky should work with you":
     "Comment Opensky doit travailler avec vous",
-  "Pause when I move the mouse": "Pause quand je bouge la souris",
+  "Pause when I move the mouse": "Pause si la souris bouge",
   Easily: "Facilement",
   Less: "Moins",
   "Slower mouse": "Souris plus lente",
@@ -3811,17 +3809,957 @@ const french = {
     "Choisissez un modèle Ollama installé qui voit les images.",
 };
 
+// Translated for this app. A Tamil speaker still has to read all of it.
+const tamil = {
+  "Paused · Open the app in Wayland mode to type.":
+    "இடைநிறுத்தம் · தட்டச்சு செய்ய செயலியை Wayland முறையில் திறக்கவும்.",
+  "Opensky checks one picture of your screen on this computer, then discards it.":
+    "Opensky உங்கள் திரையின் ஒரு படத்தை இந்தக் கணினியிலேயே சரிபார்த்து, பிறகு நீக்கிவிடும்.",
+  "Check screen": "திரையைச் சரிபார்",
+  "Replace text in “{name}”?": "“{name}” இல் உள்ள உரையை மாற்றவா?",
+  "Choose an option for “{name}”?": "“{name}” க்கு ஒரு விருப்பத்தைத் தேர்வுசெய்யவா?",
+  "Inside “{scope}”.": "“{scope}” உள்ளே.",
+  "Opensky couldn’t confirm the change. Check the page before continuing.":
+    "மாற்றத்தை Opensky உறுதிப்படுத்த முடியவில்லை. தொடரும் முன் பக்கத்தைப் பாருங்கள்.",
+  "Open a site first. Type “open browser” followed by its https:// address.":
+    "முதலில் ஒரு தளத்தைத் திறக்கவும். “open browser” என்று தட்டச்சு செய்து, அதன் https:// முகவரியை எழுதுங்கள்.",
+  "Keep one matching control in view and check its name.":
+    "பொருந்தும் ஒரே ஒரு பட்டன் மட்டும் தெரியும்படி வைத்து, அதன் பெயரைப் பாருங்கள்.",
+  "The page changed. Check the control and try again.":
+    "பக்கம் மாறிவிட்டது. பட்டனைப் பார்த்துவிட்டு மீண்டும் முயலுங்கள்.",
+  "Check the browser command. Use one site and one visible control.":
+    "உலாவிக் கட்டளையைச் சரிபார்க்கவும். ஒரு தளத்தையும் திரையில் தெரியும் ஒரு பட்டனையும் பயன்படுத்துங்கள்.",
+  "Couldn’t open this page. Check the site’s final https:// address.":
+    "இந்தப் பக்கத்தைத் திறக்க முடியவில்லை. தளத்தின் இறுதி https:// முகவரியைச் சரிபார்க்கவும்.",
+  "Learning · {count}/8": "கற்கிறது · {count}/8",
+  "Saved {workflow}": "{workflow} சேமிக்கப்பட்டது",
+  "Edit workflow…": "செயல்முறையைத் திருத்து…",
+  "Draft discarded. Use up to eight supported steps.":
+    "வரைவு நீக்கப்பட்டது. ஆதரிக்கப்படும் எட்டுப் படிகள் வரை பயன்படுத்துங்கள்.",
+  "Type workflow learning commands in the bar.":
+    "செயல்முறைக் கற்றல் கட்டளைகளைப் பட்டையில் தட்டச்சு செய்யுங்கள்.",
+  "Workflow draft discarded.": "செயல்முறை வரைவு நீக்கப்பட்டது.",
+  "That name is taken. Change it or press Escape to discard the draft.":
+    "அந்தப் பெயர் ஏற்கனவே உள்ளது. பெயரை மாற்றுங்கள், அல்லது வரைவை நீக்க Escape அழுத்துங்கள்.",
+  "Couldn’t save the workflow. Check that Opensky can write to its data folder.":
+    "செயல்முறையைச் சேமிக்க முடியவில்லை. Opensky தன் தரவுக் கோப்புறையில் எழுத முடிகிறதா என்று பாருங்கள்.",
+  "Check the name and steps. Use {{text}} for typing. Escape discards the draft.":
+    "பெயரையும் படிகளையும் சரிபார்க்கவும். தட்டச்சுக்கு {{text}} பயன்படுத்துங்கள். Escape வரைவை நீக்கும்.",
+  "Type commands, then “review workflow”. Text and clicks become placeholders. Escape discards the draft.":
+    "கட்டளைகளைத் தட்டச்சு செய்து, பிறகு “review workflow” என்று எழுதுங்கள். உரைகளும் கிளிக்குகளும் காலியிடங்களாக மாறும். Escape வரைவை நீக்கும்.",
+  "Other requests can share your screen with {service}.":
+    "மற்ற கோரிக்கைகள் உங்கள் திரையை {service} உடன் பகிரலாம்.",
+  "Try a command like “scroll down” first.":
+    "முதலில் “scroll down” போன்ற ஒரு கட்டளையை முயன்று பாருங்கள்.",
+  "Edit the command above. Enter saves it. Escape discards it.":
+    "மேலே உள்ள கட்டளையைத் திருத்துங்கள். Enter சேமிக்கும். Escape நீக்கும்.",
+  "Type “review workflow” or “cancel workflow” first.":
+    "முதலில் “review workflow” அல்லது “cancel workflow” என்று தட்டச்சு செய்யுங்கள்.",
+  "Type “learn workflow” followed by a short name.":
+    "“learn workflow” என்று தட்டச்சு செய்து, ஒரு சிறிய பெயரைச் சேர்க்கவும்.",
+  "Type browser commands in the bar.":
+    "உலாவிக் கட்டளைகளைப் பட்டையில் தட்டச்சு செய்யுங்கள்.",
+  Cancelled: "ரத்து செய்யப்பட்டது",
+  "Paused · Waiting for a new screen.":
+    "இடைநிறுத்தம் · புதிய திரைக்காகக் காத்திருக்கிறது.",
+  "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
+    "Opensky முதல் பகுதியைச் செய்துவிட்டது. முழுவதும் முடிந்ததா என்று தெரியவில்லை. திரையைப் பார்த்துவிட்டு அடுத்த படியைக் கேளுங்கள்.",
+  "Your voice and the screen with the active window go to {service} until you stop.":
+    "நீங்கள் நிறுத்தும் வரை உங்கள் குரலும், செயலில் உள்ள சாளரம் இருக்கும் திரையும் {service} க்குச் செல்லும்.",
+  "Your voice and the screen with the active window go to {service} until you stop. This can cost money.":
+    "நீங்கள் நிறுத்தும் வரை உங்கள் குரலும், செயலில் உள்ள சாளரம் இருக்கும் திரையும் {service} க்குச் செல்லும். இதற்குக் கட்டணம் ஆகலாம்.",
+  "Your voice and screen go to {service} until you stop. This can cost money.":
+    "நீங்கள் நிறுத்தும் வரை உங்கள் குரலும் திரையும் {service} க்குச் செல்லும். இதற்குக் கட்டணம் ஆகலாம்.",
+  "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
+    "{computer} இல் குறியாக்கம் செய்யப்பட்டது. Google க்கு மட்டுமே அனுப்பப்படும். இலவசத் திட்டத்தில், நீங்கள் அனுப்புவதை Google தன் தயாரிப்புகளை மேம்படுத்தப் பயன்படுத்தலாம்.",
+  "Checking for updates…": "புதுப்பிப்புகளைத் தேடுகிறது…",
+  "Opensky is up to date": "Opensky புதிய பதிப்பில் உள்ளது",
+  "You’re running {version}. No newer compatible download is available.":
+    "நீங்கள் {version} பயன்படுத்துகிறீர்கள். இதைவிடப் புதிய பொருத்தமான பதிப்பு இல்லை.",
+  "Opensky {version} is available": "Opensky {version} வந்துள்ளது",
+  "Current version {version}. Download the update now? You’ll choose when to restart.":
+    "தற்போதைய பதிப்பு {version}. புதுப்பிப்பை இப்போது பதிவிறக்கவா? எப்போது மறுதொடக்கம் செய்வது என்பதை நீங்களே முடிவு செய்யலாம்.",
+  "Current version {version}. Open the release page to update this installation manually.":
+    "தற்போதைய பதிப்பு {version}. நீங்களே புதுப்பிக்க, வெளியீட்டுப் பக்கத்தைத் திறக்கவும்.",
+  "Update downloaded": "புதுப்பிப்பு பதிவிறங்கியது",
+  "Stop what Opensky is doing, then check for updates again to restart.":
+    "Opensky செய்வதை நிறுத்திவிட்டு, மறுதொடக்கம் செய்ய மீண்டும் புதுப்பிப்புகளைத் தேடுங்கள்.",
+  "Opensky {version} is ready": "Opensky {version} தயார்",
+  "A session is active": "ஓர் அமர்வு நடந்துகொண்டிருக்கிறது",
+  "Stop the session before restarting.":
+    "மறுதொடக்கம் செய்யும் முன் அமர்வை நிறுத்துங்கள்.",
+  "Couldn’t complete the update": "புதுப்பிப்பை முடிக்க முடியவில்லை",
+  "Check your connection or download a release from GitHub.":
+    "இணைய இணைப்பைச் சரிபார்க்கவும், அல்லது GitHub இலிருந்து ஒரு பதிப்பைப் பதிவிறக்கவும்.",
+  "Download update": "புதுப்பிப்பைப் பதிவிறக்கு",
+  "View release": "வெளியீட்டைப் பார்",
+  "View releases": "வெளியீடுகளைப் பார்",
+  "ChatGPT isn’t connected yet": "ChatGPT இன்னும் இணைக்கப்படவில்லை",
+  "Nothing has changed. You can try again or choose another way.":
+    "எதுவும் மாறவில்லை. மீண்டும் முயலலாம், அல்லது வேறு வழியைத் தேர்வுசெய்யலாம்.",
+  "Sign in": "உள்நுழை",
+  "Choose another way": "வேறு வழியைத் தேர்வுசெய்",
+  "Add the ChatGPT connector": "ChatGPT இணைப்பியைச் சேர்",
+  "A small helper from OpenAI": "OpenAI வழங்கும் ஒரு சிறிய உதவி நிரல்",
+  "Opens in your browser": "உங்கள் உலாவியில் திறக்கும்",
+  "Pick the best model on your plan": "உங்கள் திட்டத்தில் உள்ள சிறந்த மாடலைத் தேர்வுசெய்",
+  "Needs to see the screen and answer quickly":
+    "திரையைப் பார்க்கவும், வேகமாகப் பதிலளிக்கவும் வேண்டும்",
+  "Connecting ChatGPT": "ChatGPT இணைக்கப்படுகிறது",
+  "Opensky handles each of these for you.":
+    "இவை ஒவ்வொன்றையும் Opensky உங்களுக்காகச் செய்யும்.",
+  "{done} of {total} MB": "{total} MB இல் {done}",
+  "{done} of {total} GB": "{total} GB இல் {done}",
+  Added: "சேர்க்கப்பட்டது",
+  "ChatGPT is ready": "ChatGPT தயார்",
+  "Opensky picked {model}. You can change it in Settings.":
+    "Opensky {model} ஐத் தேர்ந்தெடுத்தது. அமைப்புகளில் இதை மாற்றலாம்.",
+  "Enough memory": "போதுமான நினைவகம்",
+  "Enough storage": "போதுமான சேமிப்பிடம்",
+  "Good at questions and simple steps. ChatGPT does better at longer tasks.":
+    "கேள்விகளுக்கும் எளிய படிகளுக்கும் நல்லது. நீண்ட வேலைகளுக்கு ChatGPT சிறந்தது.",
+  Download: "பதிவிறக்கு",
+  "Private on {computer}": "{computer} இல் தனிப்பட்டதாக இருக்கும்",
+  "Your screen and voice stay here. Works offline once downloaded.":
+    "உங்கள் திரையும் குரலும் இங்கேயே இருக்கும். பதிவிறக்கிய பிறகு இணையம் இல்லாமலும் வேலை செய்யும்.",
+  "Needs {size} GB": "{size} GB தேவை",
+  "Needs {size} GB free": "{size} GB காலியிடம் தேவை",
+  "Free {size} GB, then check again":
+    "{size} GB இடத்தைக் காலி செய்து, மீண்டும் சரிபார்க்கவும்",
+  "{size} GB free": "{size} GB காலியாக உள்ளது",
+  "Continue while it downloads": "பதிவிறங்கும்போதே தொடரவும்",
+  Checking: "சரிபார்க்கிறது",
+  "The download stopped. What’s here is kept. Check your internet connection, then carry on.":
+    "பதிவிறக்கம் நின்றுவிட்டது. இதுவரை வந்தது பாதுகாப்பாக உள்ளது. இணைய இணைப்பைச் சரிபார்த்துத் தொடரவும்.",
+  "Opensky couldn’t verify the server’s certificate. Check this computer’s clock, or ask whoever runs your network.":
+    "சேவையகத்தின் சான்றிதழை Opensky சரிபார்க்க முடியவில்லை. இந்தக் கணினியின் கடிகாரத்தைப் பாருங்கள், அல்லது உங்கள் பிணைய நிர்வாகியைக் கேளுங்கள்.",
+  "Check again": "மீண்டும் சரிபார்",
+  Resume: "தொடர்",
+  "This needs the Opensky app for macOS or Windows. Connect Ollama or another server instead.":
+    "இதற்கு macOS அல்லது Windows க்கான Opensky செயலி தேவை. அதற்குப் பதில் Ollama அல்லது வேறு சேவையகத்தை இணைக்கவும்.",
+  "This model needs more memory than {computer} has. ChatGPT or an API key works well here.":
+    "இந்த மாடலுக்கு {computer} இல் உள்ளதைவிட அதிக நினைவகம் தேவை. இங்கே ChatGPT அல்லது API சாவி நன்றாக வேலை செய்யும்.",
+  "Paste a key": "ஒரு சாவியை ஒட்டவும்",
+  "Checking…": "சரிபார்க்கிறது…",
+  "Not accepted": "ஏற்கப்படவில்லை",
+  "Encrypted on {computer}. Only ever sent to {service}, never to Opensky.":
+    "{computer} இல் குறியாக்கம் செய்யப்பட்டது. {service} க்கு மட்டுமே அனுப்பப்படும், Opensky க்கு ஒருபோதும் அனுப்பப்படாது.",
+  "Encrypted on {computer}. Only ever sent to the service it belongs to.":
+    "{computer} இல் குறியாக்கம் செய்யப்பட்டது. அதற்குரிய சேவைக்கு மட்டுமே அனுப்பப்படும்.",
+  "A few services use keys like this. Which one is yours from?":
+    "சில சேவைகள் இதுபோன்ற சாவிகளைப் பயன்படுத்துகின்றன. உங்களுடையது எந்தச் சேவை?",
+  "Opensky doesn’t recognize this key. It works with keys from":
+    "இந்தச் சாவியை Opensky அடையாளம் காணவில்லை. இவற்றின் சாவிகள் வேலை செய்யும்:",
+  "Works with keys from these. Choose one to get a key.":
+    "இவற்றின் சாவிகள் வேலை செய்யும். ஒரு சாவியைப் பெற ஒன்றைத் தேர்வுசெய்யுங்கள்.",
+  "Paste your API key": "உங்கள் API சாவியை ஒட்டவும்",
+  "Opensky works out who it’s from and suggests a model. You’ll find more in Settings.":
+    "அது எந்தச் சேவையுடையது என்று Opensky கண்டுபிடித்து, ஒரு மாடலைப் பரிந்துரைக்கும். அமைப்புகளில் மேலும் உள்ளன.",
+  "Server address": "சேவையக முகவரி",
+  "Key, only if your server needs one":
+    "சாவி, உங்கள் சேவையகத்துக்குத் தேவைப்பட்டால் மட்டும்",
+  Connect: "இணை",
+  "This address isn’t encrypted. Fine at home, but others on a shared network could see what’s sent.":
+    "இந்த முகவரி குறியாக்கம் செய்யப்படவில்லை. வீட்டில் பரவாயில்லை, ஆனால் பொதுப் பிணையத்தில் மற்றவர்கள் அனுப்பப்படுவதைப் பார்க்கலாம்.",
+  "Your screen and requests go only to this address. Voice stays on {computer}.":
+    "உங்கள் திரையும் கோரிக்கைகளும் இந்த முகவரிக்கு மட்டுமே செல்லும். குரல் {computer} இலேயே இருக்கும்.",
+  Connecting: "இணைக்கிறது",
+  Testing: "சோதிக்கிறது",
+  Connected: "இணைக்கப்பட்டது",
+  "Can see your screen. Passed a quick test.":
+    "உங்கள் திரையைப் பார்க்க முடியும். ஒரு சிறு சோதனையில் தேர்ச்சி பெற்றது.",
+  "Can’t see pictures, so it can’t help on screen.":
+    "படங்களைப் பார்க்க முடியாது, எனவே திரையில் உதவ முடியாது.",
+  "Not tested yet.": "இன்னும் சோதிக்கப்படவில்லை.",
+  "No answer from this address.": "இந்த முகவரியிலிருந்து பதில் இல்லை.",
+  "No answer": "பதில் இல்லை",
+  "Not connected": "இணைக்கப்படவில்லை",
+  "Nothing answered there. Check that the server is on, allows connections from other computers, and is on the same network.":
+    "அங்கிருந்து பதில் இல்லை. சேவையகம் இயங்குகிறதா, மற்ற கணினிகளை அனுமதிக்கிறதா, அதே பிணையத்தில் உள்ளதா என்று பாருங்கள்.",
+  "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.":
+    "OpenAI API முறையில் இயங்கும் எதுவும் வேலை செய்யும்: Ollama, LM Studio அல்லது vLLM போன்றவை.",
+  "Off. Opensky can explain and point, but can’t click.":
+    "நிறுத்தப்பட்டுள்ளது. Opensky விளக்கவும் காட்டவும் முடியும், ஆனால் கிளிக் செய்ய முடியாது.",
+  "Off. Opensky can’t find things on your screen.":
+    "நிறுத்தப்பட்டுள்ளது. உங்கள் திரையில் உள்ளவற்றை Opensky கண்டுபிடிக்க முடியாது.",
+  "Continue for now": "இப்போதைக்குத் தொடர்",
+  "Open System Settings": "கணினி அமைப்புகளைத் திற",
+  "Choose a screen": "ஒரு திரையைத் தேர்வுசெய்",
+  "Screen to share until you quit": "வெளியேறும் வரை பகிர வேண்டிய திரை",
+  "Main screen": "முதன்மைத் திரை",
+  "The screen I’m using": "நான் பயன்படுத்தும் திரை",
+  "Follows the window you work in": "நீங்கள் வேலை செய்யும் சாளரத்தைப் பின்தொடரும்",
+  "Screen {number}": "திரை {number}",
+  "Choose a screen in Settings → More.":
+    "அமைப்புகள் → மேலும் என்பதில் ஒரு திரையைத் தேர்வுசெய்யுங்கள்.",
+  "Paused · Click the window on the shared screen, then carry on.":
+    "இடைநிறுத்தம் · பகிரப்பட்ட திரையில் உள்ள சாளரத்தைக் கிளிக் செய்துவிட்டுத் தொடரவும்.",
+  "Click the window you want to use, then choose Carry on.":
+    "நீங்கள் பயன்படுத்த விரும்பும் சாளரத்தைக் கிளிக் செய்து, பிறகு “தொடர்ந்து செய்” என்பதைத் தேர்வுசெய்யுங்கள்.",
+  "Click the window you want to use on {screen}, then choose Carry on.":
+    "{screen} இல் நீங்கள் பயன்படுத்த விரும்பும் சாளரத்தைக் கிளிக் செய்து, பிறகு “தொடர்ந்து செய்” என்பதைத் தேர்வுசெய்யுங்கள்.",
+  "Open it from the tray": "அறிவிப்புப் பகுதியிலிருந்து திறக்கவும்",
+  "Open it from the menu bar": "மெனு பட்டையிலிருந்து திறக்கவும்",
+  "Other apps already use the usual shortcuts. You can choose your own keys in Settings.":
+    "வழக்கமான குறுக்குவழிகளை மற்ற செயலிகள் ஏற்கனவே பயன்படுத்துகின்றன. அமைப்புகளில் உங்கள் சொந்த விசைகளைத் தேர்வுசெய்யலாம்.",
+  "Call it from anywhere": "எங்கிருந்தும் அழையுங்கள்",
+  "Press {keys} together.": "{keys} விசைகளைச் சேர்த்து அழுத்துங்கள்.",
+  "Try it for real": "நேரடியாக முயன்று பாருங்கள்",
+  "Press Shift+Tab for {button}.": "{button} க்கு Shift+Tab அழுத்துங்கள்.",
+  "Follow the panel on your desktop.": "உங்கள் திரையில் உள்ள பலகத்தைப் பின்பற்றுங்கள்.",
+  "Voice through {service}": "குரல் {service} வழியாக",
+  "Voice on {computer}": "குரல் {computer} இல்",
+  "Voice is off.": "குரல் நிறுத்தப்பட்டுள்ளது.",
+  "No AI yet.": "இன்னும் AI இல்லை.",
+  "Screen access": "திரை அனுமதி",
+  "Screen access is off.": "திரை அனுமதி நிறுத்தப்பட்டுள்ளது.",
+  "Opensky is ready": "Opensky தயார்",
+  "Press {keys} whenever you need it. It’s also in your menu bar and Dock.":
+    "தேவைப்படும்போது {keys} அழுத்துங்கள். மெனு பட்டையிலும் Dock இலும் இது இருக்கும்.",
+  "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
+    "தேவைப்படும்போது {keys} அழுத்துங்கள். அறிவிப்புப் பகுதியிலும் பணிப்பட்டையிலும் இது இருக்கும்.",
+  "Open it from the tray whenever you need it.":
+    "தேவைப்படும்போது அறிவிப்புப் பகுதியிலிருந்து திறக்கவும்.",
+  "Open it from the menu bar whenever you need it.":
+    "தேவைப்படும்போது மெனு பட்டையிலிருந்து திறக்கவும்.",
+  "Start using Opensky": "Opensky பயன்படுத்தத் தொடங்கு",
+  "Voice couldn’t start. You can skip this and type, then try again later.":
+    "குரல் தொடங்கவில்லை. இதைத் தவிர்த்துத் தட்டச்சு செய்து, பிறகு மீண்டும் முயலலாம்.",
+  "Heard {words}. Now try {phrase}.":
+    "{words} என்று கேட்டது. இப்போது {phrase} என்று சொல்லிப் பாருங்கள்.",
+  "It heard you": "உங்கள் குரல் கேட்டது",
+  "That happened on {computer}. The sound was never saved or sent.":
+    "இது {computer} இலேயே நடந்தது. ஒலி சேமிக்கப்படவோ அனுப்பப்படவோ இல்லை.",
+  "There it is": "இதோ வந்துவிட்டது",
+  "Same keys to hide it. You can pick a different shortcut in Settings.":
+    "மறைக்கவும் அதே விசைகள்தான். அமைப்புகளில் வேறு குறுக்குவழியைத் தேர்வுசெய்யலாம்.",
+  "No answer, so Opensky stopped": "பதில் வராததால் Opensky நிறுத்தியது",
+  Stopped: "நிறுத்தப்பட்டது",
+  "Opensky waits 24 seconds, then cancels to be safe.":
+    "Opensky 24 வினாடிகள் காத்திருந்து, பாதுகாப்புக்காக ரத்து செய்யும்.",
+  "Everything is still as it was, in case you cancelled by accident.":
+    "தவறுதலாக ரத்து செய்திருந்தாலும், எல்லாம் முன்பு இருந்தபடியே உள்ளது.",
+  Discard: "கைவிடு",
+  "Ask me again": "மீண்டும் கேள்",
+  "Did that work?": "அது வேலை செய்ததா?",
+  "Opensky couldn’t confirm the result. It stopped to avoid a second click.":
+    "முடிவை Opensky உறுதிப்படுத்த முடியவில்லை. இரண்டாவது கிளிக்கைத் தவிர்க்க நிறுத்தியது.",
+  "Look again": "மீண்டும் பார்",
+  "Getting Opensky {version}": "Opensky {version} பெறப்படுகிறது",
+  "It restarts in a few seconds and keeps your settings.":
+    "சில வினாடிகளில் மறுதொடக்கம் ஆகும். உங்கள் அமைப்புகள் அப்படியே இருக்கும்.",
+  Restart: "மறுதொடக்கம் செய்",
+  "Setup isn’t finished": "அமைப்பு இன்னும் முடியவில்லை",
+  "Some access is off": "சில அனுமதிகள் நிறுத்தப்பட்டுள்ளன",
+  "Moving the mouse": "சுட்டியை நகர்த்துகிறது",
+  Clicking: "கிளிக் செய்கிறது",
+  Typing: "தட்டச்சு செய்கிறது",
+  "Pressing keys": "விசைகளை அழுத்துகிறது",
+  Scrolling: "உருட்டுகிறது",
+  "Taking a screenshot": "திரைப்பிடிப்பு எடுக்கிறது",
+  Recording: "பதிவு செய்கிறது",
+  Thinking: "யோசிக்கிறது",
+  "Checking the result": "முடிவைச் சரிபார்க்கிறது",
+  "Connecting to ChatGPT": "ChatGPT உடன் இணைக்கிறது",
+  "There isn’t enough free space for the ChatGPT connector.":
+    "ChatGPT இணைப்பிக்குப் போதுமான காலியிடம் இல்லை.",
+  "The ChatGPT connector didn’t arrive intact, so Opensky threw it away. Try again.":
+    "ChatGPT இணைப்பி முழுமையாக வரவில்லை, எனவே Opensky அதை நீக்கிவிட்டது. மீண்டும் முயலுங்கள்.",
+  "The ChatGPT connector couldn’t be downloaded. Check your internet connection.":
+    "ChatGPT இணைப்பியைப் பதிவிறக்க முடியவில்லை. இணைய இணைப்பைச் சரிபார்க்கவும்.",
+  "Sign-in timed out. Try again.": "உள்நுழைவு நேரம் முடிந்தது. மீண்டும் முயலுங்கள்.",
+  "Sign-in was cancelled.": "உள்நுழைவு ரத்து செய்யப்பட்டது.",
+  "Sign-in cancelled.": "உள்நுழைவு ரத்து.",
+  "Turn on Voice first.": "முதலில் குரலை இயக்குங்கள்.",
+  "That setting couldn’t be changed.": "அந்த அமைப்பை மாற்ற முடியவில்லை.",
+  "Opensky couldn’t see the screen.": "Opensky திரையைப் பார்க்க முடியவில்லை.",
+  "Opensky couldn’t see the screen. Check screen capture in Windows Settings.":
+    "Opensky திரையைப் பார்க்க முடியவில்லை. Windows அமைப்புகளில் திரைப் பிடிப்பைச் சரிபார்க்கவும்.",
+  "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.":
+    "இந்த மொழியை இந்தக் கணினியில் உரையாக மாற்ற Opensky இன்னும் முடியாது. தட்டச்சு செய்யுங்கள், அல்லது வேறு மொழியைத் தேர்வுசெய்யுங்கள்.",
+  "Your plan has no model that can see the screen yet.":
+    "உங்கள் திட்டத்தில் திரையைப் பார்க்கக்கூடிய மாடல் இன்னும் இல்லை.",
+  "None of its models can see pictures. Load one that can, or type its name.":
+    "இதன் எந்த மாடலும் படங்களைப் பார்க்க முடியாது. பார்க்கக்கூடிய ஒன்றை ஏற்றுங்கள், அல்லது அதன் பெயரைத் தட்டச்சு செய்யுங்கள்.",
+  "Couldn’t reach {service}. Check your internet connection, then try again.":
+    "{service} ஐ அடைய முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.",
+  "{service} didn’t accept this key. Copy the whole key and try again.":
+    "{service} இந்தச் சாவியை ஏற்கவில்லை. முழுச் சாவியையும் நகலெடுத்து மீண்டும் முயலுங்கள்.",
+  "{service} accepted the key, but the account is out of credit or over its limit.":
+    "{service} சாவியை ஏற்றது, ஆனால் கணக்கில் இருப்பு இல்லை அல்லது வரம்பு தாண்டிவிட்டது.",
+  "{service} isn’t answering. Try again soon.":
+    "{service} பதிலளிக்கவில்லை. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்.",
+  "{service} didn’t accept the request. Check your access or try again.":
+    "{service} கோரிக்கையை ஏற்கவில்லை. உங்கள் அனுமதியைச் சரிபார்க்கவும் அல்லது மீண்டும் முயலவும்.",
+  "This key can’t use that model. Choose another one.":
+    "இந்தச் சாவியால் அந்த மாடலைப் பயன்படுத்த முடியாது. வேறொன்றைத் தேர்வுசெய்யுங்கள்.",
+  "This server needs a key, or didn’t accept the one you entered.":
+    "இந்தச் சேவையகத்துக்கு ஒரு சாவி தேவை, அல்லது நீங்கள் கொடுத்ததை அது ஏற்கவில்லை.",
+  "This server didn’t list any models. Load one, or type its name.":
+    "இந்தச் சேவையகம் எந்த மாடலையும் காட்டவில்லை. ஒன்றை ஏற்றுங்கள், அல்லது அதன் பெயரைத் தட்டச்சு செய்யுங்கள்.",
+  "Model name, if it isn’t listed": "மாடல் பெயர், பட்டியலில் இல்லையென்றால்",
+  "The server didn’t accept “{name}”. Check the name.":
+    "சேவையகம் “{name}” ஐ ஏற்கவில்லை. பெயரைச் சரிபார்க்கவும்.",
+  "“{name}” didn’t give a usable answer. Check the name, or try another model.":
+    "“{name}” பயன்படுத்தக்கூடிய பதிலைத் தரவில்லை. பெயரைச் சரிபார்க்கவும், அல்லது வேறு மாடலை முயலவும்.",
+  "That model name can’t be used.": "அந்த மாடல் பெயரைப் பயன்படுத்த முடியாது.",
+  "It answers, but may not see pictures.":
+    "பதிலளிக்கிறது, ஆனால் படங்களைப் பார்க்க முடியாமல் இருக்கலாம்.",
+  "Sees your screen well, and answers quickly.":
+    "உங்கள் திரையை நன்றாகப் பார்க்கும், வேகமாகப் பதிலளிக்கும்.",
+  "Sees your screen well. Billed separately from ChatGPT.":
+    "உங்கள் திரையை நன்றாகப் பார்க்கும். ChatGPT இலிருந்து தனியாகக் கட்டணம்.",
+  "Better at long tasks. Costs more.": "நீண்ட வேலைகளுக்குச் சிறந்தது. கட்டணம் அதிகம்.",
+  "Hears you directly, so your voice goes to OpenAI.":
+    "நேரடியாகக் கேட்கும், எனவே உங்கள் குரல் OpenAI க்குச் செல்லும்.",
+  "Follows along live. Your voice and screen go to Google.":
+    "நேரலையாகப் பின்தொடரும். உங்கள் குரலும் திரையும் Google க்குச் செல்லும்.",
+  "The earlier version. Also hears you directly.":
+    "முந்தைய பதிப்பு. இதுவும் உங்களை நேரடியாகக் கேட்கும்.",
+  "Your voice stays on this computer.": "உங்கள் குரல் இந்தக் கணினியிலேயே இருக்கும்.",
+  "Anthropic’s small, quick model.": "Anthropic இன் சிறிய, வேகமான மாடல்.",
+  "Google’s quick model.": "Google இன் வேகமான மாடல்.",
+  "Your voice and screen go to OpenRouter and Google.":
+    "உங்கள் குரலும் திரையும் OpenRouter மற்றும் Google க்குச் செல்லும்.",
+  "Quick, and sees your screen well.": "வேகமானது, உங்கள் திரையை நன்றாகப் பார்க்கும்.",
+  "Better at long tasks. Uses more of your plan.":
+    "நீண்ட வேலைகளுக்குச் சிறந்தது. உங்கள் திட்டத்தை அதிகம் பயன்படுத்தும்.",
+  "The most capable. Uses the most of your plan.":
+    "மிகவும் திறமையானது. உங்கள் திட்டத்தை மிக அதிகம் பயன்படுத்தும்.",
+  "Your server": "உங்கள் சேவையகம்",
+  "On-device AI": "கணினியிலேயே இயங்கும் AI",
+  "Use another AI": "வேறு AI பயன்படுத்து",
+  "Opensky can’t hear you": "Opensky க்கு உங்கள் குரல் கேட்கவில்லை",
+  "Check that the microphone is on and that Opensky may use it. You can still type.":
+    "மைக்ரோஃபோன் இயங்குகிறதா, Opensky க்கு அனுமதி உள்ளதா என்று பாருங்கள். தட்டச்சும் செய்யலாம்.",
+  "Opensky isn’t allowed to click": "கிளிக் செய்ய Opensky க்கு அனுமதி இல்லை",
+  "Turn on “Click and type” and Opensky will finish this for you.":
+    "“கிளிக் மற்றும் தட்டச்சு” என்பதை இயக்குங்கள், Opensky இதை முடித்துத் தரும்.",
+  "Windows blocked this step": "இந்தப் படியை Windows தடுத்தது",
+  "This can happen in apps running as administrator. Check the result and finish this step before you carry on.":
+    "நிர்வாகியாக இயங்கும் செயலிகளில் இது நடக்கலாம். முடிவைப் பார்த்து, இந்தப் படியை நீங்களே முடித்துவிட்டுத் தொடரவும்.",
+  "ChatGPT needs a newer connector": "ChatGPT க்குப் புதிய இணைப்பி தேவை",
+  "The one on {computer} is too old for this model. Opensky adds its own and leaves yours as it is.":
+    "{computer} இல் உள்ளது இந்த மாடலுக்கு மிகப் பழையது. Opensky தனக்கானதைச் சேர்க்கும், உங்களுடையதை மாற்றாது.",
+  "Add it": "சேர்",
+  "This model needs a newer ChatGPT connector. Press Switch, then ChatGPT, and Opensky adds it.":
+    "இந்த மாடலுக்குப் புதிய ChatGPT இணைப்பி தேவை. “மாற்று” அழுத்தி, பிறகு ChatGPT ஐத் தேர்வுசெய்யுங்கள். Opensky அதைச் சேர்க்கும்.",
+  "ChatGPT needs you to sign in": "நீங்கள் ChatGPT இல் உள்நுழைய வேண்டும்",
+  "Sign in to carry on. Your settings are still here.":
+    "தொடர உள்நுழையுங்கள். உங்கள் அமைப்புகள் அப்படியே உள்ளன.",
+  "You’ve reached your {service} limit": "உங்கள் {service} வரம்பை எட்டிவிட்டீர்கள்",
+  "It comes back when your plan resets. Quick commands still work.":
+    "உங்கள் திட்டம் புதுப்பிக்கப்படும்போது மீண்டும் கிடைக்கும். விரைவுக் கட்டளைகள் இப்போதும் வேலை செய்யும்.",
+  "Your server reached its limit": "உங்கள் சேவையகம் அதன் வரம்பை எட்டியது",
+  "Check your credit there, or try again soon. Quick commands still work.":
+    "அங்கே உங்கள் இருப்பைப் பாருங்கள், அல்லது சிறிது நேரத்தில் முயலுங்கள். விரைவுக் கட்டளைகள் இப்போதும் வேலை செய்யும்.",
+  "Check your credit with {service}, or try again soon. Quick commands still work.":
+    "{service} இல் உங்கள் இருப்பைப் பாருங்கள், அல்லது சிறிது நேரத்தில் முயலுங்கள். விரைவுக் கட்டளைகள் இப்போதும் வேலை செய்யும்.",
+  "{service} didn’t accept your key": "{service} உங்கள் சாவியை ஏற்கவில்லை",
+  "It may have been deleted or replaced. Paste a new one to carry on.":
+    "அது நீக்கப்பட்டிருக்கலாம் அல்லது மாற்றப்பட்டிருக்கலாம். தொடரப் புதிய சாவியை ஒட்டவும்.",
+  "Paste a new key": "புதிய சாவியை ஒட்டு",
+  "Can’t reach {service}": "{service} ஐ அடைய முடியவில்லை",
+  "Check your internet connection. Quick commands like “Scroll down” still work.":
+    "இணைய இணைப்பைச் சரிபார்க்கவும். “Scroll down” போன்ற விரைவுக் கட்டளைகள் இப்போதும் வேலை செய்யும்.",
+  "The AI sent something Opensky can’t use. Try again, or use another AI.":
+    "AI அனுப்பியதை Opensky பயன்படுத்த முடியாது. மீண்டும் முயலுங்கள், அல்லது வேறு AI பயன்படுத்துங்கள்.",
+  "Opensky can’t do one of these steps. Say it another way, or use another AI.":
+    "இந்தப் படிகளில் ஒன்றை Opensky செய்ய முடியாது. வேறு விதமாகச் சொல்லுங்கள், அல்லது வேறு AI பயன்படுத்துங்கள்.",
+  "Your server isn’t answering": "உங்கள் சேவையகம் பதிலளிக்கவில்லை",
+  "Check that {service} is open on {computer}.":
+    "{computer} இல் {service} திறந்துள்ளதா என்று பாருங்கள்.",
+  "Check that it’s on and on the same network as {computer}.":
+    "அது இயங்குகிறதா, {computer} உள்ள அதே பிணையத்தில் உள்ளதா என்று பாருங்கள்.",
+  "The model isn’t here yet": "மாடல் இன்னும் வரவில்லை",
+  "The download needs to finish first. Quick commands already work.":
+    "முதலில் பதிவிறக்கம் முடிய வேண்டும். விரைவுக் கட்டளைகள் இப்போதே வேலை செய்யும்.",
+  "Open the download": "பதிவிறக்கத்தைத் திற",
+  "The model on {computer} stopped": "{computer} இல் உள்ள மாடல் நின்றுவிட்டது",
+  "Closing other large apps can help. Quick commands still work.":
+    "மற்ற பெரிய செயலிகளை மூடுவது உதவலாம். விரைவுக் கட்டளைகள் இப்போதும் வேலை செய்யும்.",
+  "Not sent": "அனுப்பப்படவில்லை",
+  "Not paid": "பணம் செலுத்தப்படவில்லை",
+  "Nothing deleted": "எதுவும் நீக்கப்படவில்லை",
+  "Nothing moved": "எதுவும் நகர்த்தப்படவில்லை",
+  "Not recorded": "பதிவு செய்யப்படவில்லை",
+  "Not run": "இயக்கப்படவில்லை",
+  "“Turn on dark mode”": "“இருண்ட பயன்முறையை இயக்கு”",
+  "Turn on dark mode": "இருண்ட பயன்முறையை இயக்கு",
+  "Dark mode is on": "இருண்ட பயன்முறை இயக்கப்பட்டது",
+  "Changes a setting without the hunt.": "தேடாமலேயே ஓர் அமைப்பை மாற்றும்.",
+  "“Where do I turn on captions?”": "“வசன வரிகளை எங்கே இயக்குவது?”",
+  "Points to it on your screen.": "உங்கள் திரையில் அதைச் சுட்டிக்காட்டும்.",
+  "“Where did I go over budget?”": "“எங்கே அதிகம் செலவு செய்தேன்?”",
+  "Where did I go over budget?": "எங்கே அதிகம் செலவு செய்தேன்?",
+  "Groceries and eating out": "மளிகையும் வெளியே சாப்பிட்டதும்",
+  "Reads the sheet in front of you and explains it.":
+    "உங்கள் முன் உள்ள அட்டவணையைப் படித்து விளக்கும்.",
+  "“Put my screenshots in a folder”": "“திரைப்பிடிப்புகளை அடுக்கு”",
+  "Put my screenshots in a folder": "திரைப்பிடிப்புகளை அடுக்கு",
+  "Moved 9 screenshots": "9 திரைப்பிடிப்புகள் நகர்த்தப்பட்டன",
+  "Tidies up, and checks before it moves anything.":
+    "ஒழுங்குபடுத்தும், எதையும் நகர்த்தும் முன் கேட்கும்.",
+  "“Fill in this form from the PDF”": "“PDF இலிருந்து இந்தப் படிவத்தை நிரப்பு”",
+  "Copies details from one window to another.":
+    "ஒரு சாளரத்திலிருந்து மற்றொன்றுக்கு விவரங்களை நகலெடுக்கும்.",
+  "“What does this error mean?”": "“இந்தப் பிழையின் அர்த்தம் என்ன?”",
+  "Tells you in plain words, and what to do next.":
+    "எளிய சொற்களில் விளக்கி, அடுத்து என்ன செய்வது என்று சொல்லும்.",
+  "You’re in control": "கட்டுப்பாடு உங்களிடமே",
+  "Say or press Stop at any time to end what Opensky is doing.":
+    "Opensky செய்வதை முடிக்க, எப்போது வேண்டுமானாலும் “நிறுத்து” என்று சொல்லுங்கள் அல்லது அழுத்துங்கள்.",
+  "Some access is still off": "சில அனுமதிகள் இன்னும் நிறுத்தப்பட்டுள்ளன",
+  "You can turn it on now, or carry on and do it later.":
+    "இப்போதே இயக்கலாம், அல்லது தொடர்ந்து பிறகு செய்யலாம்.",
+  "Let Opensky help on screen": "திரையில் உதவ Opensky ஐ அனுமதியுங்கள்",
+  "macOS asks you to allow two things. Drag Opensky into each list and you’re done.":
+    "macOS இரண்டு அனுமதிகளைக் கேட்கும். ஒவ்வொரு பட்டியலிலும் Opensky ஐ இழுத்துவிட்டால் போதும்.",
+  "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.":
+    "உங்கள் கணினி ஒருமுறை கேட்கும். ஒரு திரையைத் தேர்வுசெய்து, தொலைக் கட்டுப்பாட்டை இயக்கி, Share அழுத்துங்கள்.",
+  "This one happens on your real computer, and it’s easy to undo.":
+    "இது உங்கள் உண்மையான கணினியில் நடக்கும், எளிதாகப் பழையபடி மாற்றலாம்.",
+  "Ask to switch it back whenever you like.":
+    "விரும்பும்போது பழையபடி மாற்றச் சொல்லுங்கள்.",
+  "How do I make text bigger?": "எழுத்தை எப்படிப் பெரிதாக்குவது?",
+  "Ask how, and it shows you where to click.":
+    "எப்படி என்று கேளுங்கள், எங்கே கிளிக் செய்வது என்று காட்டும்.",
+  "Click it yourself, or ask Opensky to do it.":
+    "நீங்களே கிளிக் செய்யுங்கள், அல்லது Opensky ஐச் செய்யச் சொல்லுங்கள்.",
+  "Before it moves, sends or buys anything, it checks with you.":
+    "எதையும் நகர்த்தும், அனுப்பும் அல்லது வாங்கும் முன் உங்களிடம் கேட்கும்.",
+  "That’s all it takes": "அவ்வளவுதான்",
+  "Opensky always asks before a step like that.":
+    "அத்தகைய படிக்கு முன் Opensky எப்போதும் கேட்கும்.",
+  "Menu bar": "மெனு பட்டை",
+  Dock: "Dock",
+  Tray: "அறிவிப்புப் பகுதி",
+  Taskbar: "பணிப்பட்டை",
+  "Any page": "எந்தப் பக்கமும்",
+  "Any app": "எந்தச் செயலியும்",
+  "Any keys": "எந்த விசையும்",
+  "Where you’re typing": "நீங்கள் எழுதும் இடத்தில்",
+  "Then “Click 6”": "பிறகு “Click 6”",
+  "To the clipboard": "கிளிப்போர்டுக்கு",
+  "Seconds of video": "வினாடிகள் வீடியோ",
+  "The local model isn’t part of this version of Opensky.":
+    "Opensky இன் இந்தப் பதிப்பில் உள்ளூர் மாடல் இல்லை.",
+  "I couldn’t locate that control.": "அந்தப் பட்டனைக் கண்டுபிடிக்க முடியவில்லை.",
+  "Ask a follow-up…": "மேலும் கேளுங்கள்…",
+  Send: "அனுப்பு",
+  "That didn’t work": "அது வேலை செய்யவில்லை",
+  OK: "சரி",
+  "Recording, {now} of {total}": "பதிவு செய்கிறது, {total} இல் {now}",
+  Answer: "பதில்",
+  Answering: "பதிலளிக்கிறது",
+  "Press + below the list, then choose Opensky. Finder shows where it is.":
+    "பட்டியலின் கீழே + அழுத்தி, Opensky ஐத் தேர்வுசெய்யுங்கள். அது எங்கே உள்ளது என்று Finder காட்டும்.",
+  "Drag Opensky into the list": "Opensky ஐப் பட்டியலுக்குள் இழுக்கவும்",
+  "This turns on “Click and type”. Your Mac may ask for Touch ID.":
+    "இது “கிளிக் மற்றும் தட்டச்சு” ஐ இயக்கும். உங்கள் Mac Touch ID கேட்கலாம்.",
+  "This turns on “See your screen”. If your Mac offers “Quit & Reopen”, choose it.":
+    "இது “உங்கள் திரையைப் பார்” ஐ இயக்கும். உங்கள் Mac “Quit & Reopen” காட்டினால், அதைத் தேர்வுசெய்யுங்கள்.",
+  "Not now": "இப்போது வேண்டாம்",
+  "Add Opensky to the list": "Opensky ஐப் பட்டியலில் சேர்",
+  "A key is still held down. Press Ctrl, Shift and Alt once, then choose Carry on.":
+    "ஒரு விசை இன்னும் அழுத்தப்பட்டுள்ளது. Ctrl, Shift, Alt ஐ ஒருமுறை அழுத்தி, பிறகு “தொடர்ந்து செய்” என்பதைத் தேர்வுசெய்யுங்கள்.",
+  "Paused. You took over.": "இடைநிறுத்தம். கட்டுப்பாட்டை நீங்கள் எடுத்தீர்கள்.",
+  Paused: "இடைநிறுத்தம்",
+  "Carry on": "தொடர்ந்து செய்",
+  Later: "பிறகு",
+  "You can keep working.": "நீங்கள் தொடர்ந்து வேலை செய்யலாம்.",
+  "Opensky asks again": "Opensky மீண்டும் கேட்கும்",
+  "Opensky asks less now": "Opensky இனி குறைவாகக் கேட்கும்",
+  "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.":
+    "பணம் செலுத்துதல், நீக்குதல் போன்ற முக்கியமானவற்றுக்கு மட்டும் கேட்கும். மீண்டும் ஒவ்வொரு படியையும் அனுமதிக்கும் முறைக்கு மாறலாம்.",
+  "You switched AI, so it checks with you before anything that matters.":
+    "நீங்கள் AI ஐ மாற்றிவிட்டீர்கள், எனவே முக்கியமான எதற்கும் முன் கேட்கும்.",
+  Change: "மாற்று",
+  Ready: "தயார்",
+  "Finish setup": "அமைப்பை முடி",
+  "Turn on microphone": "மைக்ரோஃபோனை இயக்கு",
+  "Turn on access": "அனுமதியை இயக்கு",
+  "Stopped. Press Esc again to hide.":
+    "நிறுத்தப்பட்டது. மறைக்க மீண்டும் Esc அழுத்துங்கள்.",
+  "Opening {name}": "{name} திறக்கிறது",
+  "Saved to Movies": "Movies இல் சேமிக்கப்பட்டது",
+  "Saved to Videos": "Videos இல் சேமிக்கப்பட்டது",
+  "Choose a connection in Settings and save before sharing your screen.":
+    "உங்கள் திரையைப் பகிரும் முன், அமைப்புகளில் ஓர் இணைப்பைத் தேர்வுசெய்து சேமியுங்கள்.",
+  "Didn’t catch that. Try again?": "சரியாகக் கேட்கவில்லை. மீண்டும் சொல்கிறீர்களா?",
+  "Connecting to {service}": "{service} உடன் இணைக்கிறது",
+  "Voice couldn’t start": "குரல் தொடங்கவில்லை",
+  "Type instead": "தட்டச்சு செய்",
+  "Try again": "மீண்டும் முயல்",
+  "Looking at your screen": "உங்கள் திரையைப் பார்க்கிறது",
+  "Couldn’t find that on your screen.":
+    "உங்கள் திரையில் அதைக் கண்டுபிடிக்க முடியவில்லை.",
+  "Ask Opensky": "Opensky இடம் கேள்",
+  "Stop listening": "கேட்பதை நிறுத்து",
+  "Settings…": "அமைப்புகள்…",
+  "Check for updates": "புதுப்பிப்புகளைத் தேடு",
+  "this Mac": "இந்த Mac",
+  "this PC": "இந்த PC",
+  "this computer": "இந்தக் கணினி",
+  Automatic: "தானியங்கி",
+  "Turned off by whoever manages this computer":
+    "இந்தக் கணினியை நிர்வகிப்பவர் இதை நிறுத்தியுள்ளார்",
+  Help: "உதவி",
+  "Turn on": "இயக்கு",
+  On: "இயக்கத்தில்",
+  Off: "நிறுத்தம்",
+  "To hear you": "உங்களைக் கேட்க",
+  "Click and type": "கிளிக் மற்றும் தட்டச்சு",
+  "Only when you ask for something": "நீங்கள் ஏதாவது கேட்கும்போது மட்டும்",
+  "See your screen": "உங்கள் திரையைப் பார்",
+  "To find the right button": "சரியான பட்டனைக் கண்டுபிடிக்க",
+  "To find the right button, and to check its work":
+    "சரியான பட்டனைக் கண்டுபிடிக்கவும், வேலையைச் சரிபார்க்கவும்",
+  "Not set up yet": "இன்னும் அமைக்கப்படவில்லை",
+  "Signed in": "உள்நுழைந்துள்ளீர்கள்",
+  "On {computer}": "{computer} இல்",
+  "Key from {variable}": "சாவி {variable} இலிருந்து",
+  "Key saved on {computer}": "சாவி {computer} இல் சேமிக்கப்பட்டது",
+  "Your AI": "உங்கள் AI",
+  Voice: "குரல்",
+  "Heard by {service}": "{service} கேட்கிறது",
+  "Turned into text on {computer}": "{computer} இல் உரையாக மாறும்",
+  "Ask before": "முன்பே கேள்",
+  Access: "அனுமதிகள்",
+  "Something is off": "ஏதோ ஒன்று நிறுத்தத்தில் உள்ளது",
+  "Everything is on": "எல்லாம் இயங்குகிறது",
+  Shortcut: "குறுக்குவழி",
+  "Not set": "அமைக்கப்படவில்லை",
+  "Show Opensky in": "Opensky காட்டும் இடம்",
+  Both: "இரண்டும்",
+  "Open at login": "உள்நுழையும்போது திற",
+  More: "மேலும்",
+  "Version {version}": "பதிப்பு {version}",
+  "The one you chose": "நீங்கள் தேர்ந்தெடுத்தது",
+  Switch: "மாற்று",
+  "Switch AI": "AI ஐ மாற்று",
+  Suggested: "பரிந்துரை",
+  "More models": "மேலும் மாடல்கள்",
+  Speed: "வேகம்",
+  "Fast uses more of your plan": "வேகமானது உங்கள் திட்டத்தை அதிகம் பயன்படுத்தும்",
+  Normal: "இயல்பு",
+  Fast: "வேகம்",
+  "Live conversation": "நேரலை உரையாடல்",
+  "Your voice and screen go to {service} while you talk":
+    "நீங்கள் பேசும்போது உங்கள் குரலும் திரையும் {service} க்குச் செல்லும்",
+  "Follows along as you talk. Costs more.":
+    "நீங்கள் பேசும்போதே பின்தொடரும். கட்டணம் அதிகம்.",
+  "Looking…": "தேடுகிறது…",
+  "Search models": "மாடல்களைத் தேடு",
+  "Nothing found. Try another name.":
+    "எதுவும் கிடைக்கவில்லை. வேறு பெயரை முயலுங்கள்.",
+  "Nothing found. Only models that can see are listed.":
+    "எதுவும் கிடைக்கவில்லை. பார்க்கக்கூடிய மாடல்கள் மட்டுமே பட்டியலில் உள்ளன.",
+  "Uses the plan you already have": "உங்களிடம் உள்ள திட்டத்தையே பயன்படுத்தும்",
+  "Private and free. One 1.9 GB download.":
+    "தனிப்பட்டது, இலவசம். ஒருமுறை 1.9 GB பதிவிறக்கம்.",
+  "API key": "API சாவி",
+  "OpenAI, Google, OpenRouter, Vercel and more":
+    "OpenAI, Google, OpenRouter, Vercel மற்றும் பல",
+  "OpenAI, Google, OpenRouter, Vercel and more.":
+    "OpenAI, Google, OpenRouter, Vercel மற்றும் பல.",
+  "Your own server": "உங்கள் சொந்தச் சேவையகம்",
+  "On your network or online": "உங்கள் பிணையத்தில் அல்லது இணையத்தில்",
+  "Your current AI stays connected until the new one works.":
+    "புதியது வேலை செய்யும் வரை தற்போதைய AI இணைந்தே இருக்கும்.",
+  "Say it instead of typing": "தட்டச்சுக்குப் பதில் பேசுங்கள்",
+  "You can still type": "நீங்கள் தட்டச்சும் செய்யலாம்",
+  "Start listening when Opensky opens": "Opensky திறக்கும்போதே கேட்கத் தொடங்கு",
+  "{service} hears you directly while you talk.":
+    "நீங்கள் பேசும்போது {service} நேரடியாகக் கேட்கும்.",
+  "Turn speech into text on {computer}": "பேச்சை {computer} இல் உரையாக மாற்று",
+  "The sound is never saved or sent": "ஒலி சேமிக்கப்படாது, அனுப்பப்படாது",
+  "Off. ChatGPT hears you directly.":
+    "நிறுத்தம். ChatGPT உங்களை நேரடியாகக் கேட்கும்.",
+  "This ChatGPT model can’t hear you. Open Settings → Voice and turn speech into text on this computer.":
+    "இந்த ChatGPT மாடலால் உங்களைக் கேட்க முடியாது. அமைப்புகள் → குரல் திறந்து, பேச்சை இந்தக் கணினியில் உரையாக மாற்றுவதை இயக்குங்கள்.",
+  "Speech is turned into text on {computer}. The sound is never saved or sent.":
+    "பேச்சு {computer} இல் உரையாக மாறும். ஒலி சேமிக்கப்படாது, அனுப்பப்படாது.",
+  "Search {count} languages": "{count} மொழிகளில் தேடு",
+  "Search languages": "மொழிகளைத் தேடு",
+  "Switches as you do": "நீங்கள் மாறும்போது அதுவும் மாறும்",
+  "Typing only": "தட்டச்சு மட்டும்",
+  "No language with that name.": "அந்தப் பெயரில் மொழி இல்லை.",
+  "Moving, sending, buying, deleting or recording.":
+    "நகர்த்த, அனுப்ப, வாங்க, நீக்க அல்லது பதிவு செய்ய.",
+  "Moving, sending, buying, deleting": "நகர்த்த, அனுப்ப, வாங்க, நீக்க",
+  "Every click and keystroke": "ஒவ்வொரு கிளிக்கும் விசையும்",
+  "Slower. You approve each step.":
+    "மெதுவானது. ஒவ்வொரு படியையும் நீங்கள் அனுமதிப்பீர்கள்.",
+  Never: "ஒருபோதும் வேண்டாம்",
+  "Never asks": "ஒருபோதும் கேட்காது",
+  "Opensky acts without checking with you.":
+    "உங்களிடம் கேட்காமலேயே Opensky செயல்படும்.",
+  "A wrong click could send, buy or delete something. Stop still works at any time.":
+    "தவறான ஒரு கிளிக் எதையாவது அனுப்பலாம், வாங்கலாம் அல்லது நீக்கலாம். “நிறுத்து” எப்போதும் வேலை செய்யும்.",
+  "You can always say or press Stop.":
+    "எப்போது வேண்டுமானாலும் “நிறுத்து” என்று சொல்லலாம் அல்லது அழுத்தலாம்.",
+  "The test stays on {computer}.": "சோதனை {computer} இலேயே இருக்கும்.",
+  "Check my computer": "என் கணினியைச் சரிபார்",
+  "Computer check": "கணினிச் சோதனை",
+  Check: "சரிபார்",
+  Skipped: "தவிர்க்கப்பட்டது",
+  "Screen capture": "திரைப் பிடிப்பு",
+  "The test picture was discarded.": "சோதனைப் படம் நீக்கப்பட்டது.",
+  "One window only is on. Screen test skipped.":
+    "“ஒரே சாளரம்” இயக்கத்தில் உள்ளது. திரைச் சோதனை தவிர்க்கப்பட்டது.",
+  "Turn on screen access and reopen Opensky.":
+    "திரை அனுமதியை இயக்கி, Opensky ஐ மீண்டும் திறக்கவும்.",
+  Display: "திரை",
+  "Check your display selection in More.":
+    "“மேலும்” பகுதியில் உங்கள் திரைத் தேர்வைச் சரிபார்க்கவும்.",
+  "This desktop can’t report keyboard focus.":
+    "விசைப்பலகை எங்கே உள்ளது என்பதை இந்தக் கணினி சொல்ல முடியாது.",
+  "Keyboard focus": "விசைப்பலகை இருக்கும் இடம்",
+  "The active window was identified.": "செயலில் உள்ள சாளரம் கண்டறியப்பட்டது.",
+  "Check input access and focus a window.":
+    "உள்ளீட்டு அனுமதியைச் சரிபார்த்து, ஒரு சாளரத்தைக் கிளிக் செய்யுங்கள்.",
+  Pointer: "சுட்டி",
+  "Position checked without clicking.": "கிளிக் செய்யாமல் இடம் சரிபார்க்கப்பட்டது.",
+  "Move the pointer onto the selected display.":
+    "தேர்ந்தெடுத்த திரைக்குச் சுட்டியை நகர்த்துங்கள்.",
+  "Check microphone access.": "மைக்ரோஃபோன் அனுமதியைச் சரிபார்க்கவும்.",
+  "Online voice was not tested.": "இணையவழிக் குரல் சோதிக்கப்படவில்லை.",
+  "Local speech is ready.": "உள்ளூர் பேச்சு தயார்.",
+  "Check local speech setup.": "உள்ளூர் பேச்சு அமைப்பைச் சரிபார்க்கவும்.",
+  "No typing, clicks or recording. Results stay on {computer}.":
+    "தட்டச்சு, கிளிக், பதிவு எதுவும் இல்லை. முடிவுகள் {computer} இலேயே இருக்கும்.",
+  "Stop the current task and check again.":
+    "தற்போதைய வேலையை நிறுத்திவிட்டு மீண்டும் சரிபார்க்கவும்.",
+  "One window only": "ஒரே சாளரம்",
+  "Focus the window, open the bar with your shortcut and type “use this window”.":
+    "சாளரத்தைக் கிளிக் செய்து, குறுக்குவழியால் பட்டையைத் திறந்து, “use this window” என்று தட்டச்சு செய்யுங்கள்.",
+  "Keep other windows out of view.": "மற்ற சாளரங்களைக் காட்டாதே.",
+  "Using this window only.": "இந்தச் சாளரம் மட்டுமே பயன்படுகிறது.",
+  "Type your request while One window only is on.":
+    "“ஒரே சாளரம்” இயங்கும்போது உங்கள் கோரிக்கையைத் தட்டச்சு செய்யுங்கள்.",
+  "Turn on One window only in Settings → More.":
+    "அமைப்புகள் → மேலும் என்பதில் “ஒரே சாளரம்” ஐ இயக்குங்கள்.",
+  "One window only allows typing, navigation keys and verified buttons.":
+    "“ஒரே சாளரம்” தட்டச்சு, நகர்வு விசைகள், சரிபார்க்கப்பட்ட பட்டன்களை மட்டுமே அனுமதிக்கும்.",
+  "Type “use this window” or “check my computer”.":
+    "“use this window” அல்லது “check my computer” என்று தட்டச்சு செய்யுங்கள்.",
+  "Type computer commands in the bar.":
+    "கணினிக் கட்டளைகளைப் பட்டையில் தட்டச்சு செய்யுங்கள்.",
+  "Workflow learning is unavailable in One window only.":
+    "“ஒரே சாளரம்” இயங்கும்போது செயல்முறைக் கற்றல் கிடைக்காது.",
+  "I couldn’t confirm the scroll. Check whether you reached the edge or move the pointer over the list.":
+    "உருட்டலை உறுதிப்படுத்த முடியவில்லை. முடிவுக்கு வந்துவிட்டதா என்று பாருங்கள், அல்லது சுட்டியைப் பட்டியலின் மேல் வையுங்கள்.",
+  "Check the text in the field before typing again. I couldn’t confirm it appeared.":
+    "மீண்டும் தட்டச்சு செய்யும் முன் புலத்தில் உள்ள உரையைப் பாருங்கள். அது வந்ததா என்று உறுதிப்படுத்த முடியவில்லை.",
+  "Check which field has the keyboard before pressing the key again.":
+    "விசையை மீண்டும் அழுத்தும் முன், விசைப்பலகை எந்தப் புலத்தில் உள்ளது என்று பாருங்கள்.",
+  "The control didn’t confirm its new state. Check it before clicking again.":
+    "பட்டன் தன் புதிய நிலையை உறுதிப்படுத்தவில்லை. மீண்டும் கிளிக் செய்யும் முன் அதைப் பாருங்கள்.",
+  "Check whether the app opened behind another window.":
+    "செயலி வேறொரு சாளரத்தின் பின்னால் திறந்துள்ளதா என்று பாருங்கள்.",
+  "Look again only checks the result.": "“மீண்டும் பார்” முடிவை மட்டுமே சரிபார்க்கும்.",
+  "Scroll sent": "உருட்டல் அனுப்பப்பட்டது",
+  "Testing…": "சோதிக்கிறது…",
+  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Opensky.":
+    "உங்கள் கணினி செயலிகளை இதை அமைக்க விடாது. அதன் விசைப்பலகை அமைப்புகளில் Opensky ஐத் திறக்கும் குறுக்குவழியைச் சேர்க்கவும்.",
+  "Opens and hides Opensky from any app.":
+    "எந்தச் செயலியிலிருந்தும் Opensky ஐத் திறக்கும், மறைக்கும்.",
+  "What you can say": "நீங்கள் சொல்லக்கூடியவை",
+  "Quick commands that skip your AI": "உங்கள் AI தேவைப்படாத விரைவுக் கட்டளைகள்",
+  Instructions: "அறிவுறுத்தல்கள்",
+  "How Opensky should work with you": "Opensky உங்களுடன் எப்படி வேலை செய்ய வேண்டும்",
+  "Pause when I move the mouse": "சுட்டி நகர்ந்தால் நிறுத்து",
+  Easily: "எளிதில்",
+  Less: "குறைவு",
+  "Slower mouse": "மெதுவான சுட்டி",
+  "So you can follow along": "நீங்கள் பின்தொடர வசதியாக",
+  "Share button names": "பட்டன் பெயர்களைப் பகிர்",
+  "Helps your AI find things. Names can include private text.":
+    "உங்கள் AI தேடுவதற்கு உதவும். பெயர்களில் தனிப்பட்ட உரை இருக்கலாம்.",
+  Updates: "புதுப்பிப்புகள்",
+  "Set up again": "மீண்டும் அமை",
+  "These happen right away, without your AI.":
+    "இவை உங்கள் AI இல்லாமல் உடனே நடக்கும்.",
+  "For example: use metric units, and keep emails short.":
+    "உதாரணம்: மெட்ரிக் அளவுகளைப் பயன்படுத்து, மின்னஞ்சல்களைச் சுருக்கமாக எழுது.",
+  "Sent to {service} with your requests. Don’t put passwords here.":
+    "உங்கள் கோரிக்கைகளுடன் {service} க்கு அனுப்பப்படும். கடவுச்சொற்களை இங்கே எழுத வேண்டாம்.",
+  Save: "சேமி",
+  "Check every day": "தினமும் சரிபார்",
+  "Opensky keeps itself up to date": "Opensky தன்னைத்தானே புதுப்பித்துக்கொள்ளும்",
+  "Once a day, it gets new versions from GitHub and installs them when you quit. GitHub sees your internet address, but nothing you say or do.":
+    "தினமும் ஒருமுறை GitHub இலிருந்து புதிய பதிப்புகளைப் பெற்று, நீங்கள் வெளியேறும்போது நிறுவும். GitHub உங்கள் இணைய முகவரியைப் பார்க்கும், ஆனால் நீங்கள் சொல்வதையோ செய்வதையோ பார்க்காது.",
+  "This copy can’t update itself. Download the new one.":
+    "இந்தப் பிரதி தன்னைத்தானே புதுப்பிக்க முடியாது. புதியதைப் பதிவிறக்கவும்.",
+  "Update automatically": "தானாகப் புதுப்பி",
+  "Restart to update": "புதுப்பிக்க மறுதொடக்கம் செய்",
+  "Opensky checks for updates": "Opensky புதுப்பிப்புகளைத் தேடும்",
+  "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.":
+    "தினமும் ஒருமுறை புதிய பதிப்பு உள்ளதா என்று GitHub இடம் கேட்கும். GitHub உங்கள் இணைய முகவரியைப் பார்க்கும், ஆனால் நீங்கள் சொல்வதையோ செய்வதையோ பார்க்காது.",
+  "Keep on": "இயக்கத்திலேயே வை",
+  "Turn off": "நிறுத்து",
+  "Check now": "இப்போது சரிபார்",
+  "switching keyboards": "விசைப்பலகை மாற்றம்",
+  "Hold Control, Option or Command and press another key with it.":
+    "Control, Option அல்லது Command ஐப் பிடித்துக்கொண்டு, மற்றொரு விசையை அழுத்துங்கள்.",
+  "{app} already uses this one. Pick another.":
+    "இதை {app} ஏற்கனவே பயன்படுத்துகிறது. வேறொன்றைத் தேர்வுசெய்யுங்கள்.",
+  "Another app already uses this one. Pick another.":
+    "இதை வேறொரு செயலி ஏற்கனவே பயன்படுத்துகிறது. வேறொன்றைத் தேர்வுசெய்யுங்கள்.",
+  "Keep {keys}": "{keys} ஐயே வை",
+  "Press the keys you want": "நீங்கள் விரும்பும் விசைகளை அழுத்துங்கள்",
+  "Use Control, Option or Command with another key.":
+    "Control, Option அல்லது Command ஐ மற்றொரு விசையுடன் பயன்படுத்துங்கள்.",
+  "Use Ctrl or Alt with another key.":
+    "Ctrl அல்லது Alt ஐ மற்றொரு விசையுடன் பயன்படுத்துங்கள்.",
+  Back: "பின்செல்",
+  "Step {now} of {total}": "படி {now} / {total}",
+  "Your computer, by voice": "உங்கள் கணினி, குரலால்",
+  "Say what you want, or type it. Opensky sees your screen and does the clicking.":
+    "வேண்டியதைச் சொல்லுங்கள் அல்லது தட்டச்சு செய்யுங்கள். Opensky உங்கள் திரையைப் பார்த்துக் கிளிக் செய்யும்.",
+  "Set up Opensky": "Opensky ஐ அமை",
+  "Voice needs one more step": "குரலுக்கு இன்னும் ஒரு படி தேவை",
+  "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
+    "Linux செயலியில் குரல் இன்னும் இல்லை. ஒரு சிறிய வழிகாட்டியால் சேர்க்கலாம், அல்லது இப்போதைக்குத் தட்டச்சு செய்யலாம்.",
+  "Open the guide": "வழிகாட்டியைத் திற",
+  "Type for now": "இப்போதைக்குத் தட்டச்சு",
+  "The microphone is off": "மைக்ரோஃபோன் நிறுத்தத்தில் உள்ளது",
+  "Microphone is off": "மைக்ரோஃபோன் நிறுத்தம்",
+  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Opensky takes you straight to it.":
+    "தவறான பட்டனா? எளிதில் சரிசெய்யலாம். macOS ஒருமுறைதான் கேட்கும், எனவே அது இப்போது கணினி அமைப்புகளில் உள்ளது. Opensky உங்களை நேராக அங்கே அழைத்துச் செல்லும்.",
+  "Windows keeps the switch in Settings. Opensky takes you straight to it.":
+    "Windows இதை அமைப்புகளில் வைத்துள்ளது. Opensky உங்களை நேராக அங்கே அழைத்துச் செல்லும்.",
+  "Let Opensky hear you": "Opensky உங்களைக் கேட்கட்டும்",
+  "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac.":
+    "பட்டனை அழுத்தி, உங்கள் Mac கேட்கும்போது Allow தேர்வுசெய்யுங்கள். உங்கள் பேச்சு இந்த Mac இலேயே உரையாக மாறும்.",
+  "Press the button and start talking. Your speech turns into text right on this computer.":
+    "பட்டனை அழுத்திப் பேசத் தொடங்குங்கள். உங்கள் பேச்சு இந்தக் கணினியிலேயே உரையாக மாறும்.",
+  "Continue without voice": "குரல் இல்லாமல் தொடர்",
+  "Open Microphone Settings": "மைக்ரோஃபோன் அமைப்புகளைத் திற",
+  "Things you can say": "நீங்கள் சொல்லக்கூடியவை",
+  "Say {phrase}": "{phrase} என்று சொல்லுங்கள்",
+  "Type {phrase}": "{phrase} என்று தட்டச்சு செய்யுங்கள்",
+  "Go ahead. It’s listening.": "பேசுங்கள். அது கேட்கிறது.",
+  Skip: "தவிர்",
+  "Nothing yet. Check that the right microphone is selected, or skip this.":
+    "இன்னும் எதுவும் கேட்கவில்லை. சரியான மைக்ரோஃபோன் தேர்வாகியுள்ளதா என்று பாருங்கள், அல்லது இதைத் தவிர்க்கவும்.",
+  "Choose your AI": "உங்கள் AI ஐத் தேர்வுசெய்யுங்கள்",
+  "It reads your screen and works out the steps. You can switch any time.":
+    "அது உங்கள் திரையைப் படித்துப் படிகளைத் தீர்மானிக்கும். எப்போது வேண்டுமானாலும் மாற்றலாம்.",
+  "Use ChatGPT": "ChatGPT ஐப் பயன்படுத்து",
+  "Sign in with the account you have. Requests count toward your plan.":
+    "உங்களிடம் உள்ள கணக்கால் உள்நுழையுங்கள். கோரிக்கைகள் உங்கள் திட்டத்தில் கணக்கிடப்படும்.",
+  "Best for most people": "தொடங்குவதற்கு ஏற்றது",
+  "Keep it on {computer}": "{computer} இலேயே வைத்திரு",
+  "Use an API key": "API சாவியைப் பயன்படுத்து",
+  "Connect your own server": "உங்கள் சேவையகத்தை இணை",
+  "On your network or online, if it’s OpenAI compatible.":
+    "உங்கள் பிணையத்தில் அல்லது இணையத்தில், OpenAI உடன் இணக்கமாக இருந்தால்.",
+  "Keep {service}": "{service} ஐயே வை",
+  "Decide later": "பிறகு முடிவு செய்",
+  "Only when it matters": "முக்கியமானபோது மட்டும்",
+  "Click “{name}”?": "“{name}” ஐக் கிளிக் செய்யவா?",
+  "Double-click “{name}”?": "“{name}” ஐ இருமுறை கிளிக் செய்யவா?",
+  "Right-click “{name}”?": "“{name}” ஐ வலது கிளிக் செய்யவா?",
+  "Opensky will press {keys} in {app}.": "Opensky {app} இல் {keys} அழுத்தும்.",
+  "Opensky will press {keys}.": "Opensky {keys} அழுத்தும்.",
+  "Opensky will click “{name}” in {app}.":
+    "Opensky {app} இல் “{name}” ஐக் கிளிக் செய்யும்.",
+  "Opensky will click “{name}”.": "Opensky “{name}” ஐக் கிளிக் செய்யும்.",
+  "Opensky can’t read what this button does. Check the picture first.":
+    "இந்தப் பட்டன் என்ன செய்யும் என்று Opensky படிக்க முடியவில்லை. முதலில் படத்தைப் பாருங்கள்.",
+  "Pay for this?": "இதற்குப் பணம் செலுத்தவா?",
+  "Don’t pay": "பணம் செலுத்தாதே",
+  "Delete this?": "இதை நீக்கவா?",
+  "Keep it": "வைத்திரு",
+  "Send this?": "இதை அனுப்பவா?",
+  "Don’t send": "அனுப்பாதே",
+  "Run this command?": "இந்தக் கட்டளையை இயக்கவா?",
+  "Don’t run": "இயக்காதே",
+  "Move or rename this?": "இதை நகர்த்தவா அல்லது பெயர் மாற்றவா?",
+  "Record your screen for {seconds} seconds?":
+    "உங்கள் திரையை {seconds} வினாடிகள் பதிவு செய்யவா?",
+  "Video only, no sound. It saves to your Movies folder.":
+    "வீடியோ மட்டும், ஒலி இல்லை. உங்கள் Movies கோப்புறையில் சேமிக்கப்படும்.",
+  "Video only, no sound. It saves to your Videos folder.":
+    "வீடியோ மட்டும், ஒலி இல்லை. உங்கள் Videos கோப்புறையில் சேமிக்கப்படும்.",
+  "Copy a picture of your screen?": "உங்கள் திரையின் படத்தை நகலெடுக்கவா?",
+  "It replaces what’s on your clipboard.":
+    "கிளிப்போர்டில் உள்ளதற்குப் பதிலாக இது வரும்.",
+  "Type this?": "இதைத் தட்டச்சு செய்யவா?",
+  "Press {keys}?": "{keys} அழுத்தவா?",
+  "In {app}.": "{app} இல்.",
+  "This can give access or accept terms.":
+    "இது அனுமதி அளிக்கலாம் அல்லது விதிமுறைகளை ஏற்கலாம்.",
+  "Click here?": "இங்கே கிளிக் செய்யவா?",
+  Allow: "அனுமதி",
+  "Click Allow or press {keys}. Voice can’t approve this.":
+    "“அனுமதி” ஐக் கிளிக் செய்யுங்கள் அல்லது {keys} அழுத்துங்கள். இதைக் குரலால் அனுமதிக்க முடியாது.",
+  "Click Allow to continue. Voice can’t approve this.":
+    "தொடர “அனுமதி” ஐக் கிளிக் செய்யுங்கள். இதைக் குரலால் அனுமதிக்க முடியாது.",
+  "Say “Allow” or “{no}”": "“Allow” அல்லது “{no}” என்று சொல்லுங்கள்",
+  "{keys} allows. Esc cancels.": "{keys} அனுமதிக்கும். Esc ரத்து செய்யும்.",
+  "Waiting for you": "உங்களுக்காகக் காத்திருக்கிறது",
+  "Scroll to the end first": "முதலில் இறுதி வரை உருட்டுங்கள்",
+  "Scroll to the end first, or press {keys}":
+    "முதலில் இறுதி வரை உருட்டுங்கள், அல்லது {keys} அழுத்துங்கள்",
+  "Starting voice…": "குரல் தொடங்குகிறது…",
+  "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.":
+    "Opensky இன் குரலில் ஒரு பகுதி இல்லை. பயன்படுத்த Opensky ஐ மீண்டும் நிறுவுங்கள். தட்டச்சும் செய்யலாம்.",
+  "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
+    "குரல் தொடங்கவில்லை. மீண்டும் முயலுங்கள், அல்லது Opensky ஐ மீண்டும் திறக்கவும். தட்டச்சும் செய்யலாம்.",
+  "Voice stopped unexpectedly. Try again.":
+    "குரல் எதிர்பாராமல் நின்றுவிட்டது. மீண்டும் முயலுங்கள்.",
+  "Choose TrustedRouter for this key.":
+    "இந்தச் சாவிக்கு TrustedRouter ஐத் தேர்வுசெய்யுங்கள்.",
+  "Try scroll, screenshot, open or label.":
+    "scroll, screenshot, open அல்லது label என்று முயலுங்கள்.",
+  "Paused · The target changed. Ask again.":
+    "இடைநிறுத்தம் · இலக்கு மாறிவிட்டது. மீண்டும் கேளுங்கள்.",
+  "Paused. Ask to continue.": "இடைநிறுத்தம். தொடரச் சொல்லுங்கள்.",
+  "Paused a repeated action. Ask to continue.":
+    "திரும்பத் திரும்ப நடந்த செயல் நிறுத்தப்பட்டது. தொடரச் சொல்லுங்கள்.",
+  "Paused · This is taking a while. Check the screen, then carry on if it’s going well.":
+    "இடைநிறுத்தம் · இதற்கு நேரம் ஆகிறது. திரையைப் பாருங்கள், நன்றாகப் போனால் தொடரவும்.",
+  "Paused · GNOME couldn’t confirm your keyboard layout.":
+    "இடைநிறுத்தம் · உங்கள் விசைப்பலகை அமைப்பை GNOME உறுதிப்படுத்த முடியவில்லை.",
+  "Focus a window before opening Opensky.":
+    "Opensky ஐத் திறக்கும் முன் ஒரு சாளரத்தைக் கிளிக் செய்யுங்கள்.",
+  "Use one active display on niri or Sway.":
+    "niri அல்லது Sway இல் ஒரே ஒரு திரையைப் பயன்படுத்துங்கள்.",
+  "Check your niri or Sway session.":
+    "உங்கள் niri அல்லது Sway அமர்வைச் சரிபார்க்கவும்.",
+  "Cannot read the Wayland session.": "Wayland அமர்வைப் படிக்க முடியவில்லை.",
+  "Display changed. Ask again.": "திரை மாறிவிட்டது. மீண்டும் கேளுங்கள்.",
+  Marked: "குறிக்கப்பட்டது",
+  "Say or type “click 1” or “hide numbers”.":
+    "“click 1” அல்லது “hide numbers” என்று சொல்லுங்கள் அல்லது தட்டச்சு செய்யுங்கள்.",
+  "Numbers hidden.": "எண்கள் மறைக்கப்பட்டன.",
+  "No matching number. Try “show numbers”.":
+    "பொருந்தும் எண் இல்லை. “show numbers” என்று முயலுங்கள்.",
+  "No supported controls found in the active window.":
+    "செயலில் உள்ள சாளரத்தில் ஆதரிக்கப்படும் பட்டன்கள் இல்லை.",
+  "Stop live sharing before showing numbers.":
+    "எண்களைக் காட்டும் முன் நேரலைப் பகிர்வை நிறுத்துங்கள்.",
+  Language: "மொழி",
+  "OpenAI-compatible API": "OpenAI இணக்கமான API",
+  "These steps came back as text and didn’t run. Choose a model that supports native tool calls.":
+    "இந்தப் படிகள் உரையாக மட்டுமே வந்தன, இயங்கவில்லை. native tool calls ஆதரிக்கும் மாடலைத் தேர்வுசெய்யுங்கள்.",
+  "Allow Accessibility to click and type.":
+    "கிளிக் செய்யவும் தட்டச்சு செய்யவும் Accessibility ஐ அனுமதியுங்கள்.",
+  "Standard apps only. Windows protects elevated windows.":
+    "சாதாரண செயலிகள் மட்டும். நிர்வாகி சாளரங்களை Windows பாதுகாக்கிறது.",
+  "Use GNOME, Hyprland or an X11 session.":
+    "GNOME, Hyprland அல்லது X11 அமர்வைப் பயன்படுத்துங்கள்.",
+  "Choose a display and turn on “Allow Remote Interaction”.":
+    "ஒரு திரையைத் தேர்வுசெய்து, “Allow Remote Interaction” ஐ இயக்குங்கள்.",
+  "Uses the same GNOME permission as desktop control.":
+    "கணினிக் கட்டுப்பாட்டுக்கு உள்ள அதே GNOME அனுமதியைப் பயன்படுத்தும்.",
+  "Hyprland tools found. Use one display.":
+    "Hyprland கருவிகள் கிடைத்தன. ஒரே ஒரு திரையைப் பயன்படுத்துங்கள்.",
+  "X11 input via xdotool.": "xdotool வழியாக X11 உள்ளீடு.",
+  "Install grim to capture your display.":
+    "உங்கள் திரையைப் பிடிக்க grim ஐ நிறுவுங்கள்.",
+  "Drag to move Opensky": "Opensky ஐ நகர்த்த இழுக்கவும்",
+  "Ask Opensky…": "Opensky இடம் கேளுங்கள்…",
+  Command: "கட்டளை",
+  Settings: "அமைப்புகள்",
+  Close: "மூடு",
+  "Close setup": "அமைப்பை மூடு",
+  Stop: "நிறுத்து",
+  Model: "மாடல்",
+  Microphone: "மைக்ரோஃபோன்",
+  Continue: "தொடரவும்",
+  "Start listening": "கேட்கத் தொடங்கு",
+  Cancel: "ரத்து",
+  "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
+    "{url} இல் உள்ள whisper-server க்கு நேரம் முடிந்தது. மாடல் ஏறும் வரை காத்திருந்து, புதுப்பிக்கவும்.",
+  "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
+    "{url} இல் உள்ள whisper-server ஐ அடைய முடியவில்லை. அதை இந்தக் கணினியில் தொடங்குங்கள். தட்டச்சும் செய்யலாம்.",
+  "The service at {url} did not report ready. Check the whisper-server port and model.":
+    "{url} இல் உள்ள சேவை தயாராக இல்லை. whisper-server இன் port ஐயும் மாடலையும் சரிபார்க்கவும்.",
+  "Choose a model first.": "முதலில் ஒரு மாடலைத் தேர்வுசெய்யுங்கள்.",
+  Listening: "கேட்கிறது",
+  Working: "வேலை செய்கிறது",
+  "Quit Opensky": "Opensky இலிருந்து வெளியேறு",
+  "Opensky · Sharing screen and microphone":
+    "Opensky · திரையும் மைக்ரோஃபோனும் பகிரப்படுகின்றன",
+  "Opensky · Listening": "Opensky · கேட்கிறது",
+  "Opensky · Working": "Opensky · வேலை செய்கிறது",
+  "Listening…": "கேட்கிறது…",
+  "Whisper didn’t recognize a command. Try again or type it.":
+    "Whisper கட்டளையை அடையாளம் காணவில்லை. மீண்டும் முயலுங்கள் அல்லது தட்டச்சு செய்யுங்கள்.",
+  Done: "முடிந்தது",
+  "Screenshot copied": "திரைப்பிடிப்பு நகலெடுக்கப்பட்டது",
+  "Connecting to ChatGPT…": "ChatGPT உடன் இணைக்கிறது…",
+  "Gemini isn’t available in your location. Choose another AI.":
+    "உங்கள் இடத்தில் Gemini கிடைக்காது. வேறு AI ஐத் தேர்வுசெய்யுங்கள்.",
+  "The Gemini Live connection was refused. Check your network or proxy settings.":
+    "Gemini Live இணைப்பு மறுக்கப்பட்டது. பிணையம் அல்லது proxy அமைப்புகளைச் சரிபார்க்கவும்.",
+  "Could not reach Gemini Live. Check your network or proxy settings.":
+    "Gemini Live ஐ அடைய முடியவில்லை. பிணையம் அல்லது proxy அமைப்புகளைச் சரிபார்க்கவும்.",
+  "Could not verify the Gemini Live server certificate. Check your device clock or contact your network administrator.":
+    "Gemini Live சேவையகச் சான்றிதழைச் சரிபார்க்க முடியவில்லை. கணினியின் கடிகாரத்தைப் பாருங்கள் அல்லது பிணைய நிர்வாகியைத் தொடர்புகொள்ளுங்கள்.",
+  "Gemini Live connection failed. Try again.":
+    "Gemini Live இணைப்பு தோல்வி. மீண்டும் முயலுங்கள்.",
+  "{provider} timed out. Try again.":
+    "{provider} க்கு நேரம் முடிந்தது. மீண்டும் முயலுங்கள்.",
+  "The response from {provider} ended early. Check your connection.":
+    "{provider} இன் பதில் பாதியில் நின்றது. இணைப்பைச் சரிபார்க்கவும்.",
+  "Could not resolve {provider}. Check your network and DNS.":
+    "{provider} ஐக் கண்டுபிடிக்க முடியவில்லை. பிணையத்தையும் DNS ஐயும் சரிபார்க்கவும்.",
+  "The {provider} connection was refused. Check your network or proxy settings.":
+    "{provider} இணைப்பு மறுக்கப்பட்டது. பிணையம் அல்லது proxy அமைப்புகளைச் சரிபார்க்கவும்.",
+  "Could not reach {provider}. Check your network or proxy settings.":
+    "{provider} ஐ அடைய முடியவில்லை. பிணையம் அல்லது proxy அமைப்புகளைச் சரிபார்க்கவும்.",
+  "Could not verify the {provider} server certificate. Check your device clock or contact your network administrator.":
+    "{provider} சேவையகச் சான்றிதழைச் சரிபார்க்க முடியவில்லை. கணினியின் கடிகாரத்தைப் பாருங்கள் அல்லது பிணைய நிர்வாகியைத் தொடர்புகொள்ளுங்கள்.",
+  "{provider} request failed. Check your network and API key.":
+    "{provider} கோரிக்கை தோல்வி. பிணையத்தையும் API சாவியையும் சரிபார்க்கவும்.",
+  "OpenAI Realtime connection timed out. Try again.":
+    "OpenAI Realtime இணைப்புக்கு நேரம் முடிந்தது. மீண்டும் முயலுங்கள்.",
+  "Could not resolve OpenAI Realtime. Check your network and DNS.":
+    "OpenAI Realtime ஐக் கண்டுபிடிக்க முடியவில்லை. பிணையத்தையும் DNS ஐயும் சரிபார்க்கவும்.",
+  "Could not reach OpenAI Realtime. Check your network or proxy settings.":
+    "OpenAI Realtime ஐ அடைய முடியவில்லை. பிணையம் அல்லது proxy அமைப்புகளைச் சரிபார்க்கவும்.",
+  "Could not verify the OpenAI Realtime server certificate. Check your device clock or contact your network administrator.":
+    "OpenAI Realtime சேவையகச் சான்றிதழைச் சரிபார்க்க முடியவில்லை. கணினியின் கடிகாரத்தைப் பாருங்கள் அல்லது பிணைய நிர்வாகியைத் தொடர்புகொள்ளுங்கள்.",
+  "OpenAI Realtime connection failed. Try again.":
+    "OpenAI Realtime இணைப்பு தோல்வி. மீண்டும் முயலுங்கள்.",
+  "OpenAI Realtime is temporarily unavailable. Try again shortly.":
+    "OpenAI Realtime தற்காலிகமாகக் கிடைக்கவில்லை. சிறிது நேரத்தில் முயலுங்கள்.",
+  "Check your OpenAI API key.": "உங்கள் OpenAI API சாவியைச் சரிபார்க்கவும்.",
+  "Check your OpenAI API key and access to this Realtime model.":
+    "உங்கள் OpenAI API சாவியையும், இந்த Realtime மாடலுக்கான அனுமதியையும் சரிபார்க்கவும்.",
+  "OpenAI rate limit or quota reached. Check your usage and try again.":
+    "OpenAI பயன்பாட்டு வரம்பு முடிந்தது. உங்கள் பயன்பாட்டைப் பார்த்து மீண்டும் முயலுங்கள்.",
+  "OpenAI Realtime refused the connection.": "OpenAI Realtime இணைப்பை மறுத்தது.",
+  "Local Whisper disconnected. Restart whisper-server and try again.":
+    "உள்ளூர் Whisper துண்டிக்கப்பட்டது. whisper-server ஐ மறுதொடக்கம் செய்து மீண்டும் முயலுங்கள்.",
+  "Local speech recognition failed. Check whisper-server.":
+    "உள்ளூர் பேச்சு அடையாளம் தோல்வி. whisper-server ஐச் சரிபார்க்கவும்.",
+  "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
+    "உள்ளூர் Whisper {seconds} வினாடிகளுக்கு மேல் எடுத்தது. சிறிய கட்டளையை அல்லது சிறிய Whisper மாடலை முயலுங்கள்.",
+  "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
+    "உள்ளூர் மாடல் பதிலளிக்க {seconds} வினாடிகளுக்கு மேல் எடுத்தது. சிறிய மாடலை அல்லது சிறிய கோரிக்கையை முயலுங்கள்.",
+  "Choose an installed Ollama model with vision support.":
+    "படங்களைப் பார்க்கக்கூடிய, நிறுவப்பட்ட Ollama மாடலைத் தேர்வுசெய்யுங்கள்.",
+};
+
 const translations = {
   __proto__: null,
   fr: french,
   ko: korean,
   "zh-Hans": simplifiedChinese,
   "zh-Hant": traditionalChinese,
+  ta: tamil,
 };
 
 function language(locale) {
   if (/^fr(?:[-_]|$)/i.test(locale)) return "fr";
   if (/^ko(?:[-_]|$)/i.test(locale)) return "ko";
+  if (/^ta(?:[-_]|$)/i.test(locale)) return "ta";
   if (!/^zh(?:[-_]|$)/i.test(locale)) return "en";
   // A script subtag takes precedence over the region (e.g. zh-Hans-HK).
   return /^zh[-_](?:Hant|TW|HK|MO)(?:[-_]|$)/i.test(locale)
@@ -3834,11 +4772,15 @@ function translate(locale, text, values = {}) {
   const messages = translations[locale];
   const message =
     messages && Object.hasOwn(messages, text) ? messages[text] : text;
-  return message
-    .replaceAll("Opensky", appName)
-    .replace(/\{([a-z]+)\}/g, (token, key) =>
-      Object.hasOwn(values, key) ? String(values[key]) : token,
-    );
+  return (
+    message
+      .replaceAll("Opensky", appName)
+      .replace(/\{([a-z]+)\}/g, (token, key) =>
+        Object.hasOwn(values, key) ? String(values[key]) : token,
+      )
+      // In Tamil, "this computer" and "on" become one word.
+      .replaceAll("கணினி இல", "கணினியில")
+  );
 }
 
 // Runs once on the shipped HTML, before provider data or model replies arrive.
@@ -3871,10 +4813,143 @@ function tr(text, values) {
   return translate(uiLanguage, text, values);
 }
 
-// Texts that only this app has, not the original. Other languages see English.
-function inBoth(english, french) {
-  return uiLanguage === "fr" ? french : english;
+// Texts that only this app has, not the original: French, Korean, Simplified
+// Chinese, Traditional Chinese, Tamil. Missing words would mix two languages on a page.
+const ownLanguages = ["fr", "ko", "zh-Hans", "zh-Hant", "ta"];
+const ownTexts = {
+  French: ["française", "프랑스어", "法语", "法語", "பிரெஞ்சு"],
+  English: ["anglaise", "영어", "英语", "英語", "ஆங்கில"],
+  "In French and English. Nothing is sent.": [
+    "En français et en anglais. Rien n’est envoyé.",
+    "프랑스어와 영어로 읽습니다. 아무것도 전송하지 않습니다.",
+    "使用法语和英语。不会发送任何内容。",
+    "使用法語和英語。不會傳送任何內容。",
+    "பிரெஞ்சிலும் ஆங்கிலத்திலும். எதுவும் அனுப்பப்படாது.",
+  ],
+  "No {names} voice found. Add one in the speech settings of Windows.": [
+    "Aucune voix {names} trouvée. Ajoutez-en une dans les paramètres vocaux de Windows.",
+    "{names} 음성을 찾지 못했습니다. Windows 음성 설정에서 추가하세요.",
+    "未找到{names}语音。请在 Windows 语音设置中添加。",
+    "找不到{names}語音。請在 Windows 語音設定中新增。",
+    "{names} குரல் இல்லை. Windows பேச்சு அமைப்புகளில் ஒன்றைச் சேர்க்கவும்.",
+  ],
+  " or ": [" ou ", "/", "或", "或", " அல்லது "],
+  "Read answers aloud": [
+    "Lire les réponses à voix haute",
+    "답변 소리 내어 읽기",
+    "朗读回答",
+    "朗讀回答",
+    "பதில்களை உரக்கப் படி",
+  ],
+  "With the natural voice of Gemini": [
+    "Avec la voix naturelle de Gemini",
+    "Gemini의 자연스러운 음성 사용",
+    "使用 Gemini 的自然语音",
+    "使用 Gemini 的自然語音",
+    "Gemini இன் இயல்பான குரலில்",
+  ],
+  "Voice of Gemini": [
+    "Voix de Gemini",
+    "Gemini 음성",
+    "Gemini 的语音",
+    "Gemini 的語音",
+    "Gemini குரல்",
+  ],
+  Warm: ["Chaleureuse", "따뜻함", "温暖", "溫暖", "இதமானது"],
+  Friendly: ["Amicale", "친근함", "友好", "友善", "நட்பானது"],
+  Informative: ["Claire", "명확함", "清晰", "清晰", "தெளிவானது"],
+  Firm: ["Assurée", "단호함", "坚定", "堅定", "உறுதியானது"],
+  Upbeat: ["Enjouée", "경쾌함", "欢快", "輕快", "உற்சாகமானது"],
+  "French example": [
+    "Exemple français",
+    "프랑스어 예시",
+    "法语示例",
+    "法語範例",
+    "பிரெஞ்சு மாதிரி",
+  ],
+  "English example": [
+    "Exemple anglais",
+    "영어 예시",
+    "英语示例",
+    "英語範例",
+    "ஆங்கில மாதிரி",
+  ],
+  "Notes and memory": [
+    "Notes et mémoire",
+    "메모와 기억",
+    "笔记与记忆",
+    "筆記與記憶",
+    "குறிப்புகளும் நினைவும்",
+  ],
+  "Reports and lessons": [
+    "Rapports et leçons",
+    "보고서와 수업",
+    "报告和课程",
+    "報告和課程",
+    "அறிக்கைகளும் பாடங்களும்",
+  ],
+  "App language": [
+    "Langue de l’application",
+    "앱 언어",
+    "应用语言",
+    "應用程式語言",
+    "செயலியின் மொழி",
+  ],
+  "The app restarts in the new language. If you spoke the old one, the voice changes too.":
+    [
+      "L’application redémarre dans la nouvelle langue. Si vous parliez l’ancienne, la voix change aussi.",
+      "앱이 새 언어로 다시 시작됩니다. 이전 언어로 말하고 있었다면 음성 언어도 함께 바뀝니다.",
+      "应用会以新语言重新启动。如果您之前使用旧语言说话，语音语言也会随之更改。",
+      "應用程式會以新語言重新啟動。如果您之前使用舊語言說話，語音語言也會一併變更。",
+      "செயலி புதிய மொழியில் மறுதொடக்கம் ஆகும். நீங்கள் பழைய மொழியில் பேசியிருந்தால், குரலும் மாறும்.",
+    ],
+  "Ask Gemini for a report or a lesson and it is saved here. Pick a folder of your Obsidian vault to find it there.":
+    [
+      "Demandez un rapport ou une leçon à Gemini : le fichier arrive ici. Choisissez un dossier de votre coffre Obsidian pour l’y retrouver.",
+      "Gemini에게 보고서나 수업을 요청하면 여기에 저장됩니다. Obsidian 보관함의 폴더를 선택하면 그곳에서 볼 수 있습니다.",
+      "向 Gemini 索取报告或课程，文件会保存在这里。选择 Obsidian 库中的文件夹即可在那里查看。",
+      "向 Gemini 索取報告或課程，檔案會儲存在這裡。選擇 Obsidian 保存庫中的資料夾即可在那裡查看。",
+      "Gemini இடம் ஓர் அறிக்கை அல்லது பாடம் கேளுங்கள், அது இங்கே சேமிக்கப்படும். அதை Obsidian இல் பார்க்க, உங்கள் vault இல் ஒரு கோப்புறையைத் தேர்வுசெய்யுங்கள்.",
+    ],
+  Folder: ["Dossier", "폴더", "文件夹", "資料夾", "கோப்புறை"],
+  "Change folder": [
+    "Changer",
+    "폴더 변경",
+    "更改文件夹",
+    "變更資料夾",
+    "மாற்று",
+  ],
+  "Open folder": ["Ouvrir", "폴더 열기", "打开文件夹", "打開資料夾", "திற"],
+  "What it remembers": [
+    "Ce qu’il retient",
+    "기억하는 내용",
+    "它记住的内容",
+    "它記住的內容",
+    "அது நினைவில் வைப்பவை",
+  ],
+  "Say “Remember that…”. You can edit this file.": [
+    "Dites « Retiens que… ». Vous pouvez modifier ce fichier.",
+    "“기억해 줘…”라고 말하세요. 이 파일은 직접 편집할 수 있습니다.",
+    "说“请记住……”。您可以编辑此文件。",
+    "說「請記住……」。您可以編輯此檔案。",
+    "“நினைவில் வை…” என்று சொல்லுங்கள். இந்தக் கோப்பைத் திருத்தலாம்.",
+  ],
+  "What it remembers goes to Google with your requests. Your other notes in this folder are never read.":
+    [
+      "Ce qu’il retient part chez Google avec vos demandes. Vos autres notes dans ce dossier ne sont jamais lues.",
+      "기억하는 내용은 요청과 함께 Google로 전송됩니다. 이 폴더의 다른 메모는 읽지 않습니다.",
+      "它记住的内容会随您的请求发送给 Google。此文件夹中的其他笔记绝不会被读取。",
+      "它記住的內容會隨您的要求傳送給 Google。此資料夾中的其他筆記絕不會被讀取。",
+      "அது நினைவில் வைப்பவை உங்கள் கோரிக்கைகளுடன் Google க்குச் செல்லும். இந்தக் கோப்புறையில் உள்ள மற்ற குறிப்புகள் ஒருபோதும் படிக்கப்படாது.",
+    ],
+};
+function ownText(locale, text, values = {}) {
+  const message = ownTexts[text]?.[ownLanguages.indexOf(locale)] ?? text;
+  return message.replace(/\{([a-z]+)\}/g, (token, key) =>
+    Object.hasOwn(values, key) ? String(values[key]) : token,
+  );
 }
+const mine = (text, values) => ownText(uiLanguage, text, values);
 
 function setUiLanguage(locale) {
   uiLanguage = language(locale);
@@ -3888,10 +4963,14 @@ if (typeof module !== "undefined")
     language,
     translate,
     translateDocument,
+    ownText,
+    ownTexts,
+    ownLanguages,
     tables: {
       fr: french,
       ko: korean,
       "zh-Hans": simplifiedChinese,
       "zh-Hant": traditionalChinese,
+      ta: tamil,
     },
   };
