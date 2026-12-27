@@ -116,7 +116,7 @@ const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
-const { Awake } = require("./awake");
+const { Awake, loadSurely } = require("./awake");
 const { hearingHints } = require("./gemini-wire");
 const { placeOf, TimingLog, RequestTimer } = require("./timing-log");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
@@ -937,20 +937,19 @@ function change(name, value) {
   write(next);
   if (name === "oneWindow" || name === "shareControls") request = undefined;
   if (name === "automaticUpdates") updates.schedule(value);
-  // Every window and menu is written in one language, so start again.
+  // Everything changes at once, without a new start. A start can fail, and then
+  // the app is gone after a click on a language.
   if (name === "uiLanguage") {
-    stop();
-    // Settings opens again, so the change can be seen at once.
-    const args = process.argv.slice(1).filter((arg) => arg !== "--settings");
-    app.relaunch({ args: [...args, "--settings"] });
-    setTimeout(() => app.quit(), 200);
-    // Something that holds on to the app must not leave it half changed.
-    setTimeout(() => app.exit(0), 3000).unref?.();
+    locale = value;
+    originals.clear();
+    updateProgress = "";
+    presence?.renamed();
   }
   if (name === "show") applyPresence();
   // These shape a session, so the next request starts a new one.
   if (
     [
+      "uiLanguage",
       "language",
       "preferences",
       "speed",
@@ -4466,7 +4465,13 @@ function windowFor(file, options) {
   everywhere(win);
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
-  win.loadFile(path.join(__dirname, file + ".html"));
+  const needed = file === "bar" && !waylandOnly;
+  loadSurely(win, () => win.loadFile(path.join(__dirname, file + ".html")), {
+    crashed: needed ? stop : undefined,
+    lost: () => {
+      if (needed) failedStart(Error("The bar didn’t load."));
+    },
+  });
   return win;
 }
 function cleanup() {
@@ -4497,6 +4502,17 @@ if (!waylandOnly && process.platform === "win32")
   require("./first-start").bringSettings((name) => app.getPath(name));
 const clicked = Date.now();
 let awake;
+// How long the parts of a start last: until this code runs, until Electron is
+// ready, until the windows exist, until the page of the bar has loaded and until
+// somebody can see it.
+const startMarks = [process.getCreationTime?.() ?? clicked, clicked];
+function startTimes() {
+  if (startMarks.length !== 5) return;
+  startMarks.push(Date.now());
+  return startMarks
+    .slice(1)
+    .map((at, i) => Math.max(0, Math.round(at - startMarks[i])));
+}
 // Nobody can use an app that they can't see. Bring the bar to the main screen
 // if it hides or stands beside all screens, then write down that it's there.
 async function beSeen() {
@@ -4518,7 +4534,7 @@ async function beSeen() {
     !screen.getAllDisplays().some(({ bounds }) => contains(bounds, middle))
   )
     bar.setBounds(layout.place(primary().workArea, null));
-  if (visible() || visibility?.parked) awake?.seen();
+  if (visible() || visibility?.parked) awake?.seen(startTimes());
 }
 // It never stays half open. The reason shows, and the next click starts afresh.
 function failedStart(error) {
@@ -4532,6 +4548,14 @@ function failedStart(error) {
   dialog.showErrorBox(appName, title + "\n\n" + text);
   app.exit(1);
 }
+function stillStarting() {
+  try {
+    return !waylandOnly && new Awake(app.getPath("userData")).onTheWay();
+  } catch {
+    // Without that folder, only Electron knows.
+    return false;
+  }
+}
 // The one that is open should show itself now. If it can't, take its place.
 async function secondStart() {
   const other = new Awake(app.getPath("userData"));
@@ -4544,7 +4568,7 @@ async function secondStart() {
 if (process.argv.includes("--stop")) {
   app.requestSingleInstanceLock({ waylandOnly });
   app.quit();
-} else if (!app.requestSingleInstanceLock({ waylandOnly })) {
+} else if (stillStarting() || !app.requestSingleInstanceLock({ waylandOnly })) {
   if (waylandOnly) app.quit();
   else secondStart().catch(() => app.quit());
 } else {
@@ -4554,6 +4578,7 @@ if (process.argv.includes("--stop")) {
   app
     .whenReady()
     .then(() => {
+      startMarks.push(Date.now());
       startedAtLogin = login.launchedAtLogin();
       if (!waylandOnly) login.repair();
       const systemLanguages = app.getPreferredSystemLanguages();
@@ -4755,8 +4780,11 @@ if (process.argv.includes("--stop")) {
       if (manyScreens || waylandOnly)
         screen.on("display-added", displayChanged);
       // A login launch waits in the tray; the shortcut and tray menu still work.
-      bar.once("ready-to-show", () => {
+      startMarks.push(Date.now());
+      const openBar = () => {
+        if (barReady || bar.isDestroyed()) return;
         barReady = true;
+        startMarks.push(Date.now());
         if (startedAtLogin) return awake?.seen();
         if (!waylandOnly && !config.onboarded)
           setup.open(config.setupStep || "welcome");
@@ -4764,13 +4792,10 @@ if (process.argv.includes("--stop")) {
           choose("settings");
         else visibility.showOnReady(show, voice);
         beSeen().catch(failedStart);
-      });
-      // The page of the bar can fail to load. Then there's nothing to wait for.
-      if (!waylandOnly)
-        setTimeout(() => {
-          if (!barReady)
-            failedStart(Error("The bar didn’t load within 45 seconds."));
-        }, 45000).unref?.();
+      };
+      bar.once("ready-to-show", openBar);
+      // A page that has loaded can open, even if nothing says that it's drawn.
+      bar.webContents.once("did-finish-load", () => setTimeout(openBar, 3000));
       bar.on("closed", () => {
         cleanup();
         app.quit();

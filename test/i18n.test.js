@@ -145,6 +145,20 @@ test("static localization updates text and ARIA, but not option values or script
     assert.equal(attrs.get("aria-label"), closeSetup);
     assert.equal(attrs.get("title"), closeSetup);
   }
+  // From one language to the next, and back to English.
+  attrs.set("title", "Settings");
+  label.data = "Settings";
+  const { tables } = require("../app/i18n");
+  for (const locale of ["fr", "ta", "en", "ko", "fr", "en"]) {
+    const settings = tables[locale]?.Settings ?? "Settings";
+    translateDocument(doc, locale);
+    assert.deepEqual([label.data, attrs.get("title")], [settings, settings]);
+  }
+  // Text that the app wrote there later isn't replaced by the old one.
+  translateDocument(doc, "fr");
+  label.data = "Stop";
+  translateDocument(doc, "ta");
+  assert.equal(label.data, tables.ta.Stop);
 });
 
 // Words that stay the same in every language.

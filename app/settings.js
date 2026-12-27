@@ -832,7 +832,7 @@ const pages = {
         .map(([, l]) => l);
     return [
       h(".lab.big", null, mine("Menus and buttons")),
-      tip(mine("The words you see. A change restarts the app.")),
+      tip(mine("The words you see in the app.")),
       tiles(
         mine("Menus and buttons"),
         inOrder(uiLanguages.map((l) => ({ ...l, lang: l.value }))),
@@ -1123,6 +1123,7 @@ function settingsBack() {
 // Draw the open page again when something changed, but keep the place, what
 // is being typed and the focused control.
 function applyPrefs(next) {
+  if (next.locale && next.locale !== uiLanguage) setUiLanguage(next.locale);
   prefs = next;
   input.lang = prefs.language === "auto" ? "" : prefs.language;
   refresh();

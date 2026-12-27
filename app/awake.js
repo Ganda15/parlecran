@@ -13,7 +13,7 @@ class Awake {
   }
   read() {
     try {
-      const { pid, at, tries, failed } = JSON.parse(
+      const { pid, at, tries, failed, took, began } = JSON.parse(
         fs.readFileSync(this.file, "utf8"),
       );
       return {
@@ -21,6 +21,10 @@ class Awake {
         at: Number.isFinite(at) ? at : 0,
         tries: Number.isSafeInteger(tries) ? tries : 0,
         ...(failed === true && { failed }),
+        ...(Number.isFinite(began) && { began }),
+        ...(Array.isArray(took) &&
+          took.length < 9 &&
+          took.every(Number.isSafeInteger) && { took }),
       };
     } catch {
       return { pid: null, at: 0, tries: 0 };
@@ -34,24 +38,43 @@ class Awake {
       // Without the file, a start works as it always did.
     }
   }
+  // Whether another one is still on its way. Electron ends an app that doesn't
+  // react for 20 seconds as soon as a second one asks for its place, and a slow
+  // start looks just like that. So this has to be known before asking.
+  onTheWay({ slow = 180000, alive = runs } = {}) {
+    const { pid, at, failed, began = 0 } = this.read();
+    if (!pid || pid === this.pid || at || failed) return false;
+    return this.now() < began + slow && alive(pid);
+  }
   // How many starts in a row nobody could see before this one.
   starting() {
     const tries = this.read().tries;
-    this.write({ pid: this.pid, at: 0, tries: tries + 1 });
+    this.write({
+      pid: this.pid,
+      at: 0,
+      tries: tries + 1,
+      began: this.now(),
+    });
     return tries;
   }
-  seen() {
-    this.write({ pid: this.pid, at: this.now(), tries: 0 });
+  // `took` says how long each part of the start lasted, in milliseconds.
+  seen(took) {
+    const before = this.read();
+    const times = took ?? (before.pid === this.pid ? before.took : undefined);
+    this.write({ pid: this.pid, at: this.now(), tries: 0, took: times });
   }
   // It shows why it can't start, so nobody has to wait for more.
   failed() {
     this.write({ ...this.read(), pid: this.pid, at: 0, failed: true });
   }
-  // Whether the app that is already open shows itself after this moment.
-  async answers(since, { patience = 12000, wait = delay } = {}) {
-    for (const until = this.now() + patience; ;) {
-      const { at, failed } = this.read();
+  // Whether the app that is already open shows itself after this moment. Some
+  // computers need minutes for a start. Ending that one would only make them wait
+  // from the beginning again, so one that is still starting gets more time.
+  async answers(since, { patience = 12000, slow = 180000, wait = delay } = {}) {
+    for (const from = this.now(); ;) {
+      const { at, failed, began = 0 } = this.read();
       if (at >= since) return true;
+      const until = Math.max(from + patience, at ? 0 : began + slow);
       if (failed || this.now() >= until) return false;
       await wait(200);
     }
@@ -74,6 +97,14 @@ class Awake {
 }
 const samePath = (a, b) =>
   process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+function runs(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === "EPERM";
+  }
+}
 function programOf(pid, platform = process.platform) {
   const [file, args] =
     platform === "win32"
@@ -95,4 +126,39 @@ function programOf(pid, platform = process.platform) {
     );
   });
 }
-module.exports = { Awake };
+// While a slow computer starts, a page can get lost: it neither loads nor fails,
+// and no window ever shows. So load it again, with more time every time.
+function loadSurely(
+  win,
+  load,
+  { patience = [10000, 20000, 40000, 80000], lost, crashed } = {},
+) {
+  const page = win.webContents;
+  let timer;
+  let loaded = false;
+  let tries = 0;
+  let crashes = 0;
+  const start = () => Promise.resolve(load()).catch(() => {});
+  const attempt = () => {
+    clearTimeout(timer);
+    if (loaded || win.isDestroyed()) return;
+    if (tries >= patience.length) return lost?.();
+    timer = setTimeout(attempt, patience[tries++]);
+    timer.unref?.();
+    start();
+  };
+  page.on("did-finish-load", () => {
+    loaded = true;
+    clearTimeout(timer);
+  });
+  page.on("render-process-gone", (_, details) => {
+    if (win.isDestroyed() || details?.reason === "clean-exit") return;
+    if (!loaded) return attempt();
+    // One that keeps crashing isn't helped by loading it for ever.
+    if (++crashes > 3) return;
+    crashed?.();
+    start();
+  });
+  attempt();
+}
+module.exports = { Awake, loadSurely };

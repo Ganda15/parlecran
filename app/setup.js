@@ -1454,8 +1454,14 @@ function coachButton(action) {
 
 let onConnector = () => {};
 sky.on((name, data) => {
-  if (name === "prefs") prefs = data;
-  else if (name === "go") {
+  if (name === "prefs") {
+    const other = prefs && data.locale && data.locale !== prefs.locale;
+    prefs = data;
+    if (other) {
+      setUiLanguage(data.locale);
+      if (step) go(step);
+    }
+  } else if (name === "go") {
     single = !!prefs?.onboarded && !["welcome", "mic"].includes(data);
     start = data === "ai" ? "ai" : data;
     go(data);

@@ -1926,6 +1926,20 @@ app
       await run("closeSettings()");
     }
     console.log("Korean and Chinese bar and settings passed");
+    // A click on a language changes everything at once. The app stays open.
+    for (const [locale, ask] of [
+      ["ta", translate("ta", "Ask Opensky…")],
+      ["fr", "Demandez à Parlécran…"],
+      ["en", translate("en", "Ask Opensky…")],
+    ]) {
+      await run('openSettings("languages")');
+      await run(`panel.querySelector('.tiles [lang="${locale}"]').click()`);
+      await check(
+        `prefs.locale === "${locale}" && input.placeholder === ${JSON.stringify(ask)} && page === "languages" && panel.querySelector('.tiles [lang="${locale}"]').ariaChecked === "true"`,
+      );
+      await run("closeSettings()");
+    }
+    console.log("Another menu language needs no new start");
     // An answer is read with a voice of this computer. There is none here, so
     // this one only counts, but the timers and the page around it are real.
     await run(`window.read = [];

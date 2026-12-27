@@ -4785,27 +4785,37 @@ function translate(locale, text, values = {}) {
 
 // Runs once on the shipped HTML, before provider data or model replies arrive.
 // Text nodes are replaced without touching HTML, controls, or command values.
+// What each text said in English. The language can change more than once, and a
+// translation doesn't tell which text it came from.
+const sources = new WeakMap();
+function retell(node, slot, now, locale) {
+  const known = sources.get(node) ?? {};
+  // Something else may have been written there since.
+  const same = known[slot]?.said === now;
+  const text = same ? known[slot].text : now.trim().replace(/\s+/g, " ");
+  const said = translate(locale, text);
+  if (!same && said === text) return now;
+  sources.set(node, { ...known, [slot]: { text, said } });
+  return said;
+}
 function translateDocument(doc, locale) {
   doc.documentElement.lang = locale;
   const nodes = doc.createTreeWalker(doc.body, 4);
   for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
     if (node.parentElement?.closest("script, style")) continue;
-    const key = node.data.trim().replace(/\s+/g, " ");
-    const value = translate(locale, key);
-    if (value !== key) node.data = value;
+    const said = retell(node, "data", node.data, locale);
+    if (said !== node.data) node.data = said;
   }
   const attrs = ["title", "aria-label", "placeholder", "label"];
   for (const element of doc.querySelectorAll(
     "[title], [aria-label], [placeholder], optgroup[label]",
-  )) {
-    for (const attr of attrs) {
+  ))
+    for (const attr of attrs)
       if (element.hasAttribute(attr))
         element.setAttribute(
           attr,
-          translate(locale, element.getAttribute(attr)),
+          retell(element, attr, element.getAttribute(attr), locale),
         );
-    }
-  }
 }
 
 let uiLanguage = "en";
@@ -4824,12 +4834,12 @@ const ownTexts = {
     "選單和按鈕",
     "மெனுவும் பட்டன்களும்",
   ],
-  "The words you see. A change restarts the app.": [
-    "Les mots que vous voyez. Un changement redémarre l’application.",
-    "화면에 보이는 글입니다. 바꾸면 앱이 다시 시작됩니다.",
-    "您看到的文字。更改后应用会重新启动。",
-    "您看到的文字。變更後應用程式會重新啟動。",
-    "நீங்கள் பார்க்கும் சொற்கள். மாற்றினால் செயலி மறுதொடக்கம் ஆகும்.",
+  "The words you see in the app.": [
+    "Les mots que vous voyez dans l’application.",
+    "앱에 보이는 글입니다.",
+    "您在应用中看到的文字。",
+    "您在應用程式中看到的文字。",
+    "செயலியில் நீங்கள் பார்க்கும் சொற்கள்.",
   ],
   "The language you speak": [
     "La langue que vous parlez",

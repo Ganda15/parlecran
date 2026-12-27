@@ -193,6 +193,11 @@ class Presence {
     else if (!win && this.tray)
       this.tray.setContextMenu(Menu.buildFromTemplate(this.template()));
   }
+  // The menus are in another language now.
+  renamed() {
+    if (win && this.anchor) this.tasks();
+    this.refresh();
+  }
   // The right-click menu of Opensky's button in the Windows taskbar.
   tasks() {
     const task = (id, title) => ({

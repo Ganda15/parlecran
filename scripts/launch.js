@@ -69,12 +69,14 @@ function launch(program, start = spawn, { awake, patience, log = "ignore" }) {
 module.exports = { shortcut, launch, awakeFolder };
 
 async function main() {
+  const from = Date.now();
   require("./windows-helper").build();
   const program = require("electron");
   if (shortcut(program))
     console.log(
       "Icone sur le bureau : Parlecran. Utilisez-la la prochaine fois.",
     );
+  const ready = Date.now() - from;
   const folder = awakeFolder();
   const { Awake } = require("../app/awake");
   const awake = new Awake(folder);
@@ -87,9 +89,31 @@ async function main() {
   };
   try {
     for (let tries = 0; tries < 2; tries++) {
-      console.log("J'attends que la barre s'affiche...");
-      if (await launch(program, spawn, { awake, patience: 25000, log })) {
+      console.log(
+        "J'attends la barre. Un PC lent peut demander 3 minutes : ne fermez rien.",
+      );
+      const since = Date.now();
+      const still = setInterval(() => {
+        const seconds = Math.round((Date.now() - since) / 1000);
+        console.log("Toujours en cours... " + seconds + " s");
+      }, 20000);
+      const open = await launch(program, spawn, {
+        awake,
+        patience: 90000,
+        log,
+      }).finally(() => clearInterval(still));
+      if (open) {
         console.log("Parlecran est ouvert. Regardez en haut de votre ecran.");
+        const { took } = awake.read();
+        // Long starts happen on some computers. This says which part it was.
+        if (took)
+          console.log(
+            "Demarrage : " +
+              ["preparation", "moteur", "systeme", "fenetres", "page", "barre"]
+                .map((name, i) => [name, [ready, ...took][i] ?? 0])
+                .map(([name, ms]) => name + " " + (ms / 1000).toFixed(1) + " s")
+                .join(", "),
+          );
         return 0;
       }
       if (awake.read().failed) {
