@@ -1,7 +1,7 @@
 {
   "name": "parlecran",
   "productName": "Parlecran",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "description": "Assistant Windows en français : il vous écoute, voit votre écran et agit",
   "author": "Based on OpenSky by Saad Kamal and contributors",

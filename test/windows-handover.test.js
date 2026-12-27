@@ -1357,6 +1357,47 @@ test("a window that hangs over the edge a little is still on its screen", async 
   assert.equal(desk.sent.length, 1);
 });
 
+test("a web page that fills a window over the edge is no box out of view", async (t) => {
+  // Screen 2 goes from 1000 to 2000. The page has the keyboard, not a box in it.
+  const page = (x, y, width, height) => ({ id: "page", x, y, width, height });
+  for (const [name, place, field] of [
+    ["one pixel", [999, 0, 1001, 1000], page(999, 90, 1001, 910)],
+    ["a part of it", [1300, 0, 1000, 900], page(1300, 90, 1000, 810)],
+    ["below the screen", [1000, 0, 1000, 1300], page(1000, 90, 1000, 1210)],
+    ["a long page", [1000, 0, 1000, 1010], page(1000, -900, 1000, 5000)],
+    ["a video scrolled up", [999, 0, 1001, 900], page(1100, -300, 600, 450)],
+  ])
+    for (const step of steps) {
+      const desk = await asked(t);
+      const [x, y, width, height] = place;
+      desk.places.editor = { x, y, width, height };
+      const frame = desk.places.editor;
+      desk.focused = () => ({ window: "editor", frame, field });
+      desk.api.reads();
+      desk.driver.scroll = (dy) => desk.sent.push(["scroll", dy]);
+      const said = await desk.api.bound([step]);
+      assert.doesNotMatch(String(said), /Not done/, name + " " + step.action);
+      assert(desk.sent.length > 0, name + " " + step.action);
+    }
+});
+
+test("keys never go to a box on the other screen, but a click in the picture may", async (t) => {
+  for (const step of steps) {
+    const desk = await asked(t);
+    const frame = { x: 700, y: 0, width: 1200, height: 900 };
+    desk.places.editor = frame;
+    // The search box is on screen 1, the picture is of screen 2.
+    const field = { id: "box", x: 900, y: 90, width: 180, height: 30 };
+    desk.focused = () => ({ window: "editor", frame, field });
+    desk.api.reads();
+    const pointer = step.action === "click";
+    const said = await desk.api.bound([step]);
+    if (pointer) assert.doesNotMatch(String(said), /Not done/);
+    else assert.match(said, /Not done/, step.action);
+    assert.equal(desk.sent.length > 0, pointer, step.action);
+  }
+});
+
 test("a left monitor at 125% uses its pixel bounds to follow a window", async (t) => {
   const desk = automatic(t);
   desk.displays[1] = {

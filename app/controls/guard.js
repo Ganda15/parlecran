@@ -160,6 +160,16 @@ const contains = (box, { x, y }) =>
   x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h;
 const within = (box) =>
   box.x >= 0 && box.y >= 0 && box.x + box.w <= 1000 && box.y + box.h <= 1000;
+const mostly = (part, whole) =>
+  !!part && 2 * part.w * part.h > whole.w * whole.h;
+// Where two boxes meet, also outside the screen.
+function common(a, b) {
+  const x = Math.max(a.x, b.x),
+    y = Math.max(a.y, b.y);
+  const w = Math.min(a.x + a.w, b.x + b.w) - x,
+    h = Math.min(a.y + a.h, b.y + b.h) - y;
+  return w > 0 && h > 0 ? { x, y, w, h } : null;
+}
 // Whether keys clearly go to another window or control than before.
 const left = (from, to) =>
   !!from &&
@@ -393,8 +403,9 @@ class Guard {
   // Whether the window with the keyboard is on another screen. True only if none
   // of it is on the shared one. Null if that isn't clear, and then nothing may
   // be sent. Windows and X11 can say at once where the window is. The place of
-  // the box with the keys matters only for a window across two screens.
-  async otherScreen() {
+  // the box with the keys matters only for a window across two screens, and only
+  // if the step sends keys. A click goes to what the picture shows.
+  async otherScreen({ keys = true } = {}) {
     const area = this.area();
     const known =
       this.windowFrame && area && place(await this.windowFrame(), area);
@@ -408,9 +419,13 @@ class Guard {
     if (!window) return null;
     const shown = overlap(window, everything);
     if (!shown && !overlap(field, everything)) return true;
-    if (field && !within(field)) return null;
     // As on a single screen, a little of a window can be out of view.
-    return shown && 2 * shown.w * shown.h > window.w * window.h ? false : null;
+    if (!mostly(shown, window)) return null;
+    // A web page or a document that fills the window is no box to look for. Of
+    // any other, only what the window shows can be on another screen.
+    if (!keys || !field || mostly(overlap(field, everything), window))
+      return false;
+    return within(common(field, window) ?? field) ? false : null;
   }
   // When the person types in another window, the only safe click is a native
   // press on a visible button outside that window. Never retarget a known

@@ -2825,17 +2825,17 @@ async function keyboardTarget(signal, check, expected) {
 // Choosing a screen or pausing ends the previous Windows reader. A picture
 // can't wait for a cold reader, but an input must get a fresh answer. Pausing
 // immediately would close the new reader on every attempt to carry on.
-async function screenForInput(signal) {
+async function screenForInput(signal, aims) {
   const starting = windows && guard.access.warm?.(signal);
   // The reader is needed only if Windows can't tell by itself.
-  if (!starting || (await windowFrame())) return guard.otherScreen();
+  if (!starting || (await windowFrame())) return guard.otherScreen(aims);
   const version = barFocusVersion;
   const before = guard.hands();
   const target = await inFront(() => signal.throwIfAborted());
   const ready = await starting;
   signal.throwIfAborted();
   if (!ready) throw Error(needsFocus);
-  const away = await guard.otherScreen();
+  const away = await guard.otherScreen(aims);
   signal.throwIfAborted();
   const now = guard.hands();
   if (
@@ -2911,6 +2911,8 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     away = false,
     // Opening an app or a site needs no window in front.
     anywhere = false,
+    // Whether the step sends keys, or only clicks on what the picture shows.
+    aims = {},
     // On Linux, the shared pointer is Opensky's until this step is done.
     steering = false;
   let atApp,
@@ -2929,7 +2931,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       physical &&
       !pointed &&
       !anywhere &&
-      (await guard.otherScreen()) !== away
+      (await guard.otherScreen(aims)) !== away
     )
       throw Error(needsFocus);
     // Read the pointer after any pending release, then verify which window
@@ -3009,12 +3011,16 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       workScreen.automatic &&
       !guard.concurrent &&
       untouched();
+    aims = {
+      keys:
+        localOnly || s.x == null || !(a === "scroll" || a.includes("click")),
+    };
     if (split && physical) {
       // Without it, a Mac can't say which window has the keyboard either.
       if (mac && a !== "open" && !trusted()) throw Error(needsAccess);
       away =
         !pointed &&
-        (await screenForInput(signal).catch((error) => {
+        (await screenForInput(signal, aims).catch((error) => {
           if (free && error.message === needsFocus) return null;
           throw error;
         }));
