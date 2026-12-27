@@ -4,9 +4,31 @@ const { plainName } = require("./i18n");
 const { tool: baseTool } = require("./commands");
 const { instructions } = require("./realtime");
 
+// People speak with an accent, and say an English name the French or the Tamil
+// way. The meaning and the screen tell more than the exact sounds.
+const accents =
+  "\nThe person may speak with an accent, mix languages, search for a word or say a name in their own way. Go by the meaning, the conversation and the screen more than by the exact sounds. A word that sounds close to an app, a site or something on the screen most likely means that. If the person corrects you, do what they meant. Only if two meanings are still likely and the wrong one would matter, ask one short question that names both.";
+// Names that people often say and that sound different in each language. The
+// list is the same for everybody and says nothing about this computer.
+const names =
+  "YouTube, Google, Google Chrome, Microsoft Edge, Firefox, Gmail, Outlook, WhatsApp, Telegram, Discord, Zoom, Teams, Perplexity, Claude, ChatGPT, Gemini, Copilot, Mistral, Obsidian, Notion, Canva, Spotify, Deezer, Netflix, LinkedIn, Facebook, Instagram, GitHub, PowerShell, Visual Studio Code, Word, Excel, PowerPoint, Wikipedia, Amazon".split(
+    ", ",
+  );
+const regions = { en: "en-US", fr: "fr-FR", ta: "ta-IN" };
+// What Google should expect to hear: the chosen language, the one of the menus,
+// and English, which most apps use.
+function hearingHints(...languages) {
+  const used = [...languages, "en"].filter((code) => code && code !== "auto");
+  return {
+    languageCodes: [...new Set(used)].map((code) => regions[code] ?? code),
+    customVocabulary: [plainName, ...names],
+  };
+}
+
 function prompt(preferences) {
   return (
     instructions +
+    accents +
     "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence.\nUser preferences: " +
     (preferences || "")
   );
@@ -46,6 +68,18 @@ const reconnected =
 const spokenAgain =
   "Your answer to what I just said got lost, and nothing was done. This is the screen now. Do what I asked.";
 
+// The step came before the first picture of a new connection.
+const unseenYet =
+  "Not sent. You had no picture of the screen yet. Inspect the new image and decide again.";
+// An accent or a noise can turn into the wrong words. Then the step and the
+// words don't fit, and only the person knows which of them is right.
+const misheard = (words) =>
+  "Not sent. The words were written down as " +
+  quoted(words) +
+  ", and this step doesn’t do that. If those words are right, do exactly that. If the person said something else, ask in one short sentence what they meant.";
+const lookAgain =
+  "Your step was not sent, the result says why. This is the screen now. Go on from there.";
+
 // Whether the account has run out, by what the service says about an error. Its
 // words can hold private details, so nobody gets to see them.
 const usedUp = (reason) =>
@@ -65,7 +99,14 @@ function sound(part) {
   return rate >= 8000 && rate <= 48000 ? { data, rate } : undefined;
 }
 
-function google(key, model, preferences, tool = baseTool, voiceName) {
+function google(
+  key,
+  model,
+  preferences,
+  tool = baseTool,
+  voiceName,
+  hearing = {},
+) {
   // Realtime audio/video streams can be reordered. For a typed command and
   // after a step, deliver the exact screen and the words together as an
   // ordered user turn.
@@ -100,7 +141,7 @@ function google(key, model, preferences, tool = baseTool, voiceName) {
           }),
         },
         systemInstruction: { parts: [{ text: prompt(preferences) }] },
-        inputAudioTranscription: {},
+        inputAudioTranscription: hearing,
         outputAudioTranscription: {},
         realtimeInputConfig: {
           automaticActivityDetection: {
@@ -272,4 +313,8 @@ module.exports = {
   wholeRequest,
   goOn,
   reconnected,
+  hearingHints,
+  unseenYet,
+  misheard,
+  lookAgain,
 };

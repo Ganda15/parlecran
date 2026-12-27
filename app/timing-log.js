@@ -16,6 +16,8 @@ const words = {
     "again",
     "target",
     "renewed",
+    "blind",
+    "misheard",
   ],
   // Why the app didn’t look again before it paused.
   held: ["sent", "unseen", "often", "asked", "input", "moving"],

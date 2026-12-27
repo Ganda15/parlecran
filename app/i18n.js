@@ -4817,6 +4817,49 @@ function tr(text, values) {
 // Chinese, Traditional Chinese, Tamil. Missing words would mix two languages on a page.
 const ownLanguages = ["fr", "ko", "zh-Hans", "zh-Hant", "ta"];
 const ownTexts = {
+  "Menus and buttons": [
+    "Menus et boutons",
+    "메뉴와 버튼",
+    "菜单和按钮",
+    "選單和按鈕",
+    "மெனுவும் பட்டன்களும்",
+  ],
+  "The words you see. A change restarts the app.": [
+    "Les mots que vous voyez. Un changement redémarre l’application.",
+    "화면에 보이는 글입니다. 바꾸면 앱이 다시 시작됩니다.",
+    "您看到的文字。更改后应用会重新启动。",
+    "您看到的文字。變更後應用程式會重新啟動。",
+    "நீங்கள் பார்க்கும் சொற்கள். மாற்றினால் செயலி மறுதொடக்கம் ஆகும்.",
+  ],
+  "The language you speak": [
+    "La langue que vous parlez",
+    "말하는 언어",
+    "您说的语言",
+    "您說的語言",
+    "நீங்கள் பேசும் மொழி",
+  ],
+  "What you say, and the answers you get.": [
+    "Ce que vous dites, et les réponses que vous recevez.",
+    "말하는 내용과 받는 답변입니다.",
+    "您说的话，以及您得到的回答。",
+    "您說的話，以及您得到的回答。",
+    "நீங்கள் சொல்வதும், கிடைக்கும் பதில்களும்.",
+  ],
+  "That step didn’t work, so I stopped there. Try again, or say it in other words.":
+    [
+      "Cette étape n’a pas marché, je me suis donc arrêté là. Réessayez, ou dites-le autrement.",
+      "이 단계가 되지 않아 여기서 멈췄습니다. 다시 시도하거나 다른 말로 해 보세요.",
+      "这一步没有成功，所以我停在这里。请重试，或换一种说法。",
+      "這一步沒有成功，所以我停在這裡。請再試一次，或換個說法。",
+      "இந்தப் படி வேலை செய்யவில்லை, அதனால் அங்கே நிறுத்தினேன். மீண்டும் முயலவும், அல்லது வேறு வார்த்தைகளில் சொல்லவும்.",
+    ],
+  "I couldn’t open {name}. Check that it’s installed.": [
+    "Je n’ai pas pu ouvrir {name}. Vérifiez que l’application est installée.",
+    "{name} 앱을 열 수 없습니다. 설치되어 있는지 확인하세요.",
+    "无法打开 {name}。请检查是否已安装。",
+    "無法開啟 {name}。請檢查是否已安裝。",
+    "{name} செயலியைத் திறக்க முடியவில்லை. அது நிறுவப்பட்டுள்ளதா எனப் பாருங்கள்.",
+  ],
   "Parlécran couldn’t start. Send a picture of this message.": [
     "Parlécran n’a pas pu démarrer. Envoyez une photo de ce message.",
     "Parlécran을 시작하지 못했습니다. 이 메시지의 사진을 보내 주세요.",
@@ -4832,20 +4875,6 @@ const ownTexts = {
     "選單：{menus}。語音：{voice}。",
     "மெனு: {menus}. குரல்: {voice}.",
   ],
-  "1. Menus and buttons": [
-    "1. Menus et boutons",
-    "1. 메뉴와 버튼",
-    "1. 菜单和按钮",
-    "1. 選單和按鈕",
-    "1. மெனுவும் பட்டன்களும்",
-  ],
-  "2. The language you speak": [
-    "2. La langue que vous parlez",
-    "2. 말하는 언어",
-    "2. 您说的语言",
-    "2. 您說的語言",
-    "2. நீங்கள் பேசும் மொழி",
-  ],
   "Another language": [
     "Une autre langue",
     "다른 언어",
@@ -4853,14 +4882,6 @@ const ownTexts = {
     "其他語言",
     "வேறு மொழி",
   ],
-  "A new menu language restarts the app. If you spoke the old one, the voice changes too.":
-    [
-      "Changer la langue des menus redémarre l’application. Si vous parliez l’ancienne, la voix change aussi.",
-      "메뉴 언어를 바꾸면 앱이 다시 시작됩니다. 이전 언어로 말하고 있었다면 음성 언어도 함께 바뀝니다.",
-      "更改菜单语言会重新启动应用。如果您之前使用旧语言说话，语音语言也会随之更改。",
-      "變更選單語言會重新啟動應用程式。如果您之前使用舊語言說話，語音語言也會一併變更。",
-      "மெனு மொழியை மாற்றினால் செயலி மறுதொடக்கம் ஆகும். நீங்கள் பழைய மொழியில் பேசியிருந்தால், குரலும் மாறும்.",
-    ],
   French: ["française", "프랑스어", "法语", "法語", "பிரெஞ்சு"],
   English: ["anglaise", "영어", "英语", "英語", "ஆங்கில"],
   "In French and English. Nothing is sent.": [

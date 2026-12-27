@@ -775,23 +775,16 @@ const pages = {
       spoken?.examples &&
       !["en", "fr"].includes(spoken.id) &&
       spoken.examples.map((text) => ["“" + text + "”", ""]);
-    // One language after the other, each under its name.
-    const groups = [
-      speaks === "fr" && ["fr", french],
-      other && [spoken.id, other],
-      ["en", english],
-    ].filter(Boolean);
+    // Only the language that somebody speaks. Two on one page were hard to read.
+    const list = speaks === "fr" ? french : other || english;
     return [
-      ...groups.flatMap(([id, list]) => [
-        groups.length > 1 && h(".lab", null, languageName(id)),
-        h(
-          ".cmds",
-          null,
-          ...list.map(([say, what]) =>
-            h("div", null, h("bdi", null, say), h("span", null, what)),
-          ),
+      h(
+        ".cmds",
+        null,
+        ...list.map(([say, what]) =>
+          h("div", null, h("bdi", null, say), h("span", null, what)),
         ),
-      ]),
+      ),
       tip(tr("These happen right away, without your AI.")),
     ];
   },
@@ -822,8 +815,8 @@ const pages = {
       ),
     ];
   },
-  // Both choices together, each under its own heading. They were on two pages
-  // that looked alike.
+  // Both choices together, each under its own heading and small enough to see at
+  // once. Two long lists looked alike.
   languages() {
     const few = ["fr", "en", "ta"];
     const spoken = spokenLanguages().filter(({ id }) => few.includes(id));
@@ -831,31 +824,38 @@ const pages = {
       spoken.push(
         ...spokenLanguages().filter(({ id }) => id === prefs.language),
       );
+    // The names stand in their own language, in the same columns both times.
+    const inOrder = (list) =>
+      list
+        .map((l) => [few.indexOf(l.value) + 1 || few.length + 1, l])
+        .sort(([a], [b]) => a - b)
+        .map(([, l]) => l);
     return [
-      h(".lab", null, mine("1. Menus and buttons")),
-      choices(
-        mine("1. Menus and buttons"),
-        uiLanguages,
+      h(".lab.big", null, mine("Menus and buttons")),
+      tip(mine("The words you see. A change restarts the app.")),
+      tiles(
+        mine("Menus and buttons"),
+        inOrder(uiLanguages.map((l) => ({ ...l, lang: l.value }))),
         prefs.locale,
         attempt((id) => id !== prefs.locale && set("uiLanguage", id)),
       ),
-      tip(
-        mine(
-          "A new menu language restarts the app. If you spoke the old one, the voice changes too.",
-        ),
-      ),
-      h(".lab", null, mine("2. The language you speak")),
-      choices(
-        mine("2. The language you speak"),
+      h(".lab.big", null, mine("The language you speak")),
+      tip(mine("What you say, and the answers you get.")),
+      tiles(
+        mine("The language you speak"),
         [
           {
             value: "auto",
             title: tr("Automatic"),
             detail: tr("Switches as you do"),
           },
-          ...spoken
-            .sort((a, b) => few.indexOf(a.id) - few.indexOf(b.id))
-            .map((l) => ({ value: l.id, title: l.own || l.here })),
+          ...inOrder(
+            spoken.map((l) => ({
+              value: l.id,
+              title: l.own || l.here,
+              lang: l.id,
+            })),
+          ),
         ],
         prefs.language,
         attempt((id) => set("language", id)),

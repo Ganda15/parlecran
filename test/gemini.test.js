@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { setImmediate: flush } = require("node:timers/promises");
 const { Gemini } = require("../app/gemini");
+const { hearingHints } = require("../app/gemini-wire");
 const { longPause } = require("../app/commands");
 const { upToNextLook } = require("../app/controls/guard");
 const { trouble } = require("../app/trouble");
@@ -955,7 +956,7 @@ test("Google transcript fragments constrain the call like one transcript", async
   const click = [{ action: "click", effect: "none", x: 500, y: 500 }];
   for (const [fragments, steps, expected, error] of [
     [["Scroll", " up."], scroll, [[{ action: "scroll", dy: -600 }]]],
-    [["Point at", " the Play", " button"], click, [], /marker/],
+    [["Point at", " the Play", " button"], click, [], /was not sent/],
   ]) {
     const { bot, actions, errors } = setup(t, "gemini", {
       findLabel: async () => null,
@@ -2206,4 +2207,128 @@ test("a used-up quota, a wrong key or a broken line still ends the talk", async 
     if (i < 3) await answerCall(bot);
   }
   assert.equal(errors.length, 1);
+});
+
+// Google can answer before the first picture of a new connection is there.
+const hearsNow = (ws, text) =>
+  ws.message({ serverContent: { inputTranscription: { text } } });
+const calls = (ws, steps, id = "one") =>
+  ws.message({
+    toolCall: { functionCalls: [{ id, name: "desktop", args: { steps } }] },
+  });
+// Google closes the turn of a call before it answers the result.
+const turnEnds = (ws) => ws.message({ serverContent: { turnComplete: true } });
+const settle = async () => {
+  for (let i = 0; i < 8; i++) await flush();
+};
+
+test("a step without a picture is decided again and doesn’t end the talk", async (t) => {
+  let frame = "";
+  const notes = [];
+  const { bot, errors, actions, answers } = setup(t, "gemini", {
+    frame: async () => frame,
+    note: (why) => notes.push(why),
+  });
+  const ws = await start(bot);
+  bot.audio(new Uint8Array(640));
+  await settle();
+  hearsNow(ws, "Play something on YouTube");
+  frame = blue;
+  calls(ws, label);
+  await settle();
+  assert.deepEqual([errors, actions, notes], [[], [], ["blind"]]);
+  assert.match(results(ws)[0].response.output, /^Not sent\./);
+  assert.equal(picture(ws), "Ymx1ZQ==");
+  calls(ws, label, "two");
+  await settle();
+  assert.equal(actions.length, 1);
+  turnEnds(ws);
+  await says(ws, "It plays.");
+  assert.deepEqual([errors, answers], [[], ["It plays."]]);
+});
+
+test("one empty picture is taken again", async (t) => {
+  let empty = 0;
+  const { bot, errors, actions } = setup(t, "gemini", {
+    frame: async () => (empty-- > 0 ? "" : blue),
+    act: async (steps) => {
+      actions.push(steps);
+      empty = 2;
+      return "Executed";
+    },
+  });
+  const ws = await start(bot);
+  bot.audio(new Uint8Array(640));
+  await settle();
+  hearsNow(ws, "Play something on YouTube");
+  calls(ws, label);
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  assert.deepEqual([errors, actions.length], [[], 1]);
+  assert.equal(picture(ws), "Ymx1ZQ==");
+});
+
+test("words that were written down wrong lead to a question, not to an error", async (t) => {
+  const missed = [];
+  const { bot, errors, actions, answers } = setup(t, "gemini", {
+    missed: (quiet) => missed.push(quiet),
+  });
+  const ws = await start(bot);
+  bot.audio(new Uint8Array(640));
+  await settle();
+  hearsNow(ws, "scroll down");
+  calls(ws, label);
+  await settle();
+  assert.match(results(ws)[0].response.output, /^Not sent\..*“scroll down”/s);
+  assert.deepEqual([errors, actions], [[], []]);
+  turnEnds(ws);
+  await says(ws, "Did you mean scroll down, or call Dan?");
+  assert.equal(answers.at(-1), "Did you mean scroll down, or call Dan?");
+  // It stays with the words, so another step still can't slip through.
+  hearsNow(ws, "scroll down");
+  calls(ws, label, "two");
+  await settle();
+  calls(ws, label, "three");
+  await settle();
+  assert.deepEqual([errors, actions, missed], [[], [], [false]]);
+  assert.equal(bot.closed, undefined);
+});
+
+test("Gemini hears which languages and names to expect, if it takes them", async (t) => {
+  const hearing = hearingHints("en", "fr");
+  assert.deepEqual(hearing.languageCodes, ["en-US", "fr-FR"]);
+  assert.deepEqual(hearingHints("auto", "ta").languageCodes, [
+    "ta-IN",
+    "en-US",
+  ]);
+  assert(hearing.customVocabulary.includes("YouTube"));
+  // A wrong key is a wrong key, with or without them.
+  const wrong = setup(t, "gemini", { hearing }).bot;
+  const failed = assert.rejects(wrong.voiceReady(), /API key/);
+  wrong.ws.open();
+  wrong.ws.readyState = 3;
+  wrong.ws.emit("close", 1007, "API key not valid.");
+  await failed;
+  const { bot, errors } = setup(t, "gemini", { hearing });
+  const ready = bot.voiceReady();
+  const first = bot.ws;
+  first.open();
+  assert.deepEqual(first.sent[0].setup.inputAudioTranscription, hearing);
+  assert.match(
+    first.sent[0].setup.systemInstruction.parts[0].text,
+    /accent.*ask one short question/s,
+  );
+  first.readyState = 3;
+  first.emit("close", 1011, "Internal error encountered.");
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  assert.notEqual(bot.ws, first);
+  bot.ws.open();
+  assert.deepEqual(bot.ws.sent[0].setup.inputAudioTranscription, {});
+  bot.ws.message({ setupComplete: {} });
+  await ready;
+  assert.deepEqual(errors, []);
+  // Later talks don't try again.
+  const later = setup(t, "gemini", { hearing }).bot;
+  later.voiceReady();
+  later.ws.open();
+  assert.deepEqual(later.ws.sent[0].setup.inputAudioTranscription, {});
 });

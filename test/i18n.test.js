@@ -271,3 +271,14 @@ test("Tamil covers every text of the French menus", () => {
   const options = require("../app/options");
   assert.equal(options.setOption({}, "uiLanguage", "ta").uiLanguage, "ta");
 });
+
+test("a reason that exists only in English is noticed in other menus", () => {
+  const { foreign } = require("../app/trouble");
+  const english = "Action did not match the spoken command.";
+  for (const locale of ["fr", "ko", "zh-Hans", "zh-Hant", "ta"])
+    assert.equal(foreign(english, locale), true, locale);
+  assert.equal(foreign(english, "en"), false);
+  assert.equal(foreign("Vous avez repris la main.", "fr"), false);
+  assert.equal(foreign("நீங்கள் நிறுத்தினீர்கள்.", "ta"), false);
+  assert.equal(foreign("你停止了。", "zh-Hans"), false);
+});

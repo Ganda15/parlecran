@@ -1,6 +1,7 @@
 // What went wrong, in words that help, and the way back. The bar shows the
 // result as a sheet with two buttons. “act” names what the main process does.
 const { serviceName } = require("./ai");
+const { textLanguage } = require("./spoken");
 
 const dismiss = (label) => ({ label, act: "dismiss" });
 const retry = { label: "Try again", act: "retry" };
@@ -26,7 +27,7 @@ const unusable =
 const impossible =
   /^(?:Unsupported (?:action|app|shortcut)|Invalid scroll amount|Record 1–15 seconds)/;
 const unseen =
-  /^(?:Missing (?:Gemini Live screen frame|screen image)|No screen image from the desktop|Expected a PNG screenshot|(?:Gemini Live|MiniCPM) needs a|Cannot check the current screen)/;
+  /^(?:Waiting for a screen image|Missing (?:Gemini Live screen frame|screen image)|No screen image from the desktop|Expected a PNG screenshot|(?:Gemini Live|MiniCPM) needs a|Cannot check the current screen)/;
 
 // The service or its program stopped, failed or never answered. Neither the
 // internet, the key nor the sign-in has to do with it.
@@ -300,4 +301,19 @@ function unsure(tr, reason, canLook = true) {
       : { right: dismiss(tr("OK")) }),
   };
 }
-module.exports = { trouble, unanswered, unsure, kind, googleLocationError };
+// Some reasons exist only in English. In other menus that looks broken, and
+// nobody can act on it anyway.
+const foreign = (text, locale) =>
+  locale === "en"
+    ? false
+    : locale === "fr"
+      ? textLanguage(text) !== "fr"
+      : !/[^\p{Script=Latin}\P{L}]/u.test(text);
+module.exports = {
+  trouble,
+  foreign,
+  unanswered,
+  unsure,
+  kind,
+  googleLocationError,
+};

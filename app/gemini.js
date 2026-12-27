@@ -24,6 +24,9 @@ const {
   wholeRequest,
   goOn,
   reconnected,
+  unseenYet,
+  misheard,
+  lookAgain,
 } = require("./gemini-wire");
 const { liveModels } = require("./providers");
 const { untrusted } = require("./certificates");
@@ -66,6 +69,8 @@ function openingFailure(code) {
 
 const otherScreen =
   "Not sent. The shared picture shows another display now. Inspect the new image and decide again.";
+// Once Google has refused them, no talk tries them again until the next start.
+let hintsRefused = false;
 const limitReached = "Gemini Live rate limit reached. Try again shortly.";
 const stopped = "Gemini Live stopped. Try again soon.";
 // Why a conversation ended. A used-up quota comes with the same code as any
@@ -110,12 +115,20 @@ class ScreenStream {
       if (!signal.aborted && this.continuous)
         this.timer = setTimeout(
           () => this.update().catch(this.error),
-          frameInterval,
+          // Without any picture so far, somebody may already be asking.
+          this.previous ? frameInterval : 250,
         );
     }
   }
   async capture(signal, inline) {
     let frame = await this.frame(this.continuous);
+    // It's empty if the display or the request changed meanwhile. A request
+    // that waits for a picture gets the next one.
+    for (let i = 0; inline && frame === "" && i < 5; i++) {
+      await delay(200, null, { signal }).catch(() => {});
+      if (signal.aborted) return;
+      frame = await this.frame(this.continuous);
+    }
     // Matching pixels on two screens don't make them the same target.
     const unchanged = () =>
       this.previous === frame && this.version === this.displayVersion();
@@ -171,6 +184,7 @@ class Gemini {
         this.preferences,
         modelTool(this),
         voiceName,
+        hintsRefused ? undefined : this.hearing,
       );
     this.wire = this.dial(this.voiceName);
     this.rate = this.wire.rate;
@@ -180,6 +194,10 @@ class Gemini {
   }
   async voiceReady() {
     await this.connect();
+  }
+  // Whether this connection is starting with the hints.
+  hinted() {
+    return this.direct && !this.ready && !!this.hearing && !hintsRefused;
   }
   connect() {
     if (this.closed) return Promise.resolve();
@@ -207,10 +225,10 @@ class Gemini {
       };
       const setup = () => this.send(this.wire.setup(this.handle));
       this.finishConnect = resolve;
-      this.timeout = setTimeout(
-        () => fail("Gemini Live connection timed out."),
-        15000,
-      );
+      this.timeout = setTimeout(() => {
+        if (current() && this.hinted()) hintsRefused = true;
+        fail("Gemini Live connection timed out.");
+      }, 15000);
       const retryHandshake = () => {
         // No session was established, so no input or action is replayed.
         this.finishConnect = null;
@@ -282,6 +300,19 @@ class Gemini {
         if (!this.ready && this.voiceName && /voice/i.test(reason)) {
           this.voiceName = undefined;
           this.wire = this.dial();
+          return retryHandshake();
+        }
+        // The hints about languages and names only help. If a talk with them
+        // doesn't start, and it isn't the key, the quota or the country, leave
+        // them out.
+        if (
+          this.hinted() &&
+          !usedUp(reason) &&
+          !/api.?key|permission|billing|denied/i.test(reason) &&
+          !googleLocationError(reason?.toString())
+        ) {
+          hintsRefused = true;
+          this.wire = this.dial(this.voiceName);
           return retryHandshake();
         }
         if (this.direct && code === 1007) {
@@ -731,8 +762,14 @@ class Gemini {
         return [];
       }
     });
-    if (!this.screen.previous)
-      throw Error("Waiting for a screen image. Retry your request.");
+    // A new connection starts without a picture, and Google can be faster than
+    // the first one. Nothing ran yet, so the AI gets one and decides again.
+    if (!this.screen.previous) {
+      if (!this.direct || turn.blind)
+        throw Error("Waiting for a screen image. Retry your request.");
+      turn.blind = true;
+      return this.decideAgain(turn, calls, "blind", unseenYet, lookAgain);
+    }
     // With several screens, the app can go on to another one while somebody
     // still talks. Nothing ran yet, so the AI decides again on that screen.
     if (
@@ -741,10 +778,28 @@ class Gemini {
     ) {
       if (!this.direct || (turn.moves = (turn.moves ?? 0) + 1) > 2)
         throw Error("Paused · The target changed. Ask again.");
-      return this.otherScreen(turn, calls);
+      return this.decideAgain(turn, calls, "moved", otherScreen);
     }
     if (single) {
       const first = batches[0][0];
+      const fits = turn.builtin
+        ? first.action === turn.builtin.action
+        : ["label", "box"].includes(first.action);
+      // The words may be wrong, not the step. Ask the person once, and never
+      // let the other step through.
+      if (!fits && this.direct && turn.heard) {
+        if (!turn.misheard) {
+          turn.misheard = true;
+          const why = misheard(turn.heard);
+          return this.decideAgain(turn, calls, "misheard", why, lookAgain);
+        }
+        for (const { id } of calls) this.seen.add(id);
+        turn.controller.abort();
+        this.turn = null;
+        clearTimeout(this.timer);
+        this.missed(false);
+        return this.renewIfIdle();
+      }
       if (turn.builtin) {
         if (first.action !== turn.builtin.action)
           throw Error("Action did not match the spoken command.");
@@ -875,8 +930,9 @@ class Gemini {
       if (this.turn === turn) throw e;
     }
   }
-  async otherScreen(turn, calls) {
-    this.note?.("moved");
+  // Nothing of this step ran. The AI hears why and gets a new picture.
+  async decideAgain(turn, calls, note, reason, asked = nextStep) {
+    this.note?.(note);
     turn.pending = new Set(calls.map(({ id }) => id));
     turn.toolTurn = true;
     for (const { id } of calls) this.seen.add(id);
@@ -891,9 +947,9 @@ class Gemini {
       turn.requestVersion = this.screen.version;
       if (turn.heard) this.expect(turn, turn.heard);
       this.deadline(turn);
-      turn.asked = nextStep;
+      turn.asked = asked;
       turn.handed = turn.toolTurn;
-      const output = [otherScreen, view.hint].filter(Boolean).join("\n");
+      const output = [reason, view.hint].filter(Boolean).join("\n");
       const results = calls.map(({ id, name }) => ({
         id,
         name,

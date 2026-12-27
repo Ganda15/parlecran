@@ -1920,7 +1920,7 @@ app
       if (language === "zh-Hant") {
         await run('openSettings("commands")');
         await check(
-          'panel.innerText.includes("錄影秒數") && panel.scrollWidth <= panel.clientWidth',
+          'panel.innerText.includes("向下捲動") && !/“[A-Z]/.test(panel.innerText) && panel.scrollWidth <= panel.clientWidth',
         );
       }
       await run("closeSettings()");

@@ -106,7 +106,7 @@ const {
 const { computerCheck, desktopCommand } = require("./diagnostics");
 const { setOption, geminiVoices } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
-const { trouble, unanswered, unsure } = require("./trouble");
+const { trouble, foreign, unanswered, unsure } = require("./trouble");
 const { serviceName, isLive } = require("./ai");
 const { Hotkey, labels } = require("./hotkey");
 const { useConnectorFolder, installConnector } = require("./connector");
@@ -117,6 +117,7 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { Awake } = require("./awake");
+const { hearingHints } = require("./gemini-wire");
 const { placeOf, TimingLog, RequestTimer } = require("./timing-log");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds, trim, watchDisplays } = require("./bar-bounds");
@@ -432,16 +433,30 @@ function problem(message) {
     return end("notice", page);
   }
   if (original.startsWith("Paused · ") || original === "Cancelled")
-    return end("notice", paused(tr(message)));
-  end(
-    "notice",
-    trouble(message, {
-      original,
-      connection: provider(),
-      platform: process.platform,
-      tr,
-    }),
-  );
+    return end("notice", readable(paused(tr(message)), message, original));
+  const page = trouble(message, {
+    original,
+    connection: provider(),
+    platform: process.platform,
+    tr,
+  });
+  end("notice", page.id === "other" ? readable(page, message, original) : page);
+}
+// No English sentence inside other menus. The place in the code still shows,
+// so that a picture of the message says what happened.
+function readable(page, message, original) {
+  const where = fault?.where;
+  fault = null;
+  const translated = message !== original || tr(original) !== original;
+  if (translated || !foreign(page.text, locale)) return page;
+  const name = /^Could not (?:open|find) (?!the )(.{1,60})\.$/.exec(
+    original,
+  )?.[1];
+  // prettier-ignore
+  const text = name
+    ? ownText(locale, "I couldn’t open {name}. Check that it’s installed.", { name })
+    : ownText(locale, "That step didn’t work, so I stopped there. Try again, or say it in other words.");
+  return { ...page, text: text + (where ? " (" + where + ")" : "") };
 }
 const primary = () => screen.getPrimaryDisplay();
 const workScreen = new WorkScreen(screen, { x11: driver.x11 });
@@ -3530,6 +3545,9 @@ function connect() {
     audioEnabled: !!config.routerAudio,
     localVoice: mode === "chatgpt" && !!config.localVoice,
     language: languageCode(config.language),
+    ...(mode === "gemini" && {
+      hearing: hearingHints(languageCode(config.language), locale),
+    }),
     preferences: [
       languageInstructions(config.language),
       // The other instructions and most tools are in English, which pulls the
@@ -3718,7 +3736,12 @@ function connect() {
         background !== true &&
         guard.takeFrame()) || {
         hands: guard.hands(),
-        frame: await media("frame", phase),
+        // Going to another display ends a picture that is still being taken.
+        // That's no reason to end the talk.
+        frame: await media("frame", phase).catch((error) => {
+          if (version !== displayVersion || token !== epoch) return "";
+          throw error;
+        }),
       };
       if (version !== displayVersion) return "";
       if (token === epoch && (background !== true || working))

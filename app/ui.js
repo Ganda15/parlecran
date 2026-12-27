@@ -159,6 +159,22 @@ const choices = (label, list, current, change) =>
     current,
     change,
   );
+// A few short choices in equal columns. The first can take a row of its own.
+const tiles = (label, list, current, change) =>
+  choose(
+    h(".tiles", { "aria-label": label }),
+    list.map(({ value, title, detail, lang }) => ({
+      value,
+      node: h(
+        "button" + (detail ? ".wide" : ""),
+        { lang },
+        title,
+        detail && h("small", null, detail),
+      ),
+    })),
+    current,
+    change,
+  );
 const segments = (label, list, current, change) =>
   choose(
     h("span.seg", { "aria-label": label }),
