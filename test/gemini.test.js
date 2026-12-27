@@ -2180,6 +2180,27 @@ test("a task goes on after a new connection, without doing a step twice", async 
   assert.deepEqual([errors, notes], [[], ["renewed"]]);
 });
 
+test("a talk remembers the last request, so Carry on can go on with it", async (t) => {
+  const { carriedOn } = require("../app/gemini-wire");
+  const { bot, ws, errors } = await longTalk(t);
+  hearsNow(ws, "Search for ");
+  hearsNow(ws, "relaxing music");
+  assert.equal(bot.wanted, "Search for relaxing music");
+  // After the pause, a new connection gets it, with a new picture.
+  const next = await longTalk(t);
+  let began = 0;
+  next.bot.began = () => began++;
+  const work = { request: bot.wanted, rounds: 0, checks: 0, resumed: 0 };
+  await next.bot.carryOn(work, carriedOn);
+  assert.equal(began, 1);
+  assert.match(
+    lastWords(next.ws),
+    /I chose to carry on.*Search for relaxing music.*Don’t repeat/s,
+  );
+  assert.equal(next.bot.wanted, "Search for relaxing music");
+  assert.deepEqual([...errors, ...next.errors], []);
+});
+
 test("a saved talk that Google refuses starts again as a new one", async (t) => {
   const { setTimeout: wait } = require("node:timers/promises");
   const { bot, ws, errors } = await longTalk(t);

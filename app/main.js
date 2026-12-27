@@ -117,7 +117,7 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { Awake, loadSurely } = require("./awake");
-const { hearingHints } = require("./gemini-wire");
+const { carriedOn, hearingHints } = require("./gemini-wire");
 const { placeOf, TimingLog, RequestTimer } = require("./timing-log");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds, trim, watchDisplays } = require("./bar-bounds");
@@ -399,19 +399,22 @@ function problem(message) {
   }
   if (original === "Paused · You took control")
     return end("paused", tr("Paused. You took over."));
-  if (original === needsFocus && multiple())
-    return end(
-      "notice",
-      paused(
-        workScreen.automatic
-          ? // It follows the person to that window, on any screen.
-            tr("Click the window you want to use, then choose Carry on.")
-          : tr(
-              "Click the window you want to use on {screen}, then choose Carry on.",
-              { screen: screenName() },
-            ),
-      ),
+  if (original === needsFocus && multiple()) {
+    const { where, held } = fault ?? {};
+    fault = null;
+    timings?.note("task", { why: "window", where, held });
+    const page = paused(
+      workScreen.automatic
+        ? // It follows the person to that window, on any screen.
+          tr("Click the window you want to use, then choose Carry on.")
+        : tr(
+            "Click the window you want to use on {screen}, then choose Carry on.",
+            { screen: screenName() },
+          ),
     );
+    if (where) page.text += " (" + where + (held ? " " + held : "") + ")";
+    return end("notice", page);
+  }
   // There is nothing to carry on, set up or switch to in local-only mode.
   if (waylandOnly)
     return end("notice", {
@@ -1961,7 +1964,64 @@ async function followScreen({ pointer = false, idle = false } = {}) {
   )
     return;
   if (display) workOn(display);
-  if (!idle) placed = token;
+  if (!idle) {
+    placed = token;
+    if (outset?.token !== token) begins();
+  }
+}
+// What the person's hands had done when the request began, or when Opensky last
+// clicked itself.
+let outset = null;
+function begins() {
+  outset = { token: epoch, hand: guard.hands(), own: {}, finds: 0 };
+}
+function untouched() {
+  if (outset?.token !== epoch || outset.touched) return false;
+  const now = guard.hands();
+  return ["clicks", "strokes"].every(
+    (k) =>
+      outset.hand[k] != null && now[k] - outset.hand[k] <= (outset.own[k] ?? 0),
+  );
+}
+// Opensky is about to do something that can bring another window forward. Its
+// own clicks are counted too, so start counting again from here.
+function ownInput(own = {}) {
+  if (outset?.token !== epoch) return;
+  outset.touched ||= !untouched();
+  Object.assign(outset, { hand: guard.hands(), own, changed: true });
+}
+// A page can open late and on another screen, and for a moment no window can be
+// in front. Nothing of the step was sent. If the person did nothing since the
+// request began, let the AI decide on a new picture. It only goes to another
+// screen if Opensky did something that could have brought that window there.
+async function findWindow(error, unsent) {
+  const no = (why) => ((error.held = why), null);
+  if (error?.message !== needsFocus || !multiple() || !workScreen.automatic)
+    return null;
+  if (!unsent) return no("sent");
+  if (guard.answered || windowOnly.active) return no("asked");
+  const { signal } = guard;
+  const from = shared().id;
+  const deadline = performance.now() + 3000;
+  for (;;) {
+    if (guard.concurrent || bar.isFocused() || !untouched()) return no("input");
+    if (outset.finds >= 3) return no("often");
+    const display = await windowDisplay(signal);
+    signal.throwIfAborted();
+    if (guard.concurrent || bar.isFocused() || !untouched()) return no("input");
+    if (display && display.id !== from && !outset.changed) return no("other");
+    if (display) {
+      outset.finds++;
+      // What was read from the last picture says nothing about this window.
+      if (display.id === from) guard.moved();
+      else workOn(display);
+      return display.id === from
+        ? "Not done: the window in use wasn’t ready yet. Look at the next image before you decide what to do now."
+        : "Not done: the window in use is on another display. The next image shows that display. Look at it before you decide what to do now.";
+    }
+    if (performance.now() >= deadline) return no("moving");
+    await delay(150);
+  }
 }
 // The last two pictures for an AI, and the last two of the display before. A
 // live conversation can still answer one of those.
@@ -2090,6 +2150,7 @@ function cancel({ keepWarm = true } = {}) {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  unfinished = resumeWith = undefined;
   requestTimer.end("stopped");
   const blocked = message && guard.blocked && guard.reason;
   windowOnly.clear();
@@ -2168,6 +2229,7 @@ function finish(message, kind = "done") {
   disarm();
   voiceHandoff = undefined;
   placed = undefined;
+  outset = null;
   busy = waiting = false;
   if (holding === "interrupted") holding = "clicked";
   end(kind, message);
@@ -2705,9 +2767,14 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
       const again = ai && token === epoch && !reviewing();
       const ran = steps.slice(0, progress.index);
       const unsent = progress.sent ? null : steps[progress.index];
-      const said = again && (await guard.lookAgain(error, ran, unsent));
+      const lost = error?.message === needsFocus;
+      const said =
+        again &&
+        (lost
+          ? await findWindow(error, unsent)
+          : await guard.lookAgain(error, ran, unsent));
       if (!said || token !== epoch) {
-        if (ai) error.held = guard.refused;
+        if (ai && !lost) error.held = guard.refused;
         throw error;
       }
       timings?.note("task", { why: "again" });
@@ -2842,6 +2909,8 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
   let background = false,
     physical = false,
     away = false,
+    // Opening an app or a site needs no window in front.
+    anywhere = false,
     // On Linux, the shared pointer is Opensky's until this step is done.
     steering = false;
   let atApp,
@@ -2855,7 +2924,13 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     // The question just closed. Its app may not have the keyboard back yet.
     if (reviewed && process.platform === "win32") await inFront(() => check());
     if (windowOnly.active) await windowOnly.verify();
-    if (split && physical && !pointed && (await guard.otherScreen()) !== away)
+    if (
+      split &&
+      physical &&
+      !pointed &&
+      !anywhere &&
+      (await guard.otherScreen()) !== away
+    )
       throw Error(needsFocus);
     // Read the pointer after any pending release, then verify which window
     // owns the keyboard. Both compositor lookups can take time.
@@ -2905,7 +2980,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     Object.assign(progress, { index, result, sent: false });
     const sending = () => (progress.sent = true);
     await soundsClear(signal);
-    away = background = physical = false;
+    away = background = physical = anywhere = false;
     if (steering) watchPointer(last);
     steering = false;
     let s = step;
@@ -2927,10 +3002,22 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       await pointerRests(check);
       steering = true;
     }
+    const free =
+      a === "open" &&
+      split &&
+      !localOnly &&
+      workScreen.automatic &&
+      !guard.concurrent &&
+      untouched();
     if (split && physical) {
       // Without it, a Mac can't say which window has the keyboard either.
       if (mac && a !== "open" && !trusted()) throw Error(needsAccess);
-      away = !pointed && (await screenForInput(signal));
+      away =
+        !pointed &&
+        (await screenForInput(signal).catch((error) => {
+          if (free && error.message === needsFocus) return null;
+          throw error;
+        }));
       signal.throwIfAborted();
       // A button behind the window in use can be pressed where it is.
       if (away && !localOnly && a !== "click" && (await backToWindow())) {
@@ -2938,6 +3025,10 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         result =
           "Not done: the window in use is on another display. The next image shows that display. Send the step again if it belongs there.";
         break;
+      }
+      if (free && away == null) {
+        anywhere = true;
+        away = false;
       }
       // On Linux there's only one pointer, and no way to press a button in a
       // window behind the one in use.
@@ -3074,12 +3165,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       // Windows tells that a button went down, not how often.
       starts({ clicks: mac ? double : 1 });
       sending();
+      ownInput({ clicks: mac ? double : 1 });
       await driver.click(place, a === "right_click" ? "right" : "left", double);
       hand.at = performance.now();
       // Look once, so the next press counts by itself.
       driver.clicks?.();
     };
     starts({ strokes: mac && a === "press" ? 1 : 0 });
+    if (a === "press") ownInput({ strokes: mac ? 1 : 0 });
     const stays = !localOnly && target ? guard.stays() : null;
     const verify = async () => {
       if (localOnly) return;
@@ -3156,6 +3249,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         continue;
       }
       sending();
+      ownInput();
       const expected = await openProgram(s.text);
       returned = null;
       if (expected) {
@@ -3648,10 +3742,16 @@ function connect() {
     },
     done: (message) => {
       waiting = false;
-      if (message.startsWith("Paused · ")) return stop(message);
+      const pause = (why) => {
+        stop(why);
+        unfinished = client.wanted;
+      };
+      if (message.startsWith("Paused · ")) return pause(message);
       // It ended without a word although a step is still missing.
       if (guard.unfinished && /^done[.!]?$/i.test(message))
-        return stop("Paused · The target changed. Ask again.");
+        return pause("Paused · The target changed. Ask again.");
+      // Nothing is left to carry on with.
+      client.wanted = undefined;
       // After doing something, a few words are enough. An answer stays open.
       const end = () =>
         finish(
@@ -3679,8 +3779,13 @@ function connect() {
       clearThinkingBar();
       return hide ?? showStop();
     },
+    began: begins,
     error: (message) => {
-      if (waiting || voice) return stop(message);
+      if (waiting || voice) {
+        stop(message);
+        unfinished = client.wanted;
+        return;
+      }
       // Nothing was asked of it. An answer stays, and the next request
       // connects again.
       if (live === client) live = null;
@@ -3828,6 +3933,8 @@ ipcMain.handle("voice", async (event, automatic = false, trialId) => {
   }
 });
 async function startListening(requested, automatic) {
+  const again = resumeWith;
+  resumeWith = unfinished = undefined;
   if (windowOnly.active) {
     if (!automatic)
       end("note", tr("Type your request while One window only is on."));
@@ -3908,6 +4015,9 @@ async function startListening(requested, automatic) {
   ui("busy", false);
   presence?.setToolTip(listeningTip());
   watchEscape();
+  // The bar starts its microphone and the picture of the screen first.
+  if (again)
+    delay(50).then(() => requested === epoch && goOnWith(client, again));
   return { capture: !compositor, rate: client.rate || 24000 };
 }
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
@@ -4286,8 +4396,15 @@ ipcMain.on("next", (event, act, updateRequest) => {
   if (act !== "retry" && act !== "carry") return;
   // A stale retry for a local lesson must not reopen the microphone.
   if (lesson || request === null) return;
-  // A live conversation has no words to repeat.
-  if (!request) return ui("listen");
+  // A live conversation goes on with what was said before the pause.
+  if (!request) {
+    const text = unfinished ?? (act === "carry" ? live?.wanted : undefined);
+    unfinished = undefined;
+    ui("listen");
+    if (voice) return goOnWith(live, text);
+    resumeWith = text;
+    return;
+  }
   const { text, number } = request;
   if (request.inspect) {
     // Look again is a read-only turn. Never replay a workflow or numbered
@@ -4318,6 +4435,22 @@ ipcMain.on("next", (event, act, updateRequest) => {
     number,
   );
 });
+// What the person last said in a live conversation that paused. It's only kept
+// here, until they choose Carry on or start something else.
+let unfinished, resumeWith;
+async function goOnWith(client, text) {
+  if (!text?.trim() || !client?.carryOn) return;
+  try {
+    await client.voiceReady();
+    // The person may just have clicked a window on another screen.
+    await followScreen();
+    if (live !== client || client.turn || client.speaking) return;
+    const work = { request: text, rounds: 0, checks: 0, resumed: 0 };
+    await client.carryOn(work, carriedOn);
+  } catch (error) {
+    if (live === client) stop(error.message);
+  }
+}
 async function run(input, command) {
   if (desktopCommand(input))
     return end("note", tr("Type computer commands in the bar."));

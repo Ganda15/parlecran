@@ -4,7 +4,7 @@
 
 [Version française](README.md) · [Security](SECURITY.md)
 
-> **Trial version 0.1.8**, based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version and its author doesn't support it.
+> **Trial version 0.1.9**, based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version and its author doesn't support it.
 
 ## What it adds to OpenSky
 

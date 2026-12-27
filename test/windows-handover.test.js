@@ -448,6 +448,53 @@ test("a connection that drops after the answer doesn’t replace it with a probl
   assert.deepEqual(ends(desk), ["notice", "notice"]);
 });
 
+const lostFocus =
+  "Paused · Click the window on the shared screen, then carry on.";
+test("Carry on goes on with what was said, and only then", async (t) => {
+  const said = "Search for relaxing music";
+  const work = [];
+  t.mock.method(Gemini.prototype, "voiceReady", async () => {});
+  t.mock.method(Gemini.prototype, "carryOn", async (what, why) => {
+    work.push([what.request, why]);
+  });
+  for (const [name, happens, goesOn] of [
+    ["a pause", () => {}, true],
+    ["listening again without Carry on", (d) => (d.skip = true), false],
+    ["Stop", (d) => d.api.stop(), false],
+    ["a finished request", (d) => (d.over = true), false],
+  ]) {
+    const desk = working(t);
+    const client = desk.api.liveVideo();
+    await desk.api.listen();
+    client.wanted = said;
+    desk.api.busy = true;
+    if (name === "a finished request") {
+      await client.done("Done");
+      assert.equal(client.wanted, undefined);
+    }
+    client.fail(lostFocus);
+    assert.equal(desk.ended.at(-1).right?.act, "carry", name);
+    assert.equal(desk.api.voice, false);
+    happens(desk);
+    if (!desk.skip) await desk.api.carry();
+    // The bar starts listening when it's told to.
+    await desk.api.listen();
+    await desk.pass(100);
+    await new Promise(setImmediate);
+    assert.deepEqual(
+      work.splice(0).map(([text]) => text),
+      goesOn ? [said] : [],
+      name,
+    );
+    // It isn't said again the next time.
+    desk.api.stop();
+    await desk.api.listen();
+    await desk.pass(100);
+    await new Promise(setImmediate);
+    assert.deepEqual(work, [], name);
+  }
+});
+
 test("a connection that drops just after Enter doesn’t take the new request along", async (t) => {
   const asked = [];
   t.mock.method(Gemini.prototype, "ask", async (text) => asked.push(text));
@@ -1423,6 +1470,87 @@ test("a screen that the AI went to look at is left again, unless the person did 
       // The person can still go elsewhere, and then it pauses.
       desk.front = "notepad.exe";
       await assert.rejects(desk.api.bound([step]), /Paused/);
+    }
+});
+
+// A desk with two screens, where the person has just asked for something.
+async function asked(t) {
+  const desk = automatic(t);
+  desk.front = desk.app = "editor";
+  desk.barFocused = false;
+  desk.api.cancel();
+  await desk.api.place();
+  return desk;
+}
+const steps = [
+  { action: "click", x: 500, y: 500 },
+  { action: "type", text: "music" },
+  { action: "press", text: "enter" },
+  { action: "scroll", dy: 100 },
+];
+
+test("a page that comes late on the other screen is looked at before the next step", async (t) => {
+  for (const step of steps)
+    for (const touched of [false, true]) {
+      const desk = await asked(t);
+      await desk.api.bound([{ action: "open", text: "notepad" }]);
+      // It took longer than Opensky waits after opening something.
+      const wait = { action: "wait" };
+      await desk.api.bound([wait]);
+      desk.front = desk.app = "notepad.exe";
+      if (touched) desk.clicks++;
+      const before = desk.sent.length;
+      const act = desk.api.bound([step]);
+      if (touched) await assert.rejects(act, /Click the window on the shared/);
+      else assert.match(await act, /Not done: the window in use is on another/);
+      assert.equal(desk.api.shared(), touched ? 2 : 1);
+      // Nothing goes to a window that the AI hasn't seen.
+      assert.equal(desk.sent.length, before);
+      if (!touched && step.action === "type") {
+        await desk.api.bound([step]);
+        const typed = desk.sent.slice(before);
+        assert.equal(typed.map(([, text]) => text).join(""), "music");
+        assert(typed.every(([window]) => window === "notepad.exe"));
+      }
+    }
+});
+
+test("a window that comes forward by itself on the other screen still pauses the work", async (t) => {
+  for (const step of steps.slice(1)) {
+    const desk = await asked(t);
+    desk.front = desk.app = "notepad.exe";
+    await assert.rejects(desk.api.bound([step]), /Click the window on the/);
+    assert.equal(desk.api.shared(), 2);
+    assert.deepEqual(desk.sent, []);
+  }
+});
+
+test("no window in front for a moment doesn't pause the work", async (t) => {
+  for (const step of steps)
+    for (const touched of [false, true]) {
+      const desk = await asked(t);
+      desk.front = null;
+      desk.later(900, () => {
+        desk.front = desk.app = "editor";
+        if (touched) desk.clicks++;
+      });
+      const act = desk.api.bound([step]);
+      if (touched) await assert.rejects(act, /Click the window on the shared/);
+      else assert.match(await act, /Not done: the window in use wasn’t ready/);
+      assert.deepEqual(desk.sent, []);
+    }
+});
+
+test("opening something needs no window in front, unless the person did something", async (t) => {
+  for (const front of [null, "taskbar"])
+    for (const touched of [false, true]) {
+      const desk = await asked(t);
+      desk.front = front;
+      if (touched) desk.clicks++;
+      const act = desk.api.bound([{ action: "open", text: "notepad" }]);
+      if (touched) await assert.rejects(act, /Click the window on the shared/);
+      else await act;
+      assert.deepEqual(desk.opened, touched ? [] : ["notepad.exe"]);
     }
 });
 

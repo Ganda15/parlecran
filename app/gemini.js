@@ -413,6 +413,7 @@ class Gemini {
       controller: new AbortController(),
     });
     this.loud = 0;
+    this.began?.();
     this.arm();
     this.prepare?.();
     this.status("Thinking…");
@@ -569,6 +570,7 @@ class Gemini {
       turn.heard = this.direct
         ? (turn.heard || "") + e.transcript
         : e.transcript;
+      if (turn.heard?.trim()) this.wanted = turn.heard;
       this.expect(turn, turn.heard);
     }
     if (e.delta || e.visible || e.calls?.length) {
@@ -1015,7 +1017,7 @@ class Gemini {
   }
   async carryOn(work, why) {
     const turn = this.begin();
-    turn.request = work.request ?? work.heard;
+    turn.request = this.wanted = work.request ?? work.heard;
     turn.rounds = work.rounds;
     turn.checks = work.checks;
     turn.resumed = Math.max(1, work.resumed);

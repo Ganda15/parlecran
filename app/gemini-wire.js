@@ -61,6 +61,9 @@ const goOn = (
   why +
   (request?.trim() ? "The whole request was " + quoted(request) + ". " : "") +
   "Carry on with the parts of my request that are still missing, without speaking first. Don’t repeat what is done. If nothing is missing, answer in one short sentence.";
+// It paused, and the person chose to go on.
+const carriedOn =
+  "The work paused, and I chose to carry on. This is the screen now. ";
 // Google ended the connection in the middle of the work.
 const reconnected =
   "The connection was renewed. This is the screen now. Part of the work may be done already, so look first. ";
@@ -313,6 +316,7 @@ module.exports = {
   wholeRequest,
   goOn,
   reconnected,
+  carriedOn,
   hearingHints,
   unseenYet,
   misheard,
