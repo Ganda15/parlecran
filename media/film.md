@@ -1,6 +1,6 @@
 # Le film de présentation
 
-[Voir le film](parlecran-film.mp4) (1 min 45, français parlé, légendes en français et en anglais).
+[Voir le film](parlecran-film.mp4) (1 min 46, français parlé, légendes en français et en anglais).
 
 Les fenêtres de Parlécran sont les vraies. Le bureau, les fichiers et les réponses sont des exemples : le film montre ce que l'application sait faire, pas sa vitesse.
 
@@ -22,7 +22,7 @@ Les fenêtres de Parlécran sont les vraies. Le bureau, les fichiers et les rép
 >
 > J'ai voulu trois choses. Nos langues, jusque dans les menus. Une vraie conversation, avec la voix de Gemini Live. Et des leçons rangées dans mon dossier.
 >
-> Français, anglais, tamoul : un clic, et tout change de langue. « யூடியூபைத் திற. »
+> Français, anglais, tamoul : un clic, et tout change de langue. « வணக்கம், யூடியூபைத் திற. » *(Bonjour, ouvre YouTube.)*
 >
 > Ce n'est plus de la science-fiction. Demain, je crois que la voix aura sa place dans nos ordinateurs, à côté de la souris et du clavier.
 >
@@ -33,7 +33,7 @@ Les fenêtres de Parlécran sont les vraies. Le bureau, les fichiers et les rép
 ## Crédits
 
 - **Voix françaises :** voix de synthèse, inventées pour ce film avec [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (licence Apache 2.0). Elles n'imitent personne. Ce ne sont pas les voix de Gemini que vous entendrez dans l'application.
-- **Voix tamoule :** voix de synthèse [Piper `ta_IN-google-medium`](https://huggingface.co/rhasspy/piper-voices/tree/main/ta/ta_IN/google/medium), créée à partir d'[enregistrements publiés par Google](https://openslr.org/65/) (licence CC BY-SA 4.0).
+- **Voix tamoule :** voix de synthèse [svara-TTS](https://huggingface.co/kenpath/svara-tts-v1), de Kenpath (licence Apache 2.0).
 - **Musique et sons :** originaux, composés par un programme pour ce film.
 - **Application d'origine :** [OpenSky](https://github.com/saadkamal/opensky), de Saad Kamal et des contributeurs d'OpenSky.
 
@@ -41,7 +41,7 @@ Les fenêtres de Parlécran sont les vraies. Le bureau, les fichiers et les rép
 
 # The introduction film
 
-[Watch the film](parlecran-film.mp4) (1 min 45, spoken French, captions in French and English).
+[Watch the film](parlecran-film.mp4) (1 min 46, spoken French, captions in French and English).
 
 The Parlécran windows are real. The desktop, files and answers are samples: the film shows what the app can do, not how fast it is.
 
@@ -63,7 +63,7 @@ The Parlécran windows are real. The desktop, files and answers are samples: the
 >
 > I wanted three things. Our languages, all the way into the menus. A real conversation, with the voice of Gemini Live. And lessons kept in my own folder.
 >
-> French, English, Tamil: one click, and everything changes language. “Open YouTube,” in Tamil.
+> French, English, Tamil: one click, and everything changes language. “Hello, open YouTube,” in Tamil.
 >
 > This is no longer science fiction. Tomorrow, I believe voice will have its place in our computers, next to the mouse and the keyboard.
 >
@@ -74,6 +74,6 @@ The Parlécran windows are real. The desktop, files and answers are samples: the
 ## Credits
 
 - **French voices:** synthetic voices, invented for this film with [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0 license). They imitate nobody. They aren't the Gemini voices you will hear in the app.
-- **Tamil voice:** the synthetic voice [Piper `ta_IN-google-medium`](https://huggingface.co/rhasspy/piper-voices/tree/main/ta/ta_IN/google/medium), made from [recordings published by Google](https://openslr.org/65/) (CC BY-SA 4.0 license).
+- **Tamil voice:** the synthetic voice [svara-TTS](https://huggingface.co/kenpath/svara-tts-v1), by Kenpath (Apache 2.0 license).
 - **Music and sounds:** original, composed by a program for this film.
 - **Original app:** [OpenSky](https://github.com/saadkamal/opensky), by Saad Kamal and the OpenSky contributors.

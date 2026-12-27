@@ -15,7 +15,7 @@ Parlécran est un assistant pour Windows, avec une version pour Mac à essayer. 
 
 [![Parlécran : je parle, il voit, il agit, il répond. Cliquez pour voir le film.](media/film-affiche.jpg)](media/parlecran-film.mp4)
 
-*Le film, 1 min 45, avec le son. Bureau et réponses d'exemple, voix de synthèse. [Le texte et les crédits](media/film.md).*
+*Le film, 1 min 46, avec le son. Bureau et réponses d'exemple, voix de synthèse. [Le texte et les crédits](media/film.md).*
 
 ### Pourquoi Parlécran ?
 
@@ -173,7 +173,7 @@ Parlécran is an assistant for Windows, with a Mac version to try. It listens, s
 
 [![Parlécran: I talk, it sees, it acts, it answers. Click to watch the film.](media/film-affiche.jpg)](media/parlecran-film.mp4)
 
-*The film, 1 min 45, with sound, in French with English captions. Sample desktop and answers, synthetic voices. [The words and credits](media/film.md#the-introduction-film).*
+*The film, 1 min 46, with sound, in French with English captions. Sample desktop and answers, synthetic voices. [The words and credits](media/film.md#the-introduction-film).*
 
 ### Why Parlécran?
 
