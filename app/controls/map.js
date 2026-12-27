@@ -176,6 +176,13 @@ function pointTarget(text, language = "auto", limit = 96) {
     )?.[1];
   if (label && !another.test(label))
     return label.length <= limit ? { label } : undefined;
+  const { pointed, speaksFrench } = require("../french");
+  const french = speaksFrench(language) && pointed(command);
+  if (
+    french &&
+    !/\bpuis\b|\bet (?:clique|appuie|ouvre|dis|explique)/i.test(french)
+  )
+    return french.length <= limit ? { label: french } : undefined;
   if (!["auto", "zh", "zh-Hans", "zh-Hant"].includes(language)) return;
   // Only accept a single named button. Keep other requests intact for the model.
   const match = /^[请請]?指出(.{1,158})(按钮|按鈕)[。！？.!?]?$/.exec(command);

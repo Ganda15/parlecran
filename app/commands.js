@@ -1,6 +1,9 @@
 const { quickCommand, withoutTrailingPunctuation } = require("./languages");
 const { shortcut } = require("./shortcuts");
+const { english, dictated, speaksFrench } = require("./french");
 const { windowsApps } = require("./windows-apps");
+const { startApps } = require("./start-apps");
+const { limits } = require("./notes");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
   calendar: ["Calendar", "outlookcal:"],
@@ -53,7 +56,10 @@ function appName(text) {
 }
 // Keep the initial instructions and first-call correction in sync.
 const openHint =
-  "Use open only for listed app and folder names. It cannot search. For an unlisted app, use a clearly identified icon on the current screen or explain the limitation. Never substitute a different app. For a website, open browser, press primary+l, type its address and press enter.";
+  (process.platform === "win32"
+    ? "Use open with a listed name, or with the name of any app installed on this PC, such as Perplexity. It cannot search or open a terminal. If an app isn't found, say so."
+    : "Use open only for listed app and folder names. It cannot search. For an unlisted app, use a clearly identified icon on the current screen or explain the limitation.") +
+  " Never substitute a different app. For a website, open browser, press primary+l, type its address and press enter.";
 const shortcutHint =
   "Use press for one key or chord such as down, enter, primary+l or primary+c. Modifiers (primary for Cmd or Ctrl, ctrl, alt, shift, meta) cannot be pressed alone.";
 
@@ -181,6 +187,13 @@ function local(input, language, platform = process.platform) {
     const arrow = /^按下?向([左右上下])[键鍵][。！.!]?$/.exec(input.trim());
     if (arrow) return { action: "press", text: arrows[arrow[1]] };
   }
+  if (speaksFrench(language)) {
+    const words = dictated(input);
+    if (words) return { action: "type", text: words };
+    const command = english(input);
+    const step = command && local(command, "en", platform);
+    if (step) return step;
+  }
   const text = spoken(input);
   // "Open up Safari", "open the calculator app" and "open my pictures folder".
   const open =
@@ -196,6 +209,13 @@ function local(input, language, platform = process.platform) {
     )
       return { action: "open", text: name };
   }
+  // Another app of this PC, by its full name.
+  const other = /^open (?:up )?(?:(?:my|the) )?(.{2,80}?)(?: app)?$/.exec(text);
+  const found =
+    other &&
+    ["win32", "darwin"].includes(platform) &&
+    startApps.find(other[1], { exact: true });
+  if (found) return { action: "open", text: found.name };
   const step = shortcut(text, platform);
   if (step) return step;
   // Keep punctuation keys (press primary+.) intact and accept key aliases.
@@ -262,6 +282,8 @@ class LocalCommands {
   // The same answer, without using up the follow-up.
   peek(input, language = "auto") {
     const { previous } = this;
+    if (speaksFrench(language) && english(input) === "a little more")
+      input = "a little more";
     if (
       previous &&
       this.now() - previous.at < 15000 &&
@@ -452,7 +474,59 @@ function referenceStep(steps) {
     throw Error("Unsupported action");
   return step;
 }
+// Only a client with several screens gets this. It changes what the AI sees and
+// sends nothing to the desktop, so it never goes through the input executor.
+function screenStep(steps, client) {
+  if (!(client?.screens > 1) || !Array.isArray(steps)) return null;
+  if (!steps.some((s) => s?.action === "screen")) return null;
+  const { screen } = steps[0] ?? {};
+  if (steps.length !== 1 || !Number.isInteger(screen) || screen < 1)
+    throw new InvalidPlan(
+      "Invalid screen",
+      "Use screen as the only step, with the number of the screen.",
+    );
+  return [{ action: "screen", screen, effect: "none" }];
+}
+// Writing in the notes folder doesn't touch the desktop either.
+function noteStep(steps, client) {
+  if (!client?.notes || !Array.isArray(steps)) return null;
+  const step = steps.find((s) => ["note", "remember"].includes(s?.action));
+  if (!step) return null;
+  const { action, title, text } = step;
+  const fits = (value, most) =>
+    typeof value === "string" && !!value.trim() && value.length <= most;
+  // One sentence was saved in place of the report. Ask for the whole text once.
+  // The same title again means that the person did want a short note.
+  if (
+    action === "note" &&
+    steps.length === 1 &&
+    fits(title, limits.title) &&
+    fits(text, limits.note) &&
+    text.trim().length < limits.short &&
+    client.shortNote !== title
+  ) {
+    client.shortNote = title;
+    throw new InvalidPlan(
+      "Short note",
+      `Not saved: text holds only ${text.trim().length} characters. Send note again with the same title and the complete work in text: every section, with headings, explanations, examples and sources, not a summary of it. Only if the person asked for a note this short, send it again unchanged.`,
+    );
+  }
+  if (
+    steps.length !== 1 ||
+    !fits(text, action === "note" ? limits.note : limits.fact) ||
+    (action === "note" && !fits(title, limits.title))
+  )
+    throw new InvalidPlan(
+      "Invalid note",
+      `Use note or remember as the only step. A note needs a title and text, up to ${limits.note} characters. remember needs one fact in text, up to ${limits.fact} characters.`,
+    );
+  return [
+    { action, ...(action === "note" && { title }), text, effect: "none" },
+  ];
+}
 function modelSteps(steps, client, binding) {
+  const apart = screenStep(steps, client) ?? noteStep(steps, client);
+  if (apart) return apart;
   if (!referenceStep(steps)) return validateModel(steps);
   if (!supportsReferences(client) || typeof binding !== "function")
     throw Error("Unsupported action");
@@ -460,7 +534,8 @@ function modelSteps(steps, client, binding) {
 }
 function modelTool(client, zoomInstructions = "") {
   const refs = supportsReferences(client);
-  if (!refs && !zoomInstructions) return tool;
+  const screens = client?.screens > 1;
+  if (!refs && !zoomInstructions && !screens && !client?.notes) return tool;
   const { steps } = tool.parameters.properties;
   const { action } = steps.items.properties;
   const properties = {
@@ -468,6 +543,30 @@ function modelTool(client, zoomInstructions = "") {
     action: { ...action, enum: [...action.enum] },
   };
   if (zoomInstructions) properties.action.enum.push("zoom");
+  if (client?.notes) {
+    properties.action.enum.push("note", "remember");
+    properties.title = {
+      type: "string",
+      description:
+        "Only for the action note: the title. Put the whole note in text.",
+    };
+    properties.text = {
+      ...properties.text,
+      description:
+        properties.text.description +
+        ". For the action note: the complete report, lesson or plan in Markdown, with every section written out. Never only a sentence about it.",
+    };
+  }
+  if (screens) {
+    properties.action.enum.push("screen");
+    properties.screen = {
+      type: "integer",
+      minimum: 1,
+      maximum: client.screens,
+      description:
+        "Only for the action screen, which shows you another screen of the person. Use that step alone.",
+    };
+  }
   if (refs) {
     properties.action.enum.push("click_control");
     properties.ref = {
@@ -508,9 +607,10 @@ function validate(steps) {
       );
     if (a === "open") {
       const name = appName(s.text);
-      if (!appNames.includes(name))
+      const found = !appNames.includes(name) && startApps.find(s.text);
+      if (!appNames.includes(name) && !found)
         throw new UnsupportedCommand("Unsupported app", openHint);
-      s.text = name;
+      s.text = found ? found.name : name;
     }
     if (a === "press") {
       s.text = normalizeShortcut(s.text);

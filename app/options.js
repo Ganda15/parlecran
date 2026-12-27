@@ -1,13 +1,19 @@
 const { languageCode } = require("./languages");
 const { pointerMode } = require("./input-guard");
 
+// Voices of Gemini Live. The first one is used until somebody picks another.
+const geminiVoices = ["Sulafat", "Achird", "Charon", "Kore", "Puck"];
+
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
+const interfaceLanguages = ["fr", "en", "ko", "zh-Hans", "zh-Hant"];
 const flag = (value) => typeof value === "boolean";
 const options = {
   voice: flag,
   autoListen: flag,
   localVoice: flag,
+  speakReplies: flag,
+  geminiVoice: (value) => geminiVoices.includes(value),
   slow: flag,
   shareControls: flag,
   oneWindow: flag,
@@ -17,6 +23,7 @@ const options = {
   pointerMode: (value) => value === pointerMode(value),
   language: (value) =>
     typeof value === "string" && languageCode(value) === value,
+  uiLanguage: (value) => interfaceLanguages.includes(value),
   preferences: (value) => typeof value === "string" && value.length <= 3000,
   show: (value) => ["bar", "dock", "both"].includes(value),
   setupStep: (value) =>
@@ -30,4 +37,4 @@ function setOption(config, name, value) {
   if (name === "reviewMode") next.asksLess = true;
   return next;
 }
-module.exports = { setOption };
+module.exports = { setOption, geminiVoices };

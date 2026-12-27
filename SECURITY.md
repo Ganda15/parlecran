@@ -1,8 +1,10 @@
 # Security and privacy
 
-[Report a vulnerability privately on GitHub](https://github.com/saadkamal/opensky/security/advisories/new). Include the version, your desktop setup, steps to reproduce the problem with sample data and the likely impact. Keep keys, recordings, personal screenshots and exploit details out of public issues. Security fixes target the latest release.
+**In French, with a solution for each risk: [SECURITE.md](SECURITE.md).**
 
-Use that channel for suspected approval bypasses, unintended data sharing, exposed credentials or compromised downloads. If a key was exposed, revoke it at the provider. Never send the key in a report. The [maintainer](GOVERNANCE.md) will follow up privately, verify the affected versions and coordinate a fix and disclosure with the reporter. Please wait for coordinated disclosure before publishing details.
+Report a vulnerability in Parlécran with **Security > Report a vulnerability** on the page of this repository. Never include a key, a private screenshot or a recording. If the problem is also in the original project, [report it there](https://github.com/saadkamal/opensky/security/advisories/new) too.
+
+The rest of this page comes from OpenSky 0.9.18 and describes the parts that Parlécran keeps. Three things differ here: Parlécran never looks for updates by itself, it can save reports and facts in a folder that you choose, and with Gemini it sends the facts in `Memory.md` with your requests.
 
 ## Reviewing contributions
 
@@ -213,7 +215,7 @@ Both downloads start only when you choose that AI in setup. Opensky checks the s
 
 ## Dependency checks
 
-From a reviewed checkout, run `node scripts/check-lockfile.js`, `npm ci --ignore-scripts` and `npm run audit:deps`. [CI](.github/workflows/ci.yml) runs these checks on macOS, Windows and Linux for pull requests and pushes to `main`. Before installation, the [lockfile check](scripts/check-lockfile.js) checks registry tarball URLs, SHA-512 metadata and declared install hooks. The install skips lifecycle scripts. Later build and test commands still execute code from the checkout and its dependencies.
+From a reviewed checkout, run `node scripts/check-lockfile.js`, `npm ci --ignore-scripts` and `npm run audit:deps`. [CI](https://github.com/saadkamal/opensky/blob/v0.9.18/.github/workflows/ci.yml) runs these checks on macOS, Windows and Linux for pull requests and pushes to `main`. Before installation, the [lockfile check](scripts/check-lockfile.js) checks registry tarball URLs, SHA-512 metadata and declared install hooks. The install skips lifecycle scripts. Later build and test commands still execute code from the checkout and its dependencies.
 
 The audit inspects installed dependencies, runs [npm audit](https://docs.npmjs.com/cli/v11/commands/npm-audit/) including build tools and verifies registry signatures and available attestations. A moderate or higher advisory fails the check. Use `npm audit --omit=dev` to see production packages separately. Electron itself is a development dependency, so check both.
 

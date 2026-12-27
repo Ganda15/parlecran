@@ -5,6 +5,7 @@ const {
   ipcMain,
   screen,
   desktopCapturer,
+  dialog,
   session,
   systemPreferences,
   safeStorage,
@@ -55,6 +56,8 @@ const {
 const { LocalCommands, folders, programs, validate } = require("./commands");
 const { saveFile } = require("./save-file");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
+const { startApps } = require("./start-apps");
+const { Notes, noteGuide, memoryFile } = require("./notes");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
@@ -101,7 +104,7 @@ const {
   unsupported,
 } = require("./window-only");
 const { computerCheck, desktopCommand } = require("./diagnostics");
-const { setOption } = require("./options");
+const { setOption, geminiVoices } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
 const { serviceName, isLive } = require("./ai");
@@ -113,6 +116,7 @@ const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
+const { TimingLog, RequestTimer } = require("./timing-log");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds, trim, watchDisplays } = require("./bar-bounds");
 const {
@@ -181,7 +185,7 @@ const {
 } = require("./input-guard");
 const { idleSince } = require("./idle");
 const { x11Idle } = require("./x11-idle");
-const { language, translate } = require("./i18n");
+const { appName, plainName, language, translate } = require("./i18n");
 // By default, each address of a server gets a quarter of a second to answer. On
 // a slow or busy line none of them makes it, and every download and request
 // fails, however often someone tries.
@@ -276,11 +280,35 @@ const packagedPrograms = (name) =>
         name,
         (mac ? "mac" : "win") + "-" + process.arch,
       );
+// The private AI of an installed Opensky runs here too, where it is. This copy
+// comes without that program.
+function packagedModel() {
+  const own = packagedPrograms("llama");
+  if (!windows || app.isPackaged || fs.existsSync(own)) return own;
+  const installed = path.join(
+    process.env.LOCALAPPDATA || "",
+    "Programs/Opensky/resources/llama",
+  );
+  return fs.existsSync(installed) ? installed : own;
+}
 function packagedWhisper() {
   if (linux || process.env.OPENSKY_WHISPER_PORT) return;
-  const server = new WhisperServer(packagedPrograms("whisper"), {
-    translated: windows && app.runningUnderARM64Translation,
-  });
+  const from = (folder) =>
+    new WhisperServer(folder, {
+      translated: windows && app.runningUnderARM64Translation,
+    });
+  let server = from(packagedPrograms("whisper"));
+  // From source, use the speech engine of an installed Opensky. This only runs
+  // it where it is. Nothing in that folder is changed.
+  if (!server.available() && !app.isPackaged && windows) {
+    const installed = from(
+      path.join(
+        process.env.LOCALAPPDATA || "",
+        "Programs/Opensky/resources/whisper",
+      ),
+    );
+    if (installed.available()) server = installed;
+  }
   server.incomplete = !server.available();
   // From source, people may not have built it. An installed app always has it.
   if (server.incomplete && !app.isPackaged) return;
@@ -300,8 +328,12 @@ const status = (text) => {
   doingNow = text;
   ui("status", text);
 };
+// How long things take, in a file on this computer. It never holds any words.
+let timings;
+const requestTimer = new RequestTimer((...entry) => timings?.note(...entry));
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 function end(kind, data) {
+  requestTimer.end(kind);
   // On a desktop that Opensky doesn't support, its own dialogs look like the
   // person taking over. Carrying on would only bring back the same dialog.
   if (
@@ -756,6 +788,7 @@ const permissionState = () =>
   );
 const login = new Login({ app });
 const updates = new Updates({
+  off: true,
   tr,
   app,
   shell,
@@ -872,6 +905,12 @@ function change(name, value) {
   write(next);
   if (name === "oneWindow" || name === "shareControls") request = undefined;
   if (name === "automaticUpdates") updates.schedule(value);
+  // Every window and menu is written in one language, so start again.
+  if (name === "uiLanguage") {
+    stop();
+    app.relaunch();
+    setTimeout(() => app.quit(), 200);
+  }
   if (name === "show") applyPresence();
   // These shape a session, so the next request starts a new one.
   if (
@@ -881,6 +920,7 @@ function change(name, value) {
       "speed",
       "localVoice",
       "voice",
+      "geminiVoice",
       "shareControls",
       "oneWindow",
     ].includes(name)
@@ -906,6 +946,8 @@ function settings() {
     packaged: app.isPackaged,
     automaticUpdates: config.automaticUpdates !== false,
     updatesItself: updates.installs(),
+    updatesOff: updates.off,
+    notesFolder: notes.folder(),
     updateProgress,
     provider: connection,
     configured: configured(),
@@ -938,6 +980,8 @@ function settings() {
     startAtLoginError: loginStatus.error,
     startedAtLogin,
     voice: config.voice !== false,
+    speakReplies: config.speakReplies !== false,
+    geminiVoice: config.geminiVoice || geminiVoices[0],
     autoListen: listensOnOpen(config, {
       voiceHere: !!whisper,
       direct: hearsDirectly(),
@@ -1002,6 +1046,28 @@ handle("openLink", (address) => {
   return shell.openExternal(url.href);
 });
 handle("openSetup", (step) => setup.open(step));
+handle("notes", async (action) => {
+  if (action === "choose") {
+    const { canceled, filePaths } = await dialog.showOpenDialog({
+      title: locale === "fr" ? "Notes et mémoire" : "Notes and memory",
+      defaultPath: notes.folder(),
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (canceled || !filePaths[0]) return settings();
+    write({ ...config, notesFolder: filePaths[0] });
+    // What it remembers is in that folder, so the next request starts over.
+    stop();
+    refreshSettings();
+    return settings();
+  }
+  fs.mkdirSync(notes.folder(), { recursive: true });
+  const file = path.join(notes.folder(), memoryFile);
+  const error = await shell.openPath(
+    action === "memory" && fs.existsSync(file) ? file : notes.folder(),
+  );
+  if (error) throw Error("The folder couldn’t be opened.");
+  return settings();
+});
 // Setup reports where it is. Once somebody reaches the practice, Opensky is
 // ready to use, so closing the window there doesn't start it over next time.
 const onboard = (next) => ({
@@ -1410,7 +1476,7 @@ function presenceState() {
     keys: labels(shortcut),
     busy: busy || reviewing(),
     listening: waylandOnly || config.voice === false ? undefined : voice,
-    updates: !waylandOnly,
+    updates: !waylandOnly && !updates.off,
     updateReady: !!updates.ready,
     settings: !waylandOnly,
     text: tr("Ready"),
@@ -1879,6 +1945,58 @@ function workOn(display) {
   clearOverlay();
   return true;
 }
+const notes = new Notes(
+  () => config.notesFolder || path.join(app.getPath("documents"), plainName),
+);
+function writeNote({ action, title, text }) {
+  try {
+    if (action === "note")
+      return `Saved as “${notes.save(title, text)}” in the notes folder.`;
+    notes.remember(text);
+    return "Remembered.";
+  } catch (error) {
+    return `Not saved (${error.code || "error"}). The person can pick another folder in Settings, More, Notes and memory.`;
+  }
+}
+const memories = () => {
+  const facts = notes.recall();
+  return (
+    facts && "The person asked you to remember these facts earlier:\n" + facts
+  );
+};
+// The AI asked to see another screen, because the person did or because what
+// they want isn't on this one. The next request starts at the window in use.
+function lookAtScreen(number) {
+  if (executing === epoch || reviewing())
+    throw Error("Paused · Another action is pending.");
+  // With a screen chosen in Settings, the others stay private.
+  if (!multiple() || !workScreen.automatic)
+    return "Only this screen is shared. The person can change that in Settings, More.";
+  const screens = workScreen.numbered();
+  const found = screens.find((s) => s.number === number);
+  if (!found) return "There are only " + screens.length + " screens.";
+  const here = "screen " + number + " (" + found.place + ")";
+  if (found.id === shared().id) return "This is already " + here + ".";
+  // A picture of another screen says nothing about the last click.
+  if (guard.uncertain)
+    return "Not changed. Check the last step on this screen first.";
+  numbers.clear();
+  workOn(screen.getAllDisplays().find((d) => d.id === found.id));
+  placed = epoch;
+  return "You now see " + here + ". Positions are on this screen.";
+}
+const screenGuide = () => {
+  const screens = workScreen.numbered();
+  return (
+    "This person has " +
+    screens.length +
+    " screens: " +
+    screens
+      .map(({ number, place }) => "screen " + number + " is " + place)
+      .join(", ") +
+    ". You see one at a time, first the one with the window in use. To see another one, call desktop with the single action screen and its number. Do that when the person asks about another screen or all of them, or when what they want isn't on this one. Never say that you can only see one screen."
+  );
+};
 // An app can open on another screen, or a link can bring a window forward there.
 // Opensky did that itself, so it goes on there, unless the person did something.
 // It never opens or clicks anything again.
@@ -1921,6 +2039,7 @@ function cancel({ keepWarm = true } = {}) {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  requestTimer.end("stopped");
   const blocked = message && guard.blocked && guard.reason;
   windowOnly.clear();
   candidate = undefined;
@@ -1943,7 +2062,7 @@ function stop(message = "") {
   voice = busy = waiting = holding = false;
   visibility?.cancelFocus?.();
   visibility?.restore(false);
-  presence?.setToolTip("Opensky");
+  presence?.setToolTip(appName);
   globalShortcut.unregister("Escape");
   ui("reset");
   if (blocked) {
@@ -1994,7 +2113,7 @@ function finish(message, kind = "done") {
   guard.reset(numbers.active, { keepWarm: true });
   restPointer();
   visibility?.restore();
-  presence?.setToolTip(voice ? listeningTip() : "Opensky");
+  presence?.setToolTip(voice ? listeningTip() : appName);
   disarm();
   voiceHandoff = undefined;
   placed = undefined;
@@ -2154,6 +2273,20 @@ function barLeaves(seen) {
 }
 let requestId = 0;
 const requests = new Map();
+// Its own bar is in the picture too, and moves while somebody speaks.
+function coverBar() {
+  if (!bar || bar.isDestroyed()) return;
+  let area = null;
+  try {
+    if (bar.isVisible()) area = coverage(bar.getBounds(), shared());
+  } catch {
+    // No display is shared yet.
+  }
+  ui("cover", area);
+}
+ipcMain.on("watched", (event, kind, ms, changed) => {
+  if (fromBar(event)) timings?.note("screen", { kind, ms, changed });
+});
 ipcMain.on("result", (event, id, value, error) => {
   if (fromBar(event)) requests.get(id)?.(value, error);
 });
@@ -2246,6 +2379,7 @@ function fromStream(kind, arg) {
       if (error) reject(Error(error));
       else resolve(value);
     });
+    coverBar();
     ui("media", {
       id,
       kind,
@@ -2326,8 +2460,30 @@ async function openProgram(name) {
     await driver.launch(name);
     return;
   }
-  if (process.platform === "win32" && windowsApps.includes(name))
-    return openWindowsApp(name);
+  if (process.platform === "win32") {
+    const known = windowsApps.includes(name);
+    // Listed apps can also be somewhere else, such as Word from the Store.
+    if (known)
+      try {
+        return await openWindowsApp(name);
+      } catch (error) {
+        if (!startApps.find(name)?.id) throw error;
+      }
+    if (known || !Object.hasOwn(programs, name)) {
+      const found = startApps.find(name);
+      if (!found) throw Error("Could not find " + name + ".");
+      if (found.url) await shell.openExternal(found.url);
+      else await startApps.open(found);
+      return;
+    }
+  }
+  if (mac && !Object.hasOwn(programs, name)) {
+    const found = startApps.find(name);
+    if (!found) throw Error("Could not find " + name + ".");
+    if (found.url) await shell.openExternal(found.url);
+    else await startApps.open(found);
+    return;
+  }
   const target = programs[name][mac ? 0 : 1];
   if (mac) {
     await promisify(execFile)("/usr/bin/open", ["-a", target]);
@@ -2411,7 +2567,13 @@ const steps = {
   "Connecting to ChatGPT…": "Connecting to ChatGPT",
 };
 function progress(text) {
-  if (text === "Listening…") return ui("listening");
+  if (text === "Listening…") {
+    requestTimer.end("cut");
+    return ui("listening");
+  }
+  // Typed requests count from Enter. Spoken ones start here, after the pause.
+  if (/^(Transcribing locally|Thinking)…$/.test(text) && !requestTimer.current)
+    requestTimer.start("voice");
   if (Object.hasOwn(steps, text)) return status(tr(steps[text]));
   ui("answering", text);
 }
@@ -2476,6 +2638,7 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
     const hiding = hideThinkingBar();
     if (hiding) await hiding;
     if (token !== epoch || reviewing()) throw Error("Cancelled");
+    requestTimer.action();
     const progress = { index: 0, result: "" };
     try {
       return await execute(
@@ -2909,7 +3072,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       if (token !== epoch) return;
       const file = path.join(
         app.getPath("videos"),
-        "Opensky-" + Date.now() + ".webm",
+        plainName + "-" + Date.now() + ".webm",
       );
       await fs.promises.writeFile(file, Buffer.from(data));
       result = localOnly
@@ -3261,8 +3424,14 @@ function connect() {
         beforeNextStep = showStop();
     }, 600);
   }
+  const looksAround =
+    mode === "gemini" && multiple() && workScreen.automatic
+      ? workScreen.numbered().length
+      : 0;
   const client = new Client(key, {
     prepare,
+    screens: looksAround,
+    notes: mode === "gemini",
     tr: trace,
     provider: mode,
     model: modelSettings(config, providerEnv)[mode],
@@ -3276,6 +3445,11 @@ function connect() {
         }
       : {}),
     speed: config.speed,
+    voiceName: config.geminiVoice || geminiVoices[0],
+    // The voice that comes with an answer. Nothing means that it must stop.
+    sound: (piece) => {
+      if (!piece || config.speakReplies !== false) ui("sound", piece);
+    },
     selected: (model) => {
       chosen = model;
       refreshSettings();
@@ -3285,7 +3459,13 @@ function connect() {
     language: languageCode(config.language),
     preferences: [
       languageInstructions(config.language),
+      // A short or unclear phrase was sometimes taken for another language.
+      languageCode(config.language) === "auto" &&
+        "This person only speaks French and English. Take unclear speech for one of these two, and never reply in another language unless asked.",
       config.preferences,
+      looksAround > 1 && screenGuide(),
+      mode === "gemini" && noteGuide,
+      mode === "gemini" && memories(),
       windowOnly.active &&
         "Only the selected window is shared. Use single native buttons at their centers, plain text or navigation keys. Use Page Up and Page Down to scroll. No global shortcuts, pointer gestures, app launches, clipboard or recording.",
     ]
@@ -3322,8 +3502,8 @@ function connect() {
     controlRefs: namesShared(),
     observe: (frame, share = true) =>
       guard.observe(frame, share && namesShared()),
-    bind: (frame) =>
-      bindScreen(frame, {
+    bind: (frame) => {
+      const bound = bindScreen(frame, {
         display: left.pictures.includes(frame) ? left.display : shared(),
         guard,
         act,
@@ -3332,7 +3512,15 @@ function connect() {
         reviewCount,
         media,
         patchMatches,
-      }),
+      });
+      const invoke = async (steps, ...more) => {
+        const [step] = steps ?? [];
+        if (step?.action === "screen") return lookAtScreen(step.screen);
+        if (["note", "remember"].includes(step?.action)) return writeNote(step);
+        return bound(steps, ...more);
+      };
+      return Object.assign(invoke, bound);
+    },
     zoom: async (box, _frame, bound) => {
       const token = epoch;
       const hiding = hideThinkingBar();
@@ -4058,6 +4246,7 @@ async function run(input, command) {
   watchEscape();
   clearTimeout(idleTimer);
   const token = epoch;
+  requestTimer.start("command");
   busy = true;
   waiting = false;
   ui("busy", true);
@@ -4166,6 +4355,8 @@ function windowFor(file, options) {
       sandbox: true,
       contextIsolation: true,
       backgroundThrottling: false,
+      // An answer can be spoken before anybody clicked in the window.
+      autoplayPolicy: "no-user-gesture-required",
     },
     ...options,
   });
@@ -4200,6 +4391,8 @@ function cleanup() {
   onDevice?.close();
   setup?.close();
 }
+if (!waylandOnly && process.platform === "win32")
+  require("./first-start").bringSettings((name) => app.getPath(name));
 if (
   !app.requestSingleInstanceLock({ waylandOnly }) ||
   process.argv.includes("--stop")
@@ -4210,9 +4403,11 @@ else
     startedAtLogin = login.launchedAtLogin();
     if (!waylandOnly) login.repair();
     const systemLanguages = app.getPreferredSystemLanguages();
-    locale = language(systemLanguages[0] || app.getLocale());
     expectLanguages(systemLanguages);
     configPath = path.join(app.getPath("userData"), "preferences.json");
+    timings = new TimingLog({
+      folder: path.join(app.getPath("userData"), "journal"),
+    });
     if (driver.gnome) {
       const file = path.join(app.getPath("userData"), "gnome-session");
       driver.portal.token = {
@@ -4240,7 +4435,15 @@ else
         console.warn("Could not read preferences. Using defaults.");
       }
     }
+    // French first. Each language can be changed in Settings on its own: the
+    // one on the screen under More, and the one people speak under Voice.
+    locale = language(
+      config.uiLanguage || process.env.OPENSKY_UI_LANGUAGE || "fr",
+    );
+    if (!config.language && ["fr", "en"].includes(locale))
+      config = { ...config, language: locale };
     packagedWhisper();
+    startApps.load();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };
@@ -4269,6 +4472,8 @@ else
         previous = undefined;
       });
     bar.on("focus", barFocused);
+    for (const change of ["show", "hide", "move", "resize"])
+      bar.on(change, coverBar);
     if (linux && !waylandOnly)
       bar.on("show", () => {
         position();
@@ -4298,7 +4503,7 @@ else
       refresh();
       app.on("browser-window-focus", refresh);
       onDevice = new OnDevice({
-        programs: packagedPrograms("llama"),
+        programs: packagedModel(),
         translated: windows && app.runningUnderARM64Translation,
         folder: path.join(app.getPath("userData"), "models"),
         changed: (state) => setup?.send("onDevice", state),

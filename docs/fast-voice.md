@@ -11,7 +11,7 @@ When I say “scroll down”, my computer already knows which window has focus. 
 [Opensky 0.9.18](../README.md#download) turns speech into text on your Mac or Windows PC, with nothing to install. If you have an older version, choose **Check for updates** in the menu bar or tray.
 
 <p align="center">
-  <img src="screenshots/setup-ai.png" width="60%" alt="Choose your AI: ChatGPT, this computer, an API key or your own server">
+  <img src="https://github.com/saadkamal/opensky/blob/v0.9.18/docs/screenshots/setup-ai.png" width="60%" alt="Choose your AI: ChatGPT, this computer, an API key or your own server">
 </p>
 
 ### I want it to follow my screen as I talk

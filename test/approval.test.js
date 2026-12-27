@@ -127,7 +127,7 @@ test("the AI hears what every effect means, and what has none", () => {
   assert.equal(Math.min(...places), places[effects.indexOf("none")]);
 });
 
-test("anything Opensky can’t place asks first", () => {
+test("anything Parlécran can’t place asks first", () => {
   assert.equal(cost(click(), {}), "unknown");
   assert.equal(cost(press("enter"), { app: browser }), "unknown");
   assert.equal(cost(press("enter", "none"), { app: null }), "unknown");
@@ -184,7 +184,7 @@ test("paying, deleting, commands and unfamiliar keys need a hand", () => {
   assert(!needsHand({ action: "record" }, "record"));
 });
 
-test("“Accept All” that Opensky can’t read can be allowed by voice", () => {
+test("“Accept All” that Parlécran can’t read can be allowed by voice", () => {
   const ask = (step, options) => {
     const kind = cost(step, {});
     const hand = needsHand(step, kind);
@@ -215,7 +215,7 @@ test("the question names the action and shows the exact words", () => {
     { voice: true, keys: "⌘ ⇧ Return", platform: "darwin" },
   );
   assert.equal(send.title, "Send this?");
-  assert.match(send.details, /^“Hi”\nOpensky will click “Send” in Slack\.$/);
+  assert.match(send.details, /^“Hi”\nParlécran will click “Send” in Slack\.$/);
   assert.equal(send.no, "Don’t send");
   assert.equal(send.how, "Say “Allow” or “Don’t send”");
   const pay = question(
@@ -251,7 +251,7 @@ test("Page Up and Page Down keep their two-word names in a question", () => {
   assert.equal(review.title, "Send this?");
   assert.equal(
     review.details,
-    "Opensky will press Ctrl + Page Down in Google Chrome.",
+    "Parlécran will press Ctrl + Page Down in Google Chrome.",
   );
   assert.equal(step.text, "ctrl+pagedown");
 });
@@ -270,6 +270,17 @@ test("hidden characters and line breaks in text are visible", () => {
   assert.equal(visible("pay‮tam"), "pay[U+202E]tam");
   assert.equal(visible("a​b\u0007"), "a[U+200B]b[U+0007]");
   assert.equal(visible("👩‍💻 ok"), "👩‍💻 ok");
+});
+
+test("“Autoriser” allows in French, also as speech recognition writes it", () => {
+  const words = { yes: "Autoriser", no: "Ne pas envoyer" };
+  for (const text of ["Autoriser.", "Autorisé", "autorisez !", "Allow"])
+    assert.equal(spokenAnswer(text, words), true, text);
+  for (const text of ["Ne pas envoyer", "non", "annule"])
+    assert.equal(spokenAnswer(text, words), false, text);
+  for (const text of ["autoriser plus tard", "je n’autorise pas", "oui", ""])
+    assert.equal(spokenAnswer(text, words), null, text);
+  assert.equal(spokenAnswer("Autoriser", { yes: "Allow", no: "No" }), null);
 });
 
 test("only a whole “Allow” allows, and no is easy", () => {

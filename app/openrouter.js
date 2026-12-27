@@ -1,3 +1,4 @@
+const { plainName } = require("./i18n");
 const ChatCompletions = require("./chat-completions");
 const { WhisperGateway } = require("./vercel");
 const { routerModels } = require("./providers");
@@ -22,7 +23,7 @@ class OpenRouter extends ChatCompletions {
   static stream = true;
   static label = "OpenRouter";
   static endpoint = "https://openrouter.ai/api/v1/chat/completions";
-  static headers = { "X-Title": "Opensky" };
+  static headers = { "X-Title": plainName };
   static rate = 24000;
   options() {
     return quick(this.model);

@@ -103,6 +103,10 @@ function loadBar(options = {}) {
       createMediaStreamSource() {
         return { connect: () => ({ connect: () => ({}) }) };
       }
+      constructor(settings) {
+        // Without a rate it's the one that plays the voice of an AI.
+        if (!settings && options.sound) return options.sound();
+      }
       async resume() {}
       async close() {}
     },
@@ -118,6 +122,15 @@ function loadBar(options = {}) {
       set() {}
     },
     loudness: () => 0,
+    watchVideo: options.watchVideo,
+    ending: require("../app/spoken").ending,
+    textLanguage: require("../app/spoken").textLanguage,
+    Voice: require("../app/spoken").Voice,
+    LiveVoice: require("../app/live-voice").LiveVoice,
+    speechSynthesis: options.synth,
+    SpeechSynthesisUtterance: function (text) {
+      this.text = text;
+    },
     draw: (name) => element(name),
     drawScreen: (_, video) => video.srcObject.name,
     h,
@@ -159,6 +172,10 @@ function loadBar(options = {}) {
     // The two buttons under a message.
     buttons: () => get("sheet").children.at(-1).children,
     ui: (name, data) => emit(name, data),
+    setPrefs: (next) => {
+      sandbox.next = next;
+      vm.runInContext("prefs = next", sandbox);
+    },
     key: (event) => sandbox.document.onkeydown(event),
     submit: () => get("command").onsubmit({ preventDefault() {} }),
   };
@@ -1266,4 +1283,143 @@ test("pointing at the bar shows Settings without moving the microphone", async (
   get("prompt").value = "scroll down";
   get("prompt").oninput();
   assert.equal(bar.style.width, "320px");
+});
+
+test("the screen watcher runs while a monitor is shared, and stops with it", async () => {
+  const stream = screenStream("pixels");
+  stream.track.getSettings = () => ({ displaySurface: "monitor" });
+  const calls = [];
+  let report;
+  const { ui, sent } = loadBar({
+    getDisplayMedia: async () => stream,
+    watchVideo: (_, said) => {
+      calls.push("start");
+      report = said;
+      return {
+        cover: (area) => calls.push(area),
+        stop: () => calls.push("stop"),
+      };
+    },
+  });
+  await ui("cover", [0, 0, 0.5, 0.1]);
+  await ui("media", { id: 1, kind: "frame" });
+  await ui("media", { id: 2, kind: "frame" });
+  report({ kind: "began", ms: 0, changed: 1 });
+  report({ kind: "settled", ms: 200, changed: 0.5 });
+  await ui("cover", null);
+  await ui("release");
+  await ui("release");
+  assert.deepEqual(calls, ["start", [0, 0, 0.5, 0.1], null, "stop"]);
+  assert.deepEqual(
+    sent.filter(([name]) => name === "watched"),
+    [["watched", "settled", 200, 0.5]],
+  );
+});
+
+test("a broken screen watcher doesn't stop a request from seeing the screen", async () => {
+  const stream = screenStream("pixels");
+  stream.track.getSettings = () => ({ displaySurface: "monitor" });
+  const { ui, sent } = loadBar({
+    getDisplayMedia: async () => stream,
+    watchVideo: () => {
+      throw Error("no canvas");
+    },
+  });
+  await ui("media", { id: 1, kind: "frame" });
+  assert.deepEqual(sent, [["result", 1, "pixels"]]);
+});
+
+test("an answer is read aloud, and the microphone doesn't hear it", async () => {
+  const said = [];
+  let cancelled = 0;
+  const synth = {
+    getVoices: () => [{ lang: "fr-FR", localService: true }],
+    speak: (words) => said.push(words),
+    cancel: () => cancelled++,
+  };
+  const { ui, submit, processors, sent, setPrefs } = loadBar({ synth });
+  await submit();
+  const heard = () => sent.filter(([name]) => name === "audio").length;
+  const block = () =>
+    processors[0].port.onmessage({ data: new ArrayBuffer(960) });
+  block();
+  assert.equal(heard(), 1);
+  // It stays silent until Settings says that it may speak.
+  await ui("end", { kind: "reply", text: "Il est dix heures." });
+  assert.equal(said.length, 0);
+  setPrefs({ speakReplies: true, language: "fr" });
+  await ui("end", { kind: "reply", text: "Il est dix heures." });
+  assert.equal(said[0].text, "Il est dix heures.");
+  block();
+  assert.equal(heard(), 1);
+  // A question must be heard, so it cuts the answer short.
+  await ui("review", true);
+  assert.equal(cancelled, 1);
+  await new Promise((done) => setTimeout(done, 400));
+  block();
+  assert.equal(heard(), 2);
+  await ui("reset");
+});
+
+test("a message follows the language of the last request", async () => {
+  const said = [];
+  const synth = {
+    getVoices: () =>
+      ["fr-FR", "en-US"].map((lang) => ({ lang, localService: true })),
+    speak: (words) => said.push(words.lang),
+    cancel() {},
+  };
+  const { ui, get, submit, setPrefs } = loadBar({ synth });
+  setPrefs({ speakReplies: true, language: "auto" });
+  for (const text of ["Open the report", "Ouvre le rapport"]) {
+    get("prompt").value = text;
+    await submit();
+    await ui("end", { kind: "paused", text: "Paused" });
+  }
+  assert.deepEqual(said, ["en-US", "fr-FR"]);
+  await ui("reset");
+});
+
+test("the voice of Gemini is the only one, and the microphone waits for it", async () => {
+  const said = [];
+  const synth = {
+    getVoices: () => [{ lang: "en-US", localService: true }],
+    speak: (words) => said.push(words),
+    cancel() {},
+  };
+  const played = [];
+  const sound = () => {
+    const context = {
+      currentTime: 0,
+      state: "running",
+      createBuffer: (_, length) => ({
+        getChannelData: () => new Float32Array(length),
+      }),
+      createBufferSource: () => {
+        const source = { connect() {}, start() {}, stop: () => {} };
+        played.push(source);
+        return source;
+      },
+    };
+    return context;
+  };
+  const { ui, submit, processors, sent, setPrefs } = loadBar({ synth, sound });
+  setPrefs({ speakReplies: true, language: "en", provider: "gemini" });
+  await submit();
+  const heard = () => sent.filter(([name]) => name === "audio").length;
+  const block = () =>
+    processors[0].port.onmessage({ data: new ArrayBuffer(960) });
+  await ui("sound", { data: "AQI=", rate: 24000 });
+  // Its text comes along with the voice and must not cut it off.
+  await ui("status", "It is ten.");
+  await ui("end", { kind: "reply", text: "It is ten." });
+  assert.equal(played.length, 1);
+  assert.equal(said.length, 0);
+  block();
+  assert.equal(heard(), 0);
+  await ui("sound", null);
+  await new Promise((done) => setTimeout(done, 400));
+  block();
+  assert.equal(heard(), 1);
+  await ui("reset");
 });

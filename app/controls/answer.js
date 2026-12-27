@@ -11,14 +11,25 @@ const bare = (text) =>
     .replace(/[’']/g, "")
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
-const refusals = ["no", "cancel", "stop", "dont", "no thanks", "dont do it"];
+const refusals = [
+  ...["no", "cancel", "stop", "dont", "no thanks", "dont do it"],
+  ...["non", "non merci", "annule", "annuler", "refuse", "surtout pas"],
+];
+
+// These sound the same, so a French transcript can hold any of them.
+const allowed = {
+  autoriser: ["autorise", "autorisé", "autorisée", "autorisez"],
+};
 
 // “Allow” counts only as the whole sentence. Saying no is easier on purpose.
 function spokenAnswer(text, { yes, no }) {
   const said = bare(text);
   if (!said) return null;
   if ([bare(no), ...refusals].includes(said) || spokenStop(text)) return false;
-  return said === bare(yes) || said === "allow" ? true : null;
+  const word = bare(yes);
+  return said === word || said === "allow" || allowed[word]?.includes(said)
+    ? true
+    : null;
 }
 
 class Answer {

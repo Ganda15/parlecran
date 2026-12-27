@@ -34,6 +34,8 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
     nativeImage: options.nativeImage,
     desktopCapturer: options.desktopCapturer,
     app: {
+      getPath: (name) =>
+        options.folder?.at ?? path.join(os.tmpdir(), "none", name),
       commandLine: { appendSwitch() {} },
       relaunch() {},
       exit() {},
@@ -46,8 +48,8 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
     globalShortcut: { isRegistered: () => true, unregister() {} },
     screen: {
       getCursorScreenPoint: cursor,
-      getPrimaryDisplay: () => display,
-      getAllDisplays: () => [display],
+      getPrimaryDisplay: () => options.displays?.[0] ?? display,
+      getAllDisplays: () => options.displays ?? [display],
       getDisplayMatching: () => ({
         ...display,
         workArea: display.bounds,
@@ -110,7 +112,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
     credentials: () => ({}),
     listensOnOpen: () => false,
     takeProviderEnvironment: () => ({}),
-    availableKey: () => "chatgpt",
+    availableKey: () => options.provider ?? "chatgpt",
     readKey: () => "",
     modelSettings: () => ({}),
     reviewLevel: () => "all",
@@ -217,6 +219,12 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
     handles.get("permissions")(
       { sender: webContents, senderFrame: webContents.mainFrame, ...event },
       action,
+    );
+  submit.set = (name, value) =>
+    handles.get("set")(
+      { sender: webContents, senderFrame: webContents.mainFrame },
+      name,
+      value,
     );
   submit.bar = fakeBar;
   submit.lesson = () => webContents.lesson;
@@ -1489,3 +1497,74 @@ test(
     assert.equal(stored(localMachine, version + "\\None", "Value"), undefined);
   },
 );
+
+test("Gemini can look at each screen, and a chosen screen stays the only one", async (t) => {
+  const at = (id, x) => ({
+    id,
+    scaleFactor: 1,
+    bounds: { x, y: 0, width: 1000, height: 800 },
+  });
+  let client;
+  class Client {
+    constructor(_, options) {
+      Object.assign(this, options);
+      client = this;
+    }
+    async ask() {
+      const frame = await this.frame();
+      await this.observe(frame);
+      this.look = this.bind(frame);
+      this.done("Read it");
+    }
+    fail(message) {
+      this.failed = message;
+    }
+    interrupt() {}
+    close() {}
+  }
+  const folder = {};
+  const submit = loadCommand(
+    t,
+    Client,
+    { pressing: () => false, keyboardTarget: async () => "editor" },
+    () => ({ x: 10, y: 10 }),
+    {
+      folder,
+      provider: "gemini",
+      displays: [at(1, 0), at(2, -1000), at(3, 1000)],
+      media: ({ kind }) =>
+        kind === "frame" ? "data:image/jpeg;base64,YQ==" : "",
+      platform: "win32",
+    },
+  );
+  t.after(() => submit.stop());
+  await submit({}, "What is on my other screens?");
+  await tick();
+  assert.equal(client.failed, undefined);
+  assert.equal(client.screens, 3);
+  assert.match(client.preferences, /3 screens: screen 1 is main/);
+  assert.match(client.preferences, /screen 2 is left of the main screen/);
+  const see = (screen) =>
+    client.look([{ action: "screen", screen, effect: "none" }]);
+  const before = client.displayVersion();
+  assert.match(await see(2), /now see screen 2 \(left of the main screen\)/);
+  assert.equal(client.displayVersion(), before + 1);
+  assert.match(await see(2), /already screen 2/);
+  assert.match(await see(3), /now see screen 3 \(right/);
+  assert.match(await see(1), /now see screen 1 \(main\)/);
+  assert.match(await see(4), /only 3 screens/);
+  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "vault-"));
+  t.after(() => fs.rmSync(vault, { recursive: true, force: true }));
+  folder.at = vault;
+  const note = { action: "note", title: "Bees", text: "Fly", effect: "none" };
+  assert.match(await client.look([note]), /Saved as “.* Bees\.md”/);
+  await client.look([{ action: "remember", text: "Speak slowly" }]);
+  assert.equal(fs.readdirSync(path.join(vault, "Parlecran")).length, 2);
+  // A new conversation only knows it from the file.
+  submit.stop();
+  await submit({}, "What did I ask you to remember?");
+  await tick();
+  assert.match(client.preferences, /asked you to remember.*\n.*Speak slowly/);
+  submit.set("workScreen", 3);
+  assert.match(await see(2), /Only this screen is shared/);
+});

@@ -1,4 +1,5 @@
 const { chineseCommands, spoken } = require("../commands");
+const { english, speaksFrench } = require("../french");
 const { hit, pressable } = require("./map");
 
 const words =
@@ -53,7 +54,7 @@ function numberCommand(input, active = false, language) {
     if (pick) return selection(pick[1], chinese);
     if (active && /^(?:点击|點擊)/.test(phrase)) return 0;
   }
-  const text = spoken(input);
+  const text = (speaksFrench(language) && english(input)) || spoken(input);
   if (/^show (?:the )?numbers$/.test(text)) return "show";
   if (/^hide (?:the )?numbers$/.test(text)) return "hide";
   const match = /^click (?:number )?(.+)$/.exec(text);

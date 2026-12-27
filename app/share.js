@@ -32,6 +32,40 @@ class WorkScreen {
         .sort((a, b) => Number(b.main) - Number(a.main)),
     ];
   }
+  // The same numbers as in Settings, and where each one is, for an AI that can
+  // look at another screen. Several on one side are told apart by distance.
+  numbered() {
+    const listed = this.options().filter(({ id }) => id !== "auto");
+    const middle = (id) => {
+      const { x, y, width, height } = this.unique(id).bounds;
+      return { x: x + width / 2, y: y + height / 2 };
+    };
+    const main = middle(this.screen.getPrimaryDisplay().id);
+    const placed = listed.map(({ id, main: first }, i) => {
+      if (first) return { id, number: i + 1, side: "main", far: 0 };
+      const at = middle(id);
+      const x = at.x - main.x,
+        y = at.y - main.y;
+      const side =
+        Math.abs(x) >= Math.abs(y)
+          ? x < 0
+            ? "left of the main screen"
+            : "right of the main screen"
+          : y < 0
+            ? "above the main screen"
+            : "below the main screen";
+      return { id, number: i + 1, side, far: Math.hypot(x, y) };
+    });
+    return placed.map(({ id, number, side, far }) => ({
+      id,
+      number,
+      place:
+        side !== "main" &&
+        placed.some((other) => other.side === side && other.far < far)
+          ? "further " + side
+          : side,
+    }));
+  }
   // X11 builds an ID from the display's maker and model. It can be too long for
   // JavaScript to hold exactly, but it's still the same number each time.
   unique(id, displays = this.all()) {

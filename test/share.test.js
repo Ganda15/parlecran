@@ -488,3 +488,28 @@ test("the chosen secondary screen can be identified without DirectX in any sourc
   names[1] = "left";
   assert.equal(desktop.source([first, second], number), null);
 });
+
+test("screens have the numbers of Settings and a place", () => {
+  const at = (id, x, y) => ({
+    id,
+    label: "",
+    bounds: { x, y, width: 1000, height: 800 },
+  });
+  const main = at(5, 0, 0);
+  const displays = [at(8, -2000, 0), main, at(9, -1000, 0), at(4, 0, -800)];
+  const work = new WorkScreen({
+    getPrimaryDisplay: () => main,
+    getAllDisplays: () => displays,
+  });
+  const listed = work.options().filter(({ id }) => id !== "auto");
+  assert.deepEqual(work.numbered(), [
+    { id: 5, number: 1, place: "main" },
+    { id: 8, number: 2, place: "further left of the main screen" },
+    { id: 9, number: 3, place: "left of the main screen" },
+    { id: 4, number: 4, place: "above the main screen" },
+  ]);
+  assert.deepEqual(
+    work.numbered().map(({ id }) => id),
+    listed.map(({ id }) => id),
+  );
+});

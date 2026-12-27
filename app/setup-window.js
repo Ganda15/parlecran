@@ -7,6 +7,7 @@ const {
   shell,
 } = require("electron");
 const path = require("node:path");
+const { appName } = require("./i18n");
 const { Speech } = require("./speech");
 const { everywhere } = require("./visibility");
 
@@ -104,7 +105,7 @@ class Setup {
       fullscreenable: false,
       hasShadow: mac,
       show: false,
-      title: "Opensky",
+      title: appName,
       webPreferences: {
         preload: path.join(__dirname, "setup-preload.js"),
         sandbox: true,

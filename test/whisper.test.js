@@ -227,7 +227,7 @@ test("a damaged installation says so and asks no other speech server", async () 
   try {
     await assert.rejects(
       ready("whisper", async () => assert.fail("Contacted another server")),
-      /Install Opensky again/,
+      /Install Parlécran again/,
     );
     assert.equal(launched.length, 0);
   } finally {

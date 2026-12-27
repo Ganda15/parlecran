@@ -25,6 +25,13 @@ const attempt = (fn) => async (value) => {
   }
 };
 const quietly = (fn) => (value) => attempt(fn)(value).catch(() => {});
+const uiLanguages = [
+  { value: "fr", title: "Français" },
+  { value: "en", title: "English" },
+  { value: "ko", title: "한국어" },
+  { value: "zh-Hans", title: "简体中文" },
+  { value: "zh-Hant", title: "繁體中文" },
+];
 const languageName = (id) => {
   const entry = prefs.languages.find((l) => l.id === id);
   return entry?.native || entry?.label || tr("Automatic");
@@ -109,6 +116,22 @@ function aiStatus() {
   return saved?.env
     ? tr("Key from {variable}", { variable: saved.env })
     : tr("Key saved on {computer}", { computer: here() });
+}
+// Which of the two languages this computer can read aloud.
+function voicesFound() {
+  const missing = [
+    !aloud?.has("fr") && inBoth("French", "française"),
+    !aloud?.has("en") && inBoth("English", "anglaise"),
+  ].filter(Boolean);
+  if (!missing.length)
+    return inBoth(
+      "In French and English. Nothing is sent.",
+      "En français et en anglais. Rien n’est envoyé.",
+    );
+  return inBoth(
+    `No ${missing.join(" or ")} voice found. Add one in the speech settings of Windows.`,
+    `Aucune voix ${missing.join(" ou ")} trouvée. Ajoutez-en une dans les paramètres vocaux de Windows.`,
+  );
 }
 // Where the sound goes. Only ChatGPT works both ways without a live
 // conversation, so only there it's a choice.
@@ -425,6 +448,57 @@ const pages = {
           attempt((on) => set("autoListen", on)),
         ),
       hearing(),
+      toggles(
+        inBoth("Read answers aloud", "Lire les réponses à voix haute"),
+        prefs.provider === "gemini"
+          ? inBoth(
+              "With the natural voice of Gemini",
+              "Avec la voix naturelle de Gemini",
+            )
+          : voicesFound(),
+        prefs.speakReplies,
+        attempt((on) => set("speakReplies", on)),
+      ),
+      prefs.speakReplies &&
+        prefs.provider === "gemini" &&
+        choices(
+          inBoth("Voice of Gemini", "Voix de Gemini"),
+          [
+            {
+              value: "Sulafat",
+              title: "Sulafat",
+              detail: inBoth("Warm", "Chaleureuse"),
+            },
+            {
+              value: "Achird",
+              title: "Achird",
+              detail: inBoth("Friendly", "Amicale"),
+            },
+            {
+              value: "Charon",
+              title: "Charon",
+              detail: inBoth("Informative", "Claire"),
+            },
+            { value: "Kore", title: "Kore", detail: inBoth("Firm", "Assurée") },
+            {
+              value: "Puck",
+              title: "Puck",
+              detail: inBoth("Upbeat", "Enjouée"),
+            },
+          ],
+          prefs.geminiVoice,
+          attempt((name) => set("geminiVoice", name)),
+        ),
+      prefs.speakReplies &&
+        prefs.provider !== "gemini" &&
+        two(
+          btn("sec", inBoth("French example", "Exemple français"), () =>
+            aloud?.say({ language: "fr", text: "Bonjour, je suis prêt." }),
+          ),
+          btn("sec", inBoth("English example", "Exemple anglais"), () =>
+            aloud?.say({ language: "en", text: "Hello, I am ready." }),
+          ),
+        ),
     ];
   },
   language() {
@@ -569,6 +643,16 @@ const pages = {
         tr("Instructions"),
         tr("How Opensky should work with you"),
       ),
+      section(
+        "notes",
+        inBoth("Notes and memory", "Notes et mémoire"),
+        inBoth("Reports and lessons", "Rapports et leçons"),
+      ),
+      section(
+        "appLanguage",
+        inBoth("App language", "Langue de l’application"),
+        uiLanguages.find(({ value }) => value === prefs.locale)?.title,
+      ),
       prefs.screens?.length > 0 &&
         h(".lab", null, tr("Screen to share until you quit")),
       prefs.screens?.length > 0 &&
@@ -642,13 +726,25 @@ const pages = {
     ];
   },
   commands() {
+    const french = [
+      ["« Descends un peu »", "Dans n’importe quelle page"],
+      ["« Ouvre Chrome »", "Ou la calculatrice, Word, mes téléchargements…"],
+      ["« Nouvel onglet »", "Ou onglet suivant, onglet 3"],
+      ["« Reviens en arrière »", ""],
+      ["« Appuie sur contrôle C »", "N’importe quelle touche"],
+      ["« Tape : Bonjour »", "Là où vous écrivez"],
+      ["« Affiche les numéros »", "Puis « Clique sur le 6 »"],
+      ["« Capture d’écran »", "Dans le presse-papiers"],
+      ["« Arrête »", ""],
+    ];
     const own = prefs.languages.find((l) => l.id === prefs.language)?.examples;
     return [
       h(
         ".cmds",
         null,
         ...[
-          ...(own && prefs.language !== "en"
+          ...(["auto", "fr"].includes(prefs.language) ? french : []),
+          ...(own && !["en", "fr"].includes(prefs.language)
             ? own.map((text) => ["“" + text + "”", ""])
             : []),
           ["“Scroll down”", "Any page"],
@@ -693,9 +789,67 @@ const pages = {
       ),
     ];
   },
-  updates() {
+  appLanguage() {
     return [
-      row("Opensky " + prefs.version, prefs.updateProgress, ""),
+      choices(
+        inBoth("App language", "Langue de l’application"),
+        uiLanguages,
+        prefs.locale,
+        attempt((id) => id !== prefs.locale && set("uiLanguage", id)),
+      ),
+      tip(
+        inBoth(
+          "The app restarts in the new language. What you speak is chosen in Settings, Voice, Language.",
+          "L’application redémarre dans la nouvelle langue. La langue que vous parlez se choisit dans Réglages, Voix, Langue.",
+        ),
+      ),
+    ];
+  },
+  notes() {
+    const ask = (action) =>
+      quietly(async () => {
+        prefs = await sky.invoke("notes", action);
+        go("notes");
+      });
+    return [
+      tip(
+        inBoth(
+          "Ask Gemini for a report or a lesson and it is saved here. Pick a folder of your Obsidian vault to find it there.",
+          "Demandez un rapport ou une leçon à Gemini : le fichier arrive ici. Choisissez un dossier de votre coffre Obsidian pour l’y retrouver.",
+        ),
+      ),
+      row(inBoth("Folder", "Dossier"), prefs.notesFolder, ""),
+      two(
+        btn(
+          "pri",
+          inBoth("Change folder", "Changer de dossier"),
+          ask("choose"),
+        ),
+        btn("sec", inBoth("Open folder", "Ouvrir le dossier"), ask("open")),
+      ),
+      opens(
+        inBoth("What it remembers", "Ce qu’il retient"),
+        inBoth(
+          "Say “Remember that…”. You can edit this file.",
+          "Dites « Retiens que… ». Vous pouvez modifier ce fichier.",
+        ),
+        ask("memory"),
+      ),
+      tip(
+        inBoth(
+          "What it remembers goes to Google with your requests. Your other notes in this folder are never read.",
+          "Ce qu’il retient part chez Google avec vos demandes. Vos autres notes dans ce dossier ne sont jamais lues.",
+        ),
+      ),
+    ];
+  },
+  updates() {
+    if (prefs.updatesOff)
+      return [
+        row(appName, tr("Version {version}", { version: prefs.version }), ""),
+      ];
+    return [
+      row(appName + " " + prefs.version, prefs.updateProgress, ""),
       prefs.packaged &&
         toggles(
           tr(prefs.updatesItself ? "Update automatically" : "Check every day"),
@@ -726,6 +880,12 @@ const titles = {
   more: ["More", "main"],
   commands: ["What you can say", "more"],
   instructions: ["Instructions", "more"],
+  get notes() {
+    return [inBoth("Notes and memory", "Notes et mémoire"), "more"];
+  },
+  get appLanguage() {
+    return [inBoth("App language", "Langue de l’application"), "more"];
+  },
   updates: ["Updates", "more"],
 };
 

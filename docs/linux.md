@@ -57,7 +57,7 @@ Keep the executable and its resources together. Add `~/.local/bin` to your deskt
 
 ## 3. Set up shortcuts on Omarchy
 
-Hyprland can intercept Ctrl + Space and Esc. Run `omarchy menu keybindings --print` to check for conflicts, then copy the [Opensky shortcuts and window rules](../packaging/omarchy/opensky.lua) into `~/.config/hypr/bindings.lua`. These rules use Omarchy’s Lua configuration and keep the bar floating.
+Hyprland can intercept Ctrl + Space and Esc. Run `omarchy menu keybindings --print` to check for conflicts, then copy the [Opensky shortcuts and window rules](https://github.com/saadkamal/opensky/blob/v0.9.18/packaging/omarchy/opensky.lua) into `~/.config/hypr/bindings.lua`. These rules use Omarchy’s Lua configuration and keep the bar floating.
 
 | Shortcut | Terminal command | What it does |
 | --- | --- | --- |

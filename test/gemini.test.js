@@ -1750,3 +1750,164 @@ test("Gemini pauses after 20 rounds instead of calling it a failure", async (t) 
   assert.equal(actions.length, 20);
   assert.deepEqual(errors, [longPause]);
 });
+
+const spoken = (data, mimeType = "audio/pcm;rate=24000") => ({
+  serverContent: { modelTurn: { parts: [{ inlineData: { mimeType, data } }] } },
+});
+test("Google speaks with the chosen voice, only as an answer", async (t) => {
+  const heard = [];
+  const { bot, answers } = setup(t, "gemini", {
+    voiceName: "Sulafat",
+    sound: (piece) => heard.push(piece),
+  });
+  const ws = await start(bot);
+  assert.deepEqual(ws.sent[0].setup.generationConfig.speechConfig, {
+    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Sulafat" } },
+  });
+  // Nobody asked for anything yet.
+  ws.message(spoken("AAA="));
+  assert.deepEqual(heard, []);
+  await bot.ask("What color?");
+  assert.deepEqual(heard.splice(0), [null]);
+  ws.message(spoken("AQI="));
+  ws.message(spoken("AQI=", "image/png"));
+  ws.message(spoken("AwQ=", "audio/pcm"));
+  ws.message({
+    serverContent: {
+      outputTranscription: { text: "Blue." },
+      turnComplete: true,
+    },
+  });
+  await flush();
+  assert.deepEqual(answers, ["Blue."]);
+  assert.deepEqual(heard, [
+    { data: "AQI=", rate: 24000 },
+    { data: "AwQ=", rate: 24000 },
+  ]);
+});
+test("speaking over an answer or stopping it silences the voice", async (t) => {
+  const heard = [];
+  const { bot } = setup(t, "gemini", { sound: (piece) => heard.push(piece) });
+  const ws = await start(bot);
+  await bot.ask("What color?");
+  ws.message(spoken("AQI="));
+  heard.length = 0;
+  ws.message({ voiceActivity: { type: "ACTIVITY_START" } });
+  await flush();
+  assert.deepEqual(heard, [null]);
+  bot.interrupt();
+  assert.deepEqual(heard, [null, null]);
+});
+test("a voice that the model doesn't have falls back to its own", async (t) => {
+  const { bot, errors } = setup(t, "gemini", { voiceName: "Sulafat" });
+  const ready = bot.voiceReady();
+  const first = bot.ws;
+  first.open();
+  first.emit("close", 1007, "Voice Sulafat is not available");
+  await new Promise((done) => setTimeout(done, 450));
+  const ws = bot.ws;
+  assert.notEqual(ws, first);
+  ws.open();
+  assert.equal(ws.sent[0].setup.generationConfig.speechConfig, undefined);
+  ws.message({ setupComplete: {} });
+  await ready;
+  assert.deepEqual(errors, []);
+});
+
+test("with several screens Gemini can ask for another one, and only then", async (t) => {
+  const { bot, answers, errors } = setup(t, "gemini", {
+    screens: 3,
+    bind: () => async (steps) => {
+      seen.push(steps);
+      shown = red;
+      return "You now see screen 2 (left of the main screen).";
+    },
+    frame: async () => shown,
+    displayVersion: () => (shown === red ? 1 : 0),
+  });
+  const seen = [];
+  let shown = blue;
+  const ws = await start(bot);
+  const { items } =
+    ws.sent[0].setup.tools[0].functionDeclarations[0].parametersJsonSchema
+      .properties.steps;
+  assert(items.properties.action.enum.includes("screen"));
+  assert.equal(items.properties.screen.maximum, 3);
+  await bot.ask("What is on my left screen?");
+  const step = { action: "screen", screen: 2, effect: "none" };
+  ws.message({
+    toolCall: {
+      functionCalls: [{ id: "s", name: "desktop", args: { steps: [step] } }],
+    },
+  });
+  for (let i = 0; i < 8; i++) await flush();
+  assert.deepEqual(seen, [[step]]);
+  assert.match(results(ws)[0].response.output, /now see screen 2/);
+  assert.equal(picture(ws), red.slice(image.length));
+  assert.deepEqual(errors, []);
+  ws.message({ serverContent: { turnComplete: true } });
+  ws.message({
+    serverContent: {
+      outputTranscription: { text: "A calendar." },
+      turnComplete: true,
+    },
+  });
+  await flush();
+  assert.deepEqual(answers, ["A calendar."]);
+
+  const single = setup(t).bot;
+  const one = await start(single);
+  assert.doesNotMatch(JSON.stringify(one.sent[0]), /"screen"/);
+});
+
+test("Gemini can save a note, and hears why a bad one was refused", async (t) => {
+  const seen = [];
+  const { bot, errors } = setup(t, "gemini", {
+    notes: true,
+    bind: () => async (steps) => {
+      seen.push(steps);
+      return "Saved.";
+    },
+  });
+  const ws = await start(bot);
+  const { items } =
+    ws.sent[0].setup.tools[0].functionDeclarations[0].parametersJsonSchema
+      .properties.steps;
+  assert(items.properties.action.enum.includes("note"));
+  assert.equal(items.properties.title.type, "string");
+  await bot.ask("Write me a report about bees");
+  const call = (id, step) =>
+    ws.message({
+      toolCall: {
+        functionCalls: [{ id, name: "desktop", args: { steps: [step] } }],
+      },
+    });
+  call("a", { action: "note", text: "No title", effect: "none" });
+  for (let i = 0; i < 8; i++) await flush();
+  assert.deepEqual(seen, []);
+  assert.match(results(ws)[0].response.output, /needs a title/);
+  // One sentence isn't the report that was asked for.
+  await bot.ask("Now a report with a title");
+  call("short", {
+    action: "note",
+    title: "Bees",
+    text: "Here is your report about bees.",
+    effect: "none",
+  });
+  for (let i = 0; i < 8; i++) await flush();
+  assert.deepEqual(seen, []);
+  assert.match(
+    results(ws).at(-1).response.output,
+    /only 31 characters.*complete work/,
+  );
+  const step = {
+    action: "note",
+    title: "Bees",
+    text: "Long ".repeat(3000),
+    effect: "none",
+  };
+  call("b", step);
+  for (let i = 0; i < 8; i++) await flush();
+  assert.deepEqual(seen, [[step]]);
+  assert.deepEqual(errors, []);
+});

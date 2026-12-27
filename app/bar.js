@@ -30,6 +30,26 @@ let prefs,
   opening,
   displayVersion = 0,
   version = 0;
+// Answers are read aloud on this computer. The microphone would hear them as a
+// new request, so nothing is sent from it until the room is quiet again.
+let aloud = null,
+  // The language of the last request, for messages that don’t show it.
+  asked;
+try {
+  aloud = new Voice(speechSynthesis, SpeechSynthesisUtterance, (speaking) => {
+    if (speaking) wave.set(0);
+  });
+} catch {
+  // Without a speech engine the answers can still be read.
+}
+// Gemini sends its own voice with an answer. Then no other one reads it.
+const liveVoice = new LiveVoice(AudioContext, (speaking) => {
+  if (speaking) wave.set(0);
+});
+function hush() {
+  aloud?.hush();
+  liveVoice.stop();
+}
 const video = document.createElement("video");
 video.muted = true;
 
@@ -308,6 +328,8 @@ function fail(e) {
 }
 function finish({ kind, text, notice: problem }) {
   clearTimeout(startErrorTimer);
+  if (prefs?.speakReplies && prefs.provider !== "gemini")
+    aloud?.say(ending({ kind, text }, prefs.language, asked || "en"));
   if (kind === "notice") return notice(problem);
   if (kind === "paused") return show("paused", text);
   if (kind === "missed" && !text) return show(voice ? "listening" : "idle");
@@ -340,6 +362,7 @@ panel.onmouseleave = () => {
   refresh();
 };
 input.oninput = () => {
+  hush();
   refresh();
   if (!lesson && !prefs?.wayland && input.value.length === 1) sky.send("warm");
 };
@@ -355,6 +378,8 @@ function releaseDisplay() {
   displayVersion++;
   lastSample = null;
   pendingFrame?.finish();
+  watching?.stop();
+  watching = null;
   if (recorder?.state === "recording") recorder.stop();
   const current = display;
   display = null;
@@ -422,6 +447,7 @@ async function startVoice(automatic, trialId) {
       audioReady = true;
       refresh();
     }
+    if (aloud?.speaking || liveVoice.speaking) return;
     wave.set(loudness(data));
     sky.send("audio", data);
   };
@@ -443,7 +469,9 @@ async function startVoice(automatic, trialId) {
 }
 $("command").onsubmit = async (e) => {
   e.preventDefault();
+  hush();
   if (input.value.trim()) {
+    if (aloud) asked = textLanguage(input.value) || asked;
     clearTimeout(startErrorTimer);
     closeSheet();
     // Keep a rejected edit in place. Only the main process can end review.
@@ -521,11 +549,15 @@ function typeInstead(e) {
 }
 closeReply.onclick = () => {
   if (closeReply.hidden || $("sheet").dataset.kind !== "reply") return;
+  hush();
   closeSheet();
   refresh();
   sky.send("hide");
 };
-$("stop").onclick = () => sky.send("stop");
+$("stop").onclick = () => {
+  hush();
+  sky.send("stop");
+};
 $("carry").onclick = () => sky.send("next", "carry");
 document.onkeydown = (e) => {
   if (e.isComposing) return;
@@ -556,6 +588,7 @@ document.onkeydown = (e) => {
     return sky.send("next", e.shiftKey ? "practice:last" : "practice");
   }
   if (e.key !== "Escape") return typeInstead(e);
+  hush();
   if (!$("settings").hidden) settingsBack();
   else if (lesson) sky.send("stop");
   else if (!$("sheet").hidden) {
@@ -567,6 +600,22 @@ document.onkeydown = (e) => {
     refresh();
   } else sky.send("hide");
 };
+// Looks at the shared screen here, about ten times a second. Only how long a
+// change took leaves this window, and only for the log on this computer.
+let watching = null,
+  cover = null;
+function startWatching(track) {
+  try {
+    if (track.getSettings().displaySurface !== "monitor") return;
+    watching = watchVideo(video, ({ kind, ms, changed }) => {
+      if (kind !== "began") sky.send("watched", kind, ms, changed);
+    });
+    watching.cover(cover);
+  } catch {
+    // It only measures. Requests still see the screen without it.
+    watching = null;
+  }
+}
 const screenCancelled = Error("Cancelled");
 const refused =
   "Opensky couldn’t see the screen. Check screen capture in Windows Settings.";
@@ -599,6 +648,7 @@ function capture() {
     video.srcObject = s;
     await video.play();
     if (v !== displayVersion) throw screenCancelled;
+    startWatching(s.getVideoTracks()[0]);
     opening = null;
   })().catch((error) => {
     if (v !== displayVersion) throw screenCancelled;
@@ -777,8 +827,17 @@ function record(seconds) {
   announce(said);
   recordTimer = setInterval(tick, 500);
 }
+// A new request, a question or Stop comes before an answer still being read.
+const interrupts = ["opened", "listen", "review"];
 sky.on("ui", async (name, data) => {
+  // The voice of Gemini comes together with these last two.
+  if (["status", "answering"].includes(name)) aloud?.hush();
+  else if (name === "reset" || interrupts.includes(name)) hush();
   switch (name) {
+    case "sound":
+      if (data) liveVoice.play(data);
+      else liveVoice.stop();
+      break;
     case "prefs":
       applyPrefs(data);
       break;
@@ -854,6 +913,7 @@ sky.on("ui", async (name, data) => {
       break;
     }
     case "partial":
+      if (aloud && data) asked = textLanguage(data) || asked;
       if (mode === "listening") {
         waiting = false;
         said = data;
@@ -892,6 +952,10 @@ sky.on("ui", async (name, data) => {
     case "release":
       // A previous task can finish while the microphone is opening.
       releaseDisplay();
+      break;
+    case "cover":
+      cover = data;
+      watching?.cover(cover);
       break;
     case "cancel":
       captureEpoch++;

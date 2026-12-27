@@ -1,5 +1,6 @@
 // Gemini Live uses two different WebSocket protocols. Keep the Google key on
 // Google's endpoint and the OpenRouter bearer token on OpenRouter's endpoint.
+const { plainName } = require("./i18n");
 const { tool: baseTool } = require("./commands");
 const { instructions } = require("./realtime");
 
@@ -29,7 +30,15 @@ const failure = (error) => ({
   ),
 });
 
-function google(key, model, preferences, tool = baseTool) {
+// A piece of the spoken answer. The type also says how fast to play it.
+function sound(part) {
+  const { mimeType, data } = part?.inlineData ?? {};
+  if (typeof data !== "string" || !/^audio\/pcm\b/i.test(mimeType)) return;
+  const rate = Number(/rate=(\d+)/i.exec(mimeType)?.[1] ?? 24000);
+  return rate >= 8000 && rate <= 48000 ? { data, rate } : undefined;
+}
+
+function google(key, model, preferences, tool = baseTool, voiceName) {
   // Realtime audio/video streams can be reordered. For a typed command and
   // after a step, deliver the exact screen and the words together as an
   // ordered user turn.
@@ -57,6 +66,11 @@ function google(key, model, preferences, tool = baseTool) {
           // Otherwise a video frame counts for only 70 tokens, which is enough
           // to follow what happens but too blurry to hit a small button.
           mediaResolution: "MEDIA_RESOLUTION_HIGH",
+          ...(voiceName && {
+            speechConfig: {
+              voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+            },
+          }),
         },
         systemInstruction: { parts: [{ text: prompt(preferences) }] },
         inputAudioTranscription: {},
@@ -120,6 +134,7 @@ function google(key, model, preferences, tool = baseTool) {
               .map((part) => part.text)
               .join("")
           : "",
+        sound: Array.isArray(parts) ? parts.map(sound).filter(Boolean) : [],
         calls: e.toolCall?.functionCalls,
         done:
           content?.turnComplete && content.interactionStatus !== "IN_PROGRESS",
@@ -138,7 +153,7 @@ function router(key, model, preferences, tool = baseTool) {
     url:
       "wss://openrouter.ai/api/alpha/realtime?model=" +
       encodeURIComponent(model),
-    headers: { Authorization: "Bearer " + key, "X-Title": "Opensky" },
+    headers: { Authorization: "Bearer " + key, "X-Title": plainName },
     rate: 24000,
     setup: () => ({
       type: "session.update",

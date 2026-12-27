@@ -34,6 +34,8 @@ app.setPath("userData", dir);
 const xdg = require("node:path").join(dir, "xdg");
 process.env.XDG_CONFIG_HOME = xdg;
 app.getPreferredSystemLanguages = () => ["en-US"];
+// The rest of this test reads English labels.
+process.env.OPENSKY_UI_LANGUAGE = "en";
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
 delete process.env.DEEPSEEK_API_KEY;
@@ -294,7 +296,7 @@ app
       assert.equal(art.getSize().width, 1024);
       assert(
         dockImage?.toBitmap().equals(art.toBitmap()),
-        "Expected Opensky's app artwork in the Dock",
+        "Expected Parlécran's app artwork in the Dock",
       );
       await run('sky.invoke("set", "show", "bar")');
       await until(() => !app.dock.isVisible(), "menu bar only");
@@ -629,7 +631,7 @@ app
       const entry = require("node:path").join(
         xdg,
         "autostart",
-        "opensky.desktop",
+        "parlecran.desktop",
       );
       await run(row("Open at login") + ".click()");
       await check("prefs.startAtLogin === true");
@@ -1001,15 +1003,16 @@ app
       await check('$("sheet").hidden');
       // Leaving a manual check through Settings has to settle the main
       // process promise too. A second check can then finish normally.
-      updates.latest = async () => null;
+      // This copy must not ask GitHub, also when somebody presses the button.
+      updates.latest = () => assert.fail("asked for an update");
       const first = updates.check();
-      await notice("Opensky is up to date");
+      await notice("Copie personnelle");
       await run("openSettings()");
       await until(() => !updates.checking, "closing the update notice");
       await first;
       await run("closeSettings()");
       const second = updates.check();
-      await notice("Opensky is up to date");
+      await notice("Copie personnelle");
       await run('$("sheet").querySelector(".pri").click()');
       await until(() => !updates.checking, "answering the update notice");
       await second;
@@ -1899,7 +1902,8 @@ app
     }
     // The bar and its settings follow the language of the computer.
     for (const [locale, ask, language] of [
-      ["ko-KR", "Opensky에 요청하세요…", "ko"],
+      ["fr-FR", "Demandez à Parlécran…", "fr"],
+      ["ko-KR", "Parlécran에 요청하세요…", "ko"],
       ["zh-Hans", translate("zh-Hans", "Ask Opensky…"), "zh-Hans"],
       ["zh-Hant", translate("zh-Hant", "Ask Opensky…"), "zh-Hant"],
     ]) {
@@ -1922,6 +1926,53 @@ app
       await run("closeSettings()");
     }
     console.log("Korean and Chinese bar and settings passed");
+    // An answer is read with a voice of this computer. There is none here, so
+    // this one only counts, but the timers and the page around it are real.
+    await run(`window.read = [];
+      aloud.synth = {
+        getVoices: () => [{ lang: "fr-FR", localService: true }],
+        speak: (words) => read.push(words),
+        cancel() {},
+      };
+      aloud.Utterance = function (text) { this.text = text; };
+      const usual = prefs.language;
+      prefs.language = "fr";
+      finish({ kind: "reply", text: "**Votre** dossier est ouvert." });
+      prefs.language = usual;`);
+    assert.equal(await run("read[0].text"), "Votre dossier est ouvert.");
+    assert.equal(await run("aloud.speaking"), true);
+    await run("read[0].onend()");
+    await check("!aloud.speaking");
+    await run("closeSheet()");
+    console.log("Answers are read aloud and give the microphone back");
+    // The voice of Gemini goes through the real sound engine of this window.
+    await run(`liveVoice.play({
+      rate: 24000,
+      data: btoa(String.fromCharCode(...new Uint8Array(9600))),
+    })`);
+    assert.equal(await run("liveVoice.speaking"), true);
+    assert.equal(await run("liveVoice.context.state"), "running");
+    await check("!liveVoice.speaking");
+    console.log("The voice of Gemini plays and gives the microphone back");
+    // The log holds times and fixed words. None of what was typed is in it.
+    await run('sky.send("watched", "settled", 210, 0.5)');
+    await run('sky.send("watched", "label Hello", 1, 1)');
+    const journal = require("node:path").join(dir, "journal", "temps.jsonl");
+    const entriesIn = () =>
+      fs.existsSync(journal)
+        ? fs.readFileSync(journal, "utf8").trim().split("\n").map(JSON.parse)
+        : [];
+    await until(
+      () => entriesIn().some((e) => e.event === "screen" && e.ms === 210),
+      "writing the log",
+    );
+    const noted = entriesIn();
+    assert(noted.some((e) => e.event === "action" && e.route === "command"));
+    assert(noted.some((e) => e.event === "end" && e.result === "done"));
+    const known = ["at", "event", "kind", "route", "result", "ms", "changed"];
+    assert(noted.every((e) => Object.keys(e).every((k) => known.includes(k))));
+    assert.doesNotMatch(JSON.stringify(noted), /Hello|label/);
+    console.log("The log keeps times, never words");
     // Quit is in the menu. Only an entry the menu offers can do something.
     const { Presence, entries } = require("../app/presence");
     assert.equal(

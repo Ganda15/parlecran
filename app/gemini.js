@@ -157,12 +157,15 @@ class Gemini {
           ? "Add a Google Gemini API key in Settings."
           : "Add an OpenRouter API key in Settings.",
       );
-    this.wire = (this.direct ? google : router)(
-      key,
-      this.model,
-      this.preferences,
-      modelTool(this),
-    );
+    this.dial = (voiceName) =>
+      (this.direct ? google : router)(
+        key,
+        this.model,
+        this.preferences,
+        modelTool(this),
+        voiceName,
+      );
+    this.wire = this.dial(this.voiceName);
     this.rate = this.wire.rate;
     this.seen = new Set();
   }
@@ -261,6 +264,12 @@ class Gemini {
       });
       ws.on("close", (code, reason) => {
         if (!current()) return;
+        // This model may not have the chosen voice. Its own one still works.
+        if (!this.ready && this.voiceName && /voice/i.test(reason)) {
+          this.voiceName = undefined;
+          this.wire = this.dial();
+          return retryHandshake();
+        }
         if (this.direct && code === 1007) {
           const message = googleLocationError(reason?.toString());
           if (message) return fail(this.tr?.(message) ?? message);
@@ -361,6 +370,7 @@ class Gemini {
   }
   async ask(text) {
     if (this.closed) return;
+    this.sound?.(null);
     const turn = this.begin();
     turn.preparing = true;
     await this.connect();
@@ -465,6 +475,7 @@ class Gemini {
       this.expect(turn, turn.heard);
     }
     if (e.delta || e.visible || e.calls?.length) turn.answered = true;
+    for (const piece of e.sound ?? []) this.sound?.(piece);
     if (e.visible && turn.written !== null) {
       const text = (turn.written ?? "") + e.visible;
       turn.written = text.length <= spacingLimit ? text : null;
@@ -704,6 +715,7 @@ class Gemini {
   }
   barge() {
     if (!this.turn) return;
+    this.sound?.(null);
     this.turn.controller.abort();
     this.turn = null;
     clearTimeout(this.timer);
@@ -711,6 +723,7 @@ class Gemini {
     this.done("Listening…");
   }
   interrupt() {
+    this.sound?.(null);
     this.turn?.controller.abort();
     this.cancel();
     if (this.turn || this.speaking) {

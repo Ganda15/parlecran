@@ -202,7 +202,15 @@
     ],
     "calculator": "Ouvre la calculatrice",
     "browser": "Ouvre le navigateur",
-    "stop": ["Arrête", "Arrêtez"],
+    "stop": [
+      "Arrête",
+      "Arrêtez",
+      "Arrête-toi",
+      "Arrête tout",
+      "Arrete",
+      "Arretez",
+      "Stoppe"
+    ],
     "listening": "À l’écoute",
     "working": "En cours",
     "done": "Terminé"

@@ -124,6 +124,8 @@ class Updates {
     offered = () => {},
     renamed = () => {},
     installs = installsItself,
+    // A personal copy must never be replaced by the author’s version.
+    off = false,
     engine = () => require("electron-updater").autoUpdater,
   }) {
     Object.assign(this, {
@@ -141,6 +143,7 @@ class Updates {
       offered,
       renamed,
       installs,
+      off,
     });
     this.offer = null;
     this.current = app.getVersion();
@@ -149,7 +152,7 @@ class Updates {
   // asks GitHub, nothing is sent.
   schedule(choice) {
     this.close();
-    this.enabled = choice === true && this.app.isPackaged;
+    this.enabled = choice === true && this.app.isPackaged && !this.off;
     if (this.updater) this.updater.autoInstallOnAppQuit = this.enabled;
     if (!this.enabled) return;
     this.launchTimer = setTimeout(() => this.check(false), 30000);
@@ -163,7 +166,7 @@ class Updates {
     clearInterval(this.timer);
   }
   shouldTell(choice) {
-    return typeof choice !== "boolean" && this.app.isPackaged;
+    return typeof choice !== "boolean" && this.app.isPackaged && !this.off;
   }
   // What the bar can mention when it has nothing else to say.
   propose(update) {
@@ -209,6 +212,14 @@ class Updates {
   // A daily check is quiet: it downloads the update and leaves an offer.
   // Someone who asks while that runs joins it instead of starting another.
   async check(manual = true) {
+    if (this.off) {
+      if (manual)
+        await this.confirm(
+          "Copie personnelle",
+          "Cette copie ne cherche aucune mise à jour.",
+        );
+      return;
+    }
     if (this.checking) {
       if (!manual || !this.quiet) return;
       this.quiet = false;

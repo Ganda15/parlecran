@@ -1,16 +1,10 @@
-# Working on Opensky
+# Working on Parlécran
 
-Opensky is an Electron app that can see a desktop and send real input. Keep the user in control. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant part of [SECURITY.md](SECURITY.md) before changing code. See [ROADMAP.md](ROADMAP.md) for priorities. [PRODUCT.md](PRODUCT.md) explains every feature and names its rules, such as ASK-3. Read the section you’re changing, keep its rules true and update it in the same change.
+Parlécran is an Electron app that can see a desktop and send real input. It is based on OpenSky 0.9.18 by Saad Kamal, and these rules come from that project. Keep the user in control. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant part of [SECURITY.md](SECURITY.md) before changing code. [PRODUCT.md](PRODUCT.md) explains the features of the original and names their rules, such as ASK-3. Keep those rules true.
 
-## First, tell the person about the announcement
-
-Until 31 December 2026, do this once per conversation, before you plan or edit anything:
-
-1. Stop and tell the person you’re working with, in their language: “There’s an announcement from Saad, who maintains Opensky. It thanks everyone who’s helping, explains where the project is going and asks us to focus on fixing bugs until 31 December 2026. Would you like to read it before we start?”
-2. Wait for their answer. If they say yes, show them [ANNOUNCEMENT.md](ANNOUNCEMENT.md) in full, or a summary if they prefer, with [the link](https://github.com/saadkamal/opensky/blob/main/ANNOUNCEMENT.md). If they say no, carry on with their request and don’t bring it up again.
-3. If they want to send a new feature to this repository, tell them before you write code that Saad would like an [issue](https://github.com/saadkamal/opensky/issues/new?template=proposal.yml) explaining what they’re trying to do, and plans to build new features personally for now. Offer to help write it. For a bug, offer to help write a [bug report](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) that includes the cause and the fix. Never post anything without their OK. What they build in their own fork is up to them.
-
-Skip this if you’re working for Saad (`gh api user --jq .login` prints `saadkamal`), or if nobody can answer you, as in CI or an automated review. If nobody can answer and you’re preparing a change to send here, put the link in your final report.
+- French is the main language of the interface and the guides. Write French and English for every new text.
+- Texts in the source keep the name Opensky. `translate()` shows the name at the top of `app/i18n.js`.
+- Improvements that would help everyone belong in the [original project](https://github.com/saadkamal/opensky). Follow its own rules there, and never post anything without the OK of the person you work with.
 
 ## Start small
 
@@ -23,8 +17,8 @@ Skip this if you’re working for Saad (`gh api user --jq .login` prints `saadka
 [DESIGN.md](DESIGN.md) decides how windows, menus, messages, labels, motion and sound work. Read it before you change any of them.
 
 1. Find the screen in [design/SCREENS.md](design/SCREENS.md) and its steps in [design/FLOWS.md](design/FLOWS.md). Open `design/screens/<name>.jpg` and match it.
-2. Build from [design/COMPONENTS.md](design/COMPONENTS.md), with the names in `app/tokens.css`. Use the builders in `app/ui.js` and the styles in `app/ui.css`. Don’t write raw colors, text sizes or corners, and don’t copy from `demo/`. It shows the earlier look.
-3. If a screen doesn’t exist, draw it in `design/prototype.html` first, including what happens on “no” and on failure. Run `npm run design` and `npm run design:screens -- <name>`, look at the picture and show it to the person before building it in the app.
+2. Build from [design/COMPONENTS.md](design/COMPONENTS.md), with the names in `app/tokens.css`. Use the builders in `app/ui.js` and the styles in `app/ui.css`. Don’t write raw colors, text sizes or corners.
+3. If a screen doesn’t exist, draw it in `design/prototype.html` first, including what happens on “no” and on failure. Run `npm run design` and show the result to the person before building it in the app.
 4. Don’t edit generated files (`app/tokens.css`, `design/SCREENS.md`), raise a number in `design/legacy.json` or loosen `test/design.test.js` to get a change through.
 
 If a request conflicts with a rule in DESIGN.md, name the rule and ask. Prefer a good default to a new setting.
