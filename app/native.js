@@ -139,6 +139,7 @@ function windows() {
   const focus = lib.func("int SetForegroundWindow(void *)");
   const highest = lib.func("void *GetTopWindow(void *)");
   const below = lib.func("void *GetWindow(void *, uint32_t)");
+  const ancestor = lib.func("void *GetAncestor(void *, uint32_t)");
   const long = lib.func("int32_t GetWindowLongW(void *, int)");
   const owner = lib.func("uint32_t GetWindowThreadProcessId(void *, void *)");
   const keyboardWindow = lib.func("int GetGUIThreadInfo(uint32_t, void *)");
@@ -207,6 +208,11 @@ function windows() {
   const attribute = ffi
     .load("dwmapi.dll")
     .func("int DwmGetWindowAttribute(void *, uint32_t, void *, uint32_t)");
+  const programOf = (window) => {
+    const pid = Buffer.alloc(4);
+    owner(window, pid);
+    return pid.readUInt32LE();
+  };
   // Start and Search never close. Windows only stops drawing them.
   const cloaked = (window) => {
     const value = Buffer.alloc(4);
@@ -288,6 +294,15 @@ function windows() {
       ),
     standing,
     cloaked,
+    // The window that gets a click there. Null for the taskbar and the desktop,
+    // which bring other windows forward, and for Opensky's own.
+    under(p) {
+      const window = ancestor(windowAt(p), 2 /* ROOT */);
+      if (!window || programOf(window) === process.pid) return null;
+      return driver.passing(window) || driver.desktop(window) ? null : window;
+    },
+    // A dialog or a list can be a window of its own.
+    sameApp: (a, b) => a === b || programOf(a) === programOf(b),
     // The app window people see on top, which is the one they used last. Null
     // without one. The taskbar, Start and floating tools don't count.
     latest() {
@@ -302,9 +317,7 @@ function windows() {
           )
         )
           continue;
-        const pid = Buffer.alloc(4);
-        owner(window, pid);
-        if (pid.readUInt32LE() !== process.pid) return window;
+        if (programOf(window) !== process.pid) return window;
       }
       return null;
     },

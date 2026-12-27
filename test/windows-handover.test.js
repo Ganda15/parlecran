@@ -103,6 +103,9 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     // Where each window is, in pixels. Unset, Windows doesn't say.
     frameOf: (window) => state.places?.[window] ?? null,
     desktop: (window) => window === "desktop",
+    // Which window gets a click there. Unset, nobody knows.
+    under: (place) => state.under?.(place) ?? null,
+    sameApp: (a, b) => a === b,
     cursorPixels: () => state.at ?? { x: 500, y: 500 },
     monitorPixels: (estimate) => state.pixels ?? estimate,
     move() {},
@@ -161,6 +164,8 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
         unregister: (key) => state.shortcuts.delete(key),
         isRegistered: (key) => state.shortcuts.has(key),
       },
+      // Unless a test says otherwise, something was used just now.
+      powerMonitor: { getSystemIdleTime: () => state.idle?.() ?? 0 },
       screen: {
         getPrimaryDisplay: () => state.display ?? { id: 1, bounds },
         getAllDisplays: () => state.displays ?? [{ id: 1, bounds }],
@@ -1527,7 +1532,7 @@ test("an app that opens on the other screen is where the work goes on", async (t
 
 test("a screen that the AI went to look at is left again, unless the person did something", async (t) => {
   for (const step of [
-    { action: "open", text: "notepad" },
+    { action: "press", text: "enter" },
     { action: "type", text: "hello" },
     { action: "scroll", dy: 100 },
   ])
@@ -1550,6 +1555,7 @@ test("a screen that the AI went to look at is left again, unless the person did 
       if (step.action === "type") await desk.api.bound([step]);
       // The person can still go elsewhere, and then it pauses.
       desk.front = "notepad.exe";
+      desk.clicks++;
       await assert.rejects(desk.api.bound([step]), /Paused/);
     }
 });
@@ -1596,14 +1602,156 @@ test("a page that comes late on the other screen is looked at before the next st
     }
 });
 
-test("a window that comes forward by itself on the other screen still pauses the work", async (t) => {
-  for (const step of steps.slice(1)) {
+test("a window that comes forward by itself on the other screen is looked at first, unless the person did something", async (t) => {
+  for (const step of steps.slice(1))
+    for (const touched of [false, true]) {
+      const desk = await asked(t);
+      desk.front = desk.app = "notepad.exe";
+      if (touched) desk.clicks++;
+      const act = desk.api.bound([step]);
+      if (touched) await assert.rejects(act, /Click the window on the/);
+      else assert.match(await act, /Not done: the window in use is on another/);
+      assert.equal(desk.api.shared(), touched ? 2 : 1);
+      assert.deepEqual(desk.sent, []);
+    }
+});
+
+test("opening something works whatever screen the window in use is on, unless the person did something", async (t) => {
+  for (const looked of [false, true])
+    for (const touched of [false, true]) {
+      const desk = await asked(t);
+      // The window in use changed by itself, or the AI looked at another screen.
+      if (looked) assert.match(desk.api.lookAt(1), /You now see screen 1/);
+      else desk.front = desk.app = "notepad.exe";
+      if (touched) desk.clicks++;
+      const act = desk.api.bound([{ action: "open", text: "notepad" }]);
+      if (touched) await assert.rejects(act, /Click the window on the shared/);
+      else await act;
+      assert.deepEqual(desk.opened, touched ? [] : ["notepad.exe"]);
+    }
+});
+
+test("on a chosen screen, a window on another one still pauses the work", async (t) => {
+  for (const step of [{ action: "open", text: "notepad" }, ...steps.slice(1)]) {
     const desk = await asked(t);
+    desk.api.selectScreen(2);
+    desk.api.cancel();
     desk.front = desk.app = "notepad.exe";
     await assert.rejects(desk.api.bound([step]), /Click the window on the/);
     assert.equal(desk.api.shared(), 2);
-    assert.deepEqual(desk.sent, []);
+    assert.deepEqual([...desk.sent, ...desk.opened], []);
   }
+});
+
+test("a click reaches a window on the screen that the AI went to look at, unless the person did something", async (t) => {
+  for (const touched of [false, true]) {
+    const desk = await asked(t);
+    assert.match(desk.api.lookAt(1), /click in it first/);
+    if (touched) desk.clicks++;
+    // Like Windows, a click brings the window under it forward.
+    desk.onClick = () => (desk.front = desk.app = "notepad.exe");
+    const act = desk.api.bound([{ action: "click", x: 200, y: 500 }]);
+    if (touched) await assert.rejects(act, /Click the window on the shared/);
+    else await act;
+    assert.deepEqual(desk.sent, touched ? [] : [["click"]]);
+    assert.equal(desk.api.shared(), 1);
+  }
+});
+
+test("the text after a click goes only to the app that was clicked", async (t) => {
+  for (const screens of [1, 2])
+    for (const other of ["notepad.exe", "editor"]) {
+      const desk = automatic(t);
+      if (screens === 1) desk.displays = [desk.displays[1]];
+      desk.api.asks = "never";
+      desk.front = desk.app = "editor";
+      desk.barFocused = false;
+      desk.api.cancel();
+      await desk.api.place();
+      desk.under = () => "editor";
+      // Another window comes forward by itself, right after the click.
+      desk.places["notepad.exe"] = desk.places.editor;
+      desk.onClick = () => (desk.front = desk.app = other);
+      const act = [
+        { action: "click", x: 500, y: 500 },
+        { action: "type", text: "music" },
+      ];
+      // This bench tells only a PC with several screens when a request began.
+      const said = await desk.api.bound(act).catch((error) => error.message);
+      const typed = desk.sent.slice(1);
+      if (other === "editor") {
+        assert.equal(typed.map(([, text]) => text).join(""), "music");
+        continue;
+      }
+      assert.match(
+        said,
+        screens === 1
+          ? /Click the window on the shared/
+          : /Not done: the window in use wasn’t ready/,
+      );
+      assert.deepEqual(typed, []);
+    }
+});
+
+test("a click of the person during the last look stops Opensky's own", async (t) => {
+  // How often it looks where the window is, up to its own click.
+  const looks = async (act) => {
+    const desk = await asked(t);
+    const { frameOf } = desk.driver;
+    let count = 0;
+    desk.driver.frameOf = (window) => {
+      if (!desk.sent.length) act(++count, desk);
+      return frameOf(window);
+    };
+    const click = desk.api.bound([{ action: "click", x: 500, y: 500 }]);
+    return { count: () => count, desk, click };
+  };
+  const calm = await looks(() => {});
+  await calm.click;
+  assert.deepEqual(calm.desk.sent, [["click"]]);
+  const last = calm.count();
+  assert(last > 1);
+  const busy = await looks((n, desk) => n === last && desk.clicks++);
+  await assert.rejects(busy.click, /You took control/);
+  assert.deepEqual(busy.desk.sent, []);
+});
+
+test("selecting all in a box doesn't make its text follow another window", async (t) => {
+  for (const [keys, kept] of [
+    ["ctrl+a", true],
+    // That can open a window on purpose.
+    ["ctrl+n", false],
+  ]) {
+    const desk = await asked(t);
+    desk.api.asks = "never";
+    desk.under = () => "editor";
+    desk.places["notepad.exe"] = desk.places.editor;
+    const { press } = desk.driver;
+    desk.driver.press = (key) => {
+      press(key);
+      desk.frame++;
+      desk.front = desk.app = "notepad.exe";
+    };
+    await desk.api
+      .bound([
+        { action: "click", x: 500, y: 500 },
+        { action: "press", text: keys },
+        { action: "type", text: "music" },
+      ])
+      .catch(() => {});
+    const text = desk.sent.filter(([, value]) => value && value !== keys);
+    assert.equal(text.length === 0, kept);
+  }
+});
+
+test("a window that covers the place after the last picture doesn't get the click", async (t) => {
+  const desk = await asked(t);
+  desk.api.asks = "never";
+  let looks = 0;
+  desk.under = () => (++looks > 1 ? "notepad.exe" : "editor");
+  const said = await desk.api.bound([{ action: "click", x: 500, y: 500 }]);
+  assert.match(said, /Not done: the window in use wasn’t ready/);
+  assert.deepEqual(desk.sent, []);
 });
 
 test("no window in front for a moment doesn't pause the work", async (t) => {

@@ -219,6 +219,8 @@ class Guard {
     windowAt,
     anyFrame,
     untouched = () => false,
+    idle = () => false,
+    quiet = () => false,
     pressed = () => false,
     // How late a picture of the screen can be, in milliseconds.
     lag = 0,
@@ -248,6 +250,8 @@ class Guard {
       windowAt,
       anyFrame,
       untouched,
+      idle,
+      quiet,
       pressed,
       lag,
     });
@@ -1267,6 +1271,17 @@ class Guard {
       this.signal.throwIfAborted();
       now = await this.focused();
     }
+    // What they did before they asked is no takeover.
+    if (this.quiet() === true) return true;
+    // Another window can come forward without a counted click, such as by touch.
+    // It did so by itself only if nothing at all was used since the picture.
+    if (
+      seen &&
+      !(now && sameWindow(seen, now)) &&
+      this.idle(since ?? seen.at) === true &&
+      this.between(hands ?? seen, this.hands()) === null
+    )
+      return true;
     if (!seen || !now) {
       // Text could go anywhere then. A click goes to a place in the picture, so
       // it's enough that they did nothing since.
@@ -1277,7 +1292,9 @@ class Guard {
     }
     if (!sameWindow(seen, now)) return false;
     if (!keys(step)) return true;
-    if (keyArea(seen, now) === false) return false;
+    // A box can grow once it's clicked, as a search box does. It's still that one.
+    const same = !!seen.field && seen.field.id === now.field?.id;
+    if (!same && keyArea(seen, now) === false) return false;
     if ([seen, now].some((at) => at.clicks == null || at.strokes == null))
       return this.untouched(since ?? -Infinity);
     return seen.clicks === now.clicks && seen.strokes === now.strokes;

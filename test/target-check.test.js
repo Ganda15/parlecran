@@ -147,6 +147,9 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
     windowAt: async () => desk.window ?? null,
     untouched: async (since) => desk.quiet?.(since) ?? false,
     pressed: async (since) => desk.pressed?.(since) ?? false,
+    // Windows tells how long ago anything was used, touch included.
+    idle: (since) => desk.idle?.(since) ?? false,
+    quiet: () => desk.calm ?? false,
   });
   // The app does this with each picture for a request.
   const look = async () => {
@@ -1539,6 +1542,53 @@ test("what the person does while Opensky waits for calm counts too", async () =>
   desk.focus = chat;
   desk.draw("button", 60);
   assert.equal(await skip(desk, click), null);
+});
+test("a window that came forward while nothing was used is no takeover", async () => {
+  for (const [idle, clicks, again] of [
+    [true, 0, true],
+    // It can have been a touch, which isn't counted as a click.
+    [false, 0, false],
+    [true, 1, false],
+  ]) {
+    const desk = desktop();
+    await desk.look();
+    desk.draw("button", 60);
+    desk.idle = () => idle;
+    desk.focus = { window: "chat", frame: places.browser, field: search };
+    desk.clicks += clicks;
+    assert.equal(!!(await skip(desk, click)), again);
+  }
+});
+test("what the person did before they asked is no takeover", async () => {
+  for (const calm of [true, false]) {
+    const desk = desktop();
+    await desk.look();
+    // The picture is from before their click, and the request from after it.
+    desk.clicks++;
+    desk.focus = { window: "chat", frame: places.browser, field: search };
+    desk.draw("button", 60);
+    desk.calm = calm;
+    assert.equal(!!(await skip(desk, click)), calm);
+  }
+});
+test("a box that grows is still the same one, unless the person did something", async () => {
+  const wide = { ...search, x: search.x - 40, width: search.width + 80 };
+  const at = (field) => ({ window: "browser", frame: places.browser, field });
+  for (const [field, clicks, again] of [
+    [wide, 0, true],
+    [wide, 1, false],
+    [{ ...wide, id: "address" }, 0, false],
+  ]) {
+    const desk = desktop({ focus: at(search) });
+    await desk.look();
+    // The page redraws the box first, and then it gets wider.
+    desk.draw("search", 60);
+    const error = await desk.guard.before(type, fine).catch((e) => e);
+    assert.match(error.message, changed);
+    desk.focus = at(field);
+    desk.clicks += clicks;
+    assert.equal(!!(await desk.guard.lookAgain(error)), again);
+  }
 });
 test("a click that the AI needs again is no repeat, even if it showed nothing", async () => {
   // The box had the keyboard already, and nobody knows that, as on GNOME.

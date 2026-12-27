@@ -15,6 +15,9 @@ const levels = {
   // On-screen keyboards and screen readers have a little more than normal.
   503: normal + 0x10,
 };
+// Parts of a window, and windows that only bring others forward.
+const roots = { 111: 11 };
+const classes = { 15: "Shell_TrayWnd", 16: "Progman" };
 let front, below, moves, sent, wheels, asked, swapped;
 const open = new Set();
 beforeEach(() => {
@@ -73,7 +76,15 @@ const calls = {
   GetKeyboardLayout: () => 1,
   MapVirtualKeyExW: () => 30,
   GetAsyncKeyState: () => 0,
-  GetClassNameW: () => 0,
+  GetAncestor(window, kind) {
+    assert.equal(kind, 2);
+    return roots[window] ?? window;
+  },
+  GetClassNameW: (window, out) => {
+    const name = classes[window] ?? "";
+    out.write(name, "utf16le");
+    return name.length;
+  },
   GetGUIThreadInfo: () => 0,
 };
 const koffi = require.resolve("koffi");
@@ -192,4 +203,25 @@ test("a click stays a click when the mouse buttons are swapped", () => {
   assert.deepEqual(flags("left", 1), right);
   assert.deepEqual(flags("left", 2), [...right, ...right]);
   assert.deepEqual(flags("right", 1), left);
+});
+
+test("the window that gets a click is known, but not the taskbar, the desktop or Opensky", () => {
+  below = 111;
+  assert.equal(driver.under(spot), 11);
+  for (const window of [15, 16, null]) {
+    below = window;
+    assert.equal(driver.under(spot), null);
+  }
+  owners[17] = process.pid;
+  below = 17;
+  assert.equal(driver.under(spot), null);
+  delete owners[17];
+});
+
+test("a dialog belongs to the app that opened it", () => {
+  owners[18] = owners[11];
+  assert.equal(driver.sameApp(11, 11), true);
+  assert.equal(driver.sameApp(18, 11), true);
+  assert.equal(driver.sameApp(12, 11), false);
+  delete owners[18];
 });

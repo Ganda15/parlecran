@@ -121,13 +121,13 @@ class ScreenStream {
     }
   }
   async capture(signal, inline) {
-    let frame = await this.frame(this.continuous);
+    let frame = await this.frame(this.continuous, inline);
     // It's empty if the display or the request changed meanwhile. A request
     // that waits for a picture gets the next one.
     for (let i = 0; inline && frame === "" && i < 5; i++) {
       await delay(200, null, { signal }).catch(() => {});
       if (signal.aborted) return;
-      frame = await this.frame(this.continuous);
+      frame = await this.frame(this.continuous, inline);
     }
     // Matching pixels on two screens don't make them the same target.
     const unchanged = () =>
@@ -344,7 +344,8 @@ class Gemini {
           this.finishConnect = null;
           this.screen = new ScreenStream(
             // Whether somebody asked for something, or it's only listening.
-            (background) => this.frame(background, !!this.turn),
+            // `after` is for the picture that follows a step.
+            (background, after) => this.frame(background, !!this.turn, after),
             (data) => this.send(this.wire.image(data)),
             (e) => fail(e.message),
             this.displayVersion,
@@ -658,6 +659,11 @@ class Gemini {
     const hint = this.observe && (await this.observe(frame));
     if (this.turn !== turn) return;
     turn.invoke = this.bind?.(frame);
+    // The next answer is about this picture, and so is this screen.
+    if (turn.requestFrame) {
+      turn.requestFrame = frame;
+      turn.requestVersion = this.screen.version;
+    }
     return { data, hint };
   }
   async again(turn) {

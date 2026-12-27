@@ -659,6 +659,12 @@ const guard = new Guard({
     sawPointer(await cursor());
     return !driver.typing() && mouseMoved < since;
   },
+  // Windows tells how long ago anything was used, touch and Opensky's own input
+  // included, in whole seconds.
+  idle: unusedOnWindows,
+  // Whether the person surely did nothing since the request began, or since
+  // Opensky's last own input.
+  quiet: () => untouched() && unusedOnWindows(outset.hand.at),
   // Whether they surely pressed something since, and didn't just move the mouse.
   pressed: async (since) => {
     if (!driver.x11 || !parked) return false;
@@ -1975,6 +1981,11 @@ let outset = null;
 function begins() {
   outset = { token: epoch, hand: guard.hands(), own: {}, finds: 0 };
 }
+function unusedOnWindows(since) {
+  if (!windows) return false;
+  const used = performance.now() - powerMonitor.getSystemIdleTime() * 1000;
+  return used < since - 50;
+}
 function untouched() {
   if (outset?.token !== epoch || outset.touched) return false;
   const now = guard.hands();
@@ -1988,15 +1999,39 @@ function untouched() {
 function ownInput(own = {}) {
   if (outset?.token !== epoch) return;
   outset.touched ||= !untouched();
-  Object.assign(outset, { hand: guard.hands(), own, changed: true });
+  Object.assign(outset, { hand: guard.hands(), own, changed: true, finds: 0 });
+  picked = undefined;
 }
-// A page can open late and on another screen, and for a moment no window can be
-// in front. Nothing of the step was sent. If the person did nothing since the
-// request began, let the AI decide on a new picture. It only goes to another
-// screen if Opensky did something that could have brought that window there.
-async function findWindow(error, unsent) {
+// The request for which the AI chose a screen itself. It keeps seeing that one
+// until it clicks or opens something.
+let picked;
+// A page can open late, and on any screen. After Opensky did something, the next
+// picture shows the window in use, wherever that is now.
+let shifted;
+async function followWork() {
+  const token = epoch;
+  const ready = () =>
+    token === epoch &&
+    picked !== token &&
+    executing !== token &&
+    !numbers.active &&
+    !reviewing() &&
+    !guard.concurrent &&
+    !!outset?.changed &&
+    untouched();
+  if (!multiple() || !workScreen.automatic || !ready()) return;
+  const { signal } = guard;
+  const display = await windowDisplay(signal).catch(() => null);
+  if (display && !signal.aborted && ready() && workOn(display)) shifted = token;
+}
+// The window in use can be on another screen, such as when a page opens late or
+// the window in front closes, and for a moment no window can be in front.
+// Nothing of the step was sent. If the person did nothing since the request
+// began, let the AI decide on a new picture.
+async function findWindow(error, unsent, ran = []) {
   const no = (why) => ((error.held = why), null);
-  if (error?.message !== needsFocus || !multiple() || !workScreen.automatic)
+  const follows = multiple() && workScreen.automatic;
+  if (error?.message !== needsFocus || !(follows || error.elsewhere))
     return null;
   if (!unsent) return no("sent");
   if (guard.answered || windowOnly.active) return no("asked");
@@ -2009,9 +2044,16 @@ async function findWindow(error, unsent) {
     const display = await windowDisplay(signal);
     signal.throwIfAborted();
     if (guard.concurrent || bar.isFocused() || !untouched()) return no("input");
-    if (display && display.id !== from && !outset.changed) return no("other");
+    if (display && display.id !== from && !follows) return no("other");
     if (display) {
       outset.finds++;
+      // Only a click into a box went out, and the keys for it are missing. The
+      // AI needs that same click again, so it's no repeat.
+      const again =
+        ran.length > 0 &&
+        ran.every(({ action }) => action === "click") &&
+        ["type", "press"].includes(unsent.action);
+      if (again && guard.capture) guard.capture.unsent = true;
       // What was read from the last picture says nothing about this window.
       if (display.id === from) guard.moved();
       else workOn(display);
@@ -2073,16 +2115,20 @@ function lookAtScreen(number) {
   const here = "screen " + number + " (" + found.place + ")";
   if (found.id === shared().id) return "This is already " + here + ".";
   // A picture of another screen says nothing about the last click.
-  if (guard.uncertain)
+  // What it just opened can be on the other screen, though.
+  if (guard.uncertain && !(ownChange?.token === epoch && ownChange.opened))
     return "Not changed. Check the last step on this screen first.";
   numbers.clear();
   workOn(screen.getAllDisplays().find((d) => d.id === found.id));
-  placed = epoch;
+  placed = picked = epoch;
   ownChange = { token: epoch, hand: { ...guard.hands(), own: {} } };
   return (
     "You now see " +
     here +
-    ". Positions are on this screen. If the window in use is on another screen, only buttons can be clicked here. Before you type, press keys or scroll here, ask the person to click the window first."
+    ". Positions are on this screen. " +
+    (ownPointer
+      ? "To use a window here, click in it first. After that you can type, press keys and scroll there."
+      : "If the window in use is on another screen, only buttons can be clicked here. Before you type, press keys or scroll here, ask the person to click the window first.")
   );
 }
 const screenGuide = () => {
@@ -2771,7 +2817,7 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
       const said =
         again &&
         (lost
-          ? await findWindow(error, unsent)
+          ? await findWindow(error, unsent, ran)
           : await guard.lookAgain(error, ran, unsent));
       if (!said || token !== epoch) {
         if (ai && !lost) error.held = guard.refused;
@@ -2805,6 +2851,11 @@ function frontNow() {
   const window = process.platform === "win32" && driver.active();
   return window && !driver.passing?.(window) ? window : null;
 }
+// Keys that only move or select inside a box, so no window comes forward.
+const staysIn = (keys) =>
+  /^(?:(?:ctrl|shift)\+)*(?:a|left|right|up|down|home|end|backspace|delete)$/i.test(
+    String(keys).replace(/control/i, "ctrl"),
+  );
 // The window that has the keyboard, once Windows has finished moving it.
 const inFront = (check, expected) =>
   foreground(driver.active, check, delay, {
@@ -2917,6 +2968,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     steering = false;
   let atApp,
     typedIn,
+    clickedIn = null,
     returned,
     last = await position(),
     result = "";
@@ -3011,6 +3063,22 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       workScreen.automatic &&
       !guard.concurrent &&
       untouched();
+    // What the picture shows can be clicked, also if the window in use is on
+    // another screen. The click brings its window forward, like the person's own
+    // would. If they did something since the request began, they may be busy
+    // there.
+    const reachable = () =>
+      ownPointer &&
+      split &&
+      !localOnly &&
+      !windowOnly.active &&
+      workScreen.automatic &&
+      a.includes("click") &&
+      s.x != null &&
+      !guard.concurrent &&
+      // What it just opened there has to be seen first.
+      (picked === token || !(ownChange?.token === token && ownChange.opened)) &&
+      untouched();
     aims = {
       keys:
         localOnly || s.x == null || !(a === "scroll" || a.includes("click")),
@@ -3025,16 +3093,16 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
           throw error;
         }));
       signal.throwIfAborted();
+      if (free ? away !== false : away && a !== "click" && reachable()) {
+        anywhere = true;
+        away = false;
+      }
       // A button behind the window in use can be pressed where it is.
       if (away && !localOnly && a !== "click" && (await backToWindow())) {
         relocated(index);
         result =
-          "Not done: the window in use is on another display. The next image shows that display. Send the step again if it belongs there.";
+          "Not done: the window in use is on another display. The next image shows that display. Send the step again if it belongs there. To use a window on another screen, look at that screen and click in the window first.";
         break;
-      }
-      if (free && away == null) {
-        anywhere = true;
-        away = false;
       }
       // On Linux there's only one pointer, and no way to press a button in a
       // window behind the one in use.
@@ -3085,6 +3153,17 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     if (typedIn && target && target !== typedIn)
       throw Error("Paused · The target changed. Ask again.");
     if (a.includes("click") || a === "open" || a === "press") typedIn = null;
+    // Another window can come forward right after a click. The keys that follow
+    // were meant for the window that was clicked.
+    if (
+      clickedIn &&
+      target &&
+      ["type", "press"].includes(a) &&
+      !driver.sameApp(target, clickedIn)
+    )
+      throw Object.assign(Error(needsFocus), { elsewhere: true });
+    if (a !== "type" && a !== "wait" && !(a === "press" && staysIn(s.text)))
+      clickedIn = null;
     // A wait or a workflow lookup can separate the launch from the first
     // input. Check the app again once that input has its own target.
     if (physical && atApp) {
@@ -3119,12 +3198,20 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     const p =
       s.x != null && (a === "move" || pointerInput) && gridPoint(bounds, s);
     const shown = ownPointer && p ? showPointer(s, p, bounds) : null;
+    const prepared = () =>
+      guard.before(s, check, { requireReview: !!resolveStep, background });
     const before = localOnly
       ? {}
-      : await guard.before(s, check, {
-          requireReview: !!resolveStep,
-          background,
+      : await prepared().catch((error) => {
+          // It's no button that can be pressed where it is.
+          if (!background || error?.message !== needsFocus || !reachable())
+            throw error;
+          background = away = false;
+          anywhere = true;
+          return prepared();
         });
+    const calm = driver.clicks?.();
+    let ground = null;
     if (token !== epoch) throw Error("Cancelled");
     if (windowOnly.active && a === "click" && !before.pressed)
       throw Error(unsupported);
@@ -3167,6 +3254,16 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       if (before.confirm) await before.confirm(place);
       signal.throwIfAborted();
       checkCapture?.();
+      // The last look at the windows can take a moment. If the person clicked
+      // meanwhile, this click could land in the window that they chose.
+      if (!localOnly && driver.clicks?.() !== calm)
+        throw Error("Paused · You took control");
+      clickedIn = driver.under?.(place) ?? null;
+      // Another window can cover the place right after the last picture.
+      if (ground && clickedIn && !driver.sameApp(clickedIn, ground)) {
+        clickedIn = null;
+        throw Object.assign(Error(needsFocus), { elsewhere: true });
+      }
       const double = a === "double_click" ? 2 : 1;
       // Windows tells that a button went down, not how often.
       starts({ clicks: mac ? double : 1 });
@@ -3272,7 +3369,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         if (relocated(index)) break;
         continue;
       }
-      ownChange = { token, hand };
+      ownChange = { token, hand, opened: true };
       await verify();
       if (guard.unverified) break;
       continue;
@@ -3295,6 +3392,8 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       )
         await delay(35);
       if (a.includes("click") && !localOnly) {
+        // The next picture still has to look right with this window there.
+        ground = driver.under?.(pointer.toScreen(at)) ?? null;
         await guard.recheck(before, s);
         if (mac) {
           // Nothing comes forward while they are dragging.
@@ -3697,8 +3796,17 @@ function connect() {
       return inPlace(() => runWorkflow(text, true));
     },
     controlRefs: namesShared(),
-    observe: (frame, share = true) =>
-      guard.observe(frame, share && namesShared()),
+    observe: async (frame, share = true) => {
+      const hint = await guard.observe(frame, share && namesShared());
+      if (!share || shifted !== epoch) return hint;
+      shifted = undefined;
+      return [
+        "The window in use is on another display now. This image shows that display.",
+        hint,
+      ]
+        .filter(Boolean)
+        .join("\n");
+    },
     bind: (frame) => {
       const bound = bindScreen(frame, {
         display: left.pictures.includes(frame) ? left.display : shared(),
@@ -3811,11 +3919,12 @@ function connect() {
       progress(text);
     },
     displayVersion: () => displayVersion,
-    frame: async (background = false, working = false) => {
+    frame: async (background = false, working = false, after = false) => {
       const token = epoch;
       // A live conversation follows the person too, but only between requests.
       if (background !== true) await followScreen();
       else if (!working && idleDisplay()) await followScreen({ idle: true });
+      else if (working && after) await followWork();
       if (token !== epoch || reviewing()) return "";
       const version = displayVersion;
       // Keep the sharing indicator and Stop button visible between commands.
