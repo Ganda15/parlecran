@@ -26,6 +26,8 @@ const {
   reconnected,
   unseenYet,
   misheard,
+  earlier,
+  fromEarlier,
   lookAgain,
 } = require("./gemini-wire");
 const { liveModels } = require("./providers");
@@ -404,6 +406,9 @@ class Gemini {
   }
   begin(spoken = false) {
     this.turn?.controller.abort();
+    // What was asked before. It's only kept here, and only the last few.
+    const old = this.latest?.request ?? this.latest?.heard;
+    if (old?.trim()) this.before = [...(this.before ?? []), old].slice(-12);
     const turn = (this.turn = {
       spoken,
       checks: 0,
@@ -413,6 +418,7 @@ class Gemini {
       reply: "",
       controller: new AbortController(),
     });
+    this.latest = turn;
     this.loud = 0;
     this.began?.();
     this.arm();
@@ -819,10 +825,30 @@ class Gemini {
         throw Error("A pointing request can only draw a marker.");
       } else batches[0] = [first];
     }
+    // Google keeps the whole talk in mind. It can go on with an earlier request
+    // that often follows this one. Nothing ran yet, so it hears that once.
+    const now = turn.request ?? turn.heard;
+    if (this.direct && !turn.earlier && this.before) {
+      const text = batches
+        .flat()
+        .find(
+          (s) => s.action === "type" && fromEarlier(s.text, now, this.before),
+        )?.text;
+      if (text) {
+        turn.earlier = true;
+        const why = earlier(text, now);
+        return this.decideAgain(turn, calls, "earlier", why, nextStep(now));
+      }
+    }
     // Live providers can retry an action with a new call ID before the
     // updated screen arrives. Don't apply an identical input twice.
-    const comparison = batches.map(
-      (steps) => turn.invoke?.forComparison?.(steps) ?? steps,
+    // An answer this fast can't be about the new picture yet, so a second
+    // window stays open.
+    const fast = performance.now() - (turn.viewed ?? -Infinity) < 400;
+    const comparison = batches.map((steps) =>
+      (turn.invoke?.forComparison?.(steps) ?? steps).map((s) =>
+        fast && s.closed ? { ...s, closed: turn.closed } : s,
+      ),
     );
     const repeat =
       !wrong &&
@@ -839,6 +865,7 @@ class Gemini {
     if (!wrong) {
       turn.previous = comparison;
       turn.skipped = repeat;
+      turn.closed = comparison.flat().find((s) => s.closed != null)?.closed;
     }
     turn.pending = ids;
     turn.toolTurn = this.direct;
@@ -924,7 +951,8 @@ class Gemini {
       turn.again = 0;
       const whole = turn.request ?? turn.heard;
       turn.asked =
-        this.direct && severalParts(whole) ? nextPart(whole) : nextStep;
+        this.direct && severalParts(whole) ? nextPart(whole) : nextStep(whole);
+      turn.viewed = performance.now();
       // The answer that asked for these steps may still be going on.
       turn.handed = turn.toolTurn;
       for (const message of this.wire.results(
@@ -939,7 +967,13 @@ class Gemini {
     }
   }
   // Nothing of this step ran. The AI hears why and gets a new picture.
-  async decideAgain(turn, calls, note, reason, asked = nextStep) {
+  async decideAgain(
+    turn,
+    calls,
+    note,
+    reason,
+    asked = nextStep(turn.request ?? turn.heard),
+  ) {
     this.note?.(note);
     turn.pending = new Set(calls.map(({ id }) => id));
     turn.toolTurn = true;

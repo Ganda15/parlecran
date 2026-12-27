@@ -2383,3 +2383,158 @@ test("no name or text of the control is kept", async () => {
   const seen = await desk.guard.observation.focus;
   assert.doesNotMatch(JSON.stringify(seen), /secret/);
 });
+
+// A browser window with a page below its tabs, and a video in that page.
+const page = {
+  id: "page",
+  ...box(places.browser.x, places.browser.y + 60, 1200, 800),
+};
+places.tabs = box(20, 32, 600, 24);
+places.dialog = box(300, 300, 600, 200);
+const watching = (options = {}) =>
+  lively({
+    focus: { window: "browser", frame: places.browser, field: page },
+    moves: ["video"],
+    known: false,
+    ...options,
+  });
+// The AI looks again and chooses the same key, as often as it's asked to.
+async function insists(desk, text, between = () => {}) {
+  const step = { action: "press", text, effect: "none" };
+  for (let i = 0; ; i++) {
+    const error = await desk.guard.before(step, fine).then(
+      () => null,
+      (e) => e,
+    );
+    if (!error) return { sent: true, looks: i };
+    if (!(await desk.guard.lookAgain(error)))
+      return { sent: false, looks: i, why: desk.guard.refused };
+    await desk.look();
+    between(desk);
+  }
+}
+test("a window can be closed while a video plays in it", async () => {
+  for (const text of ["primary+w", "primary+shift+w", "alt+f4", "Ctrl+W"])
+    // It never stands still, or it does so now and then.
+    for (const calm of [Infinity, 6])
+      assert.deepEqual(
+        await insists(await watching({ calm }), text),
+        { sent: true, looks: 0 },
+        text,
+      );
+});
+test("a closing key stops when it would close something else", async () => {
+  const other = { window: "mail", frame: places.browser, field: page };
+  for (const [what, change] of Object.entries({
+    // Another tab, by its title.
+    tab: (desk) => desk.draw("tabs", 90),
+    window: (desk) => (desk.focus = other),
+    click: (desk) => {
+      desk.clicks++;
+      desk.focus = other;
+    },
+  })) {
+    const desk = await watching();
+    change(desk);
+    const step = { action: "press", text: "primary+w", effect: "none" };
+    await assert.rejects(desk.guard.before(step, fine), changed, what);
+  }
+});
+test("a key for a video is sent once the AI saw it move", async () => {
+  for (const text of ["k", "space"])
+    assert.deepEqual(await insists(await watching(), text), {
+      sent: true,
+      looks: 1,
+    });
+});
+test("Enter, text and another key still wait for a page that stands still", async () => {
+  assert.equal((await insists(await watching(), "enter")).sent, false);
+  const desk = await watching();
+  await assert.rejects(desk.guard.before(type, fine), changed);
+  // What it saw move was about the first key only.
+  const again = await watching();
+  const key = (text) => ({ action: "press", text, effect: "none" });
+  const error = await again.guard.before(key("k"), fine).catch((e) => e);
+  assert(await again.guard.lookAgain(error));
+  await again.look();
+  await assert.rejects(again.guard.before(key("delete"), fine), changed);
+});
+test("a key for a video stops when the title or the person changed something", async () => {
+  const cases = {
+    tab: (desk) => desk.draw("tabs", 90),
+    click: (desk) => desk.clicks++,
+    key: (desk) => desk.strokes++,
+    box: (desk) => (desk.focus = { ...desk.focus, field: search }),
+  };
+  for (const [what, change] of Object.entries(cases))
+    assert.equal(
+      (await insists(await watching(), "k", change)).sent,
+      false,
+      what,
+    );
+});
+test("a browser that names only its window for a moment is asked again", async () => {
+  const desk = await watching();
+  const whole = desk.focus;
+  const step = { action: "press", text: "k", effect: "none" };
+  const error = await desk.guard.before(step, fine).catch((e) => e);
+  assert(await desk.guard.lookAgain(error));
+  await desk.look();
+  desk.focus = { ...whole, field: null };
+  desk.waits = 0;
+  desk.onWait = () => (desk.focus = whole);
+  await desk.guard.before(step, fine);
+  assert.equal(desk.waits, 1);
+});
+test("a picture from just before the request still tells who had the keyboard", async () => {
+  const taken = async (change = () => {}) => {
+    const desk = await watching();
+    let front = "browser";
+    desk.guard.reset(true);
+    const frame = desk.picture();
+    desk.guard.glimpse(frame, front, desk.guard.hands());
+    front = change(desk) ?? front;
+    desk.guard.reset(true);
+    desk.guard.recall(() => front, frame);
+    await desk.guard.observe(frame);
+    return (await desk.guard.observation.focus)?.window;
+  };
+  assert.equal(await taken(), "browser");
+  // Nobody knows once another window came forward or the person did something.
+  assert.equal(await taken(() => "mail"), undefined);
+  assert.equal(await taken((desk) => void desk.clicks++), undefined);
+  assert.equal(await taken((desk) => void desk.strokes++), undefined);
+});
+test("the same key closes a second window, but not the first one twice", async () => {
+  const desk = await watching();
+  const { guard } = desk;
+  const steps = [{ action: "press", text: "alt+f4", effect: "none" }];
+  const bound = () => guard.bind(guard.observation.frame, async () => "");
+  const first = bound().forComparison(steps);
+  assert.deepEqual(bound().forComparison(steps), first);
+  await guard.before(steps[0], fine);
+  desk.draw("tabs", 90);
+  desk.draw("dialog", 90);
+  await guard.after(steps[0], null, { settle: true });
+  await desk.look();
+  assert.notDeepEqual(bound().forComparison(steps), first);
+  const other = [{ action: "press", text: "k", effect: "none" }];
+  assert.deepEqual(bound().forComparison(other), other);
+});
+test("a picture whose window couldn't be named at once is asked about again", async () => {
+  const desk = await watching();
+  const whole = desk.focus;
+  desk.focus = null;
+  desk.waits = 0;
+  desk.onWait = () => (desk.focus = whole);
+  await desk.look();
+  assert.equal((await desk.guard.observation.focus).window, "browser");
+  // Still only a few times, for the next picture.
+  desk.draw("clock", 5);
+  desk.focus = null;
+  desk.waits = 0;
+  desk.onWait = () => {};
+  await desk.look();
+  assert.equal(await desk.guard.observation.focus, null);
+  assert(desk.waits <= 2);
+});

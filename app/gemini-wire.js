@@ -7,7 +7,7 @@ const { instructions } = require("./realtime");
 // People speak with an accent, and say an English name the French or the Tamil
 // way. The meaning and the screen tell more than the exact sounds.
 const accents =
-  "\nThe person may speak with an accent, mix languages, search for a word or say a name in their own way. Go by the meaning, the conversation and the screen more than by the exact sounds. A word that sounds close to an app, a site or something on the screen most likely means that. If the person corrects you, do what they meant. Only if two meanings are still likely and the wrong one would matter, ask one short question that names both.";
+  "\nThe person may speak with an accent, mix languages, search for a word or say a name in their own way. To understand a word, go by the meaning, the conversation and the screen more than by the exact sounds. A word that sounds close to an app, a site or something on the screen most likely means that. If the person corrects you, do what they meant. Only if two meanings are still likely and the wrong one would matter, ask one short question that names both.";
 // Names that people often say and that sound different in each language. The
 // list is the same for everybody and says nothing about this computer.
 const names =
@@ -25,18 +25,28 @@ function hearingHints(...languages) {
   };
 }
 
+// One talk holds many requests. Without this, the AI can take what usually came
+// next for a part of the new one, such as the search after “open YouTube”.
+const oneRequest =
+  "\nEach request stands on its own. What the person asked before is finished, even if it usually comes next. Never add a step from an earlier request, such as a search or a video, unless the new one asks for it. If they only ask to open an app or a website, open it and stop there.";
+
 function prompt(preferences) {
   return (
     instructions +
     accents +
+    oneRequest +
     "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence.\nUser preferences: " +
     (preferences || "")
   );
 }
 
 // What goes with the picture after a step.
-const nextStep =
-  "The screen after that step. Don’t repeat what the result says was sent. If nothing is left to do, answer in one short sentence. Otherwise do the next step.";
+const nextStep = (request) =>
+  "The screen after that step. " +
+  (request?.trim()
+    ? "The request now is " + quoted(request) + ". "
+    : "Only the last request counts. ") +
+  "Don’t go on with an earlier request unless this one asks for it. Don’t repeat what the result says was sent. If this request is done, answer in one short sentence and stop. Otherwise do only its next step.";
 // A request with more than one part, such as “open Chrome and look for a hotel”.
 // Gemini tends to stop after the first part and ask what to do next.
 const parts =
@@ -48,7 +58,7 @@ const quoted = (text) => "“" + text.trim().slice(0, 600) + "”";
 const nextPart = (request) =>
   "The screen after that step. The whole request was " +
   quoted(request) +
-  ". Don’t repeat what the result says was sent. If a part of it is still missing, do that part now, without speaking first. Only when every part is done, answer in one short sentence. Never ask what to do next.";
+  ". Nothing from an earlier request belongs to it. Don’t repeat what the result says was sent. If a part of it is still missing, do that part now, without speaking first. Only when every part is done, answer in one short sentence. Never ask what to do next.";
 const wholeRequest = (request) =>
   "This is the screen now. The whole request was " +
   quoted(request) +
@@ -80,6 +90,33 @@ const misheard = (words) =>
   "Not sent. The words were written down as " +
   quoted(words) +
   ", and this step doesn’t do that. If those words are right, do exactly that. If the person said something else, ask in one short sentence what they meant.";
+// Text that was said for an earlier request, and isn't in this one.
+const earlier = (text, request) =>
+  "Not sent. " +
+  quoted(text) +
+  " belongs to an earlier request, which is finished. The request now is " +
+  quoted(request) +
+  ". Do only that, and stop if it’s done. Send this step again only if this request really asks for it.";
+// The words of a text, without accents, so that “cafe” is “café”.
+const wordsOf = (text) =>
+  (text ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 2);
+// Whether all of these words come from one earlier request, and none from this
+// one.
+function fromEarlier(text, request, before) {
+  const said = wordsOf(text),
+    now = new Set(wordsOf(request));
+  if (!said.length || !now.size || said.some((word) => now.has(word)))
+    return false;
+  return before.some((old) => {
+    const known = new Set(wordsOf(old));
+    return said.every((word) => known.has(word));
+  });
+}
 const lookAgain =
   "Your step was not sent, the result says why. This is the screen now. Go on from there.";
 
@@ -181,7 +218,7 @@ function google(
     // Google shrinks a picture inside of a result to a thumbnail, without
     // saying so. The next click then misses by far. So the results wait
     // silently for the picture, which arrives in full as its own turn.
-    results: (calls, data, finished = false, text = nextStep) => {
+    results: (calls, data, finished = false, text = nextStep()) => {
       for (const call of calls) call.scheduling = "SILENT";
       const results = { toolResponse: { functionResponses: calls } };
       return finished ? [results] : [results, turn(text, data)];
@@ -320,5 +357,7 @@ module.exports = {
   hearingHints,
   unseenYet,
   misheard,
+  earlier,
+  fromEarlier,
   lookAgain,
 };

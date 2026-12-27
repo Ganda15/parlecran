@@ -1,8 +1,9 @@
-// The whole way from three spoken requests to the open video, one after the
-// other: “Open YouTube”, “Search for relaxing music”, “Play the first video”.
-// The app and its Google connection are the real ones. The person, the PC with
-// its windows and the AI are made up. Windows can come forward by themselves,
-// pages load late and on any screen, and the person clicks around in between.
+// Whole talks: “Open YouTube”, “Search for relaxing music”, “Play the first
+// video”, and then “Pause the video”, “Open YouTube” again and “Close the
+// window”. The app and its Google connection are the real ones. The person, the
+// PC with its windows and the AI are made up. Windows can come forward by
+// themselves, pages load late and on any screen, a video never stands still, the
+// person clicks around in between, and the AI can slip back into an old request.
 //
 // To play others: FROM=100 TO=200 OPT='{"screens":3}' SHOW=1 node --test …
 // One clock for the whole app, also in the parts that make their own timers.
@@ -334,7 +335,9 @@ function desktop(t, { locale = "en", gap = 8, access, Socket, mode } = {}) {
     "./controls/review": {
       reviewing: () => false,
       reviewCount: () => 0,
-      patchMatches: (a, b, step) => state.patchMatches?.(a, b, step) ?? a === b,
+      patchMatches: (a, b, ...where) =>
+        state.patchMatches?.(a, b, ...where) ?? a === b,
+      movement: (...where) => state.movement(...where),
       async approve(proposal, __, { onShortcut }) {
         state.proposal = proposal;
         state.asked = true;
@@ -502,6 +505,8 @@ function nearest(displays, { x, y, width, height }) {
   return displays.toSorted((a, b) => shared(b) - shared(a))[0];
 }
 const { startApps: installed } = require("../app/start-apps");
+const keysHere = require("../app/commands").closing;
+if (keysHere) keysHere.platform = "win32";
 installed.platform = "win32";
 installed.asked = Date.now();
 installed.load = () => Promise.resolve();
@@ -643,7 +648,15 @@ async function session(t, n, opt = {}) {
   });
   const parts = (w) => {
     if (!w.page) return [];
-    const list = [{ name: "address", ...rel(w, 0.1, 0.045, 0.5, 0.03) }];
+    const list = [
+      { name: "address", ...rel(w, 0.1, 0.045, 0.5, 0.03) },
+      { name: "x", ...rel(w, 0.95, 0.01, 0.04, 0.025) },
+    ];
+    if (w.page === "video")
+      list.push(
+        { name: "player", ...rel(w, 0.02, 0.16, 0.6, 0.6) },
+        { name: "caption", ...rel(w, 0.02, 0.78, 0.6, 0.04) },
+      );
     if (w.page !== "blank") {
       list.push({
         name: "search",
@@ -654,7 +667,10 @@ async function session(t, n, opt = {}) {
     }
     return list;
   };
+  const pace = pick(150, 900, 2500); // Some videos hardly move.
   const showing = (w) => ({
+    moves: w.page === "video" && !w.paused ? Math.floor(desk.now / pace) : 0,
+    paused: !!w.paused,
     id: w.id,
     page: w.page,
     v: w.v,
@@ -674,13 +690,7 @@ async function session(t, n, opt = {}) {
     }
     if (kind === "zoom")
       return { image: enc({ d, seen }), frame: enc({ d, seen }) };
-    return enc({
-      d,
-      seen,
-      tick: seen.some((w) => w.page === "video")
-        ? Math.floor(desk.now / 200)
-        : 0,
-    });
+    return enc({ d, seen });
   };
   desk.patchMatches = (a, b, step, area) => {
     const ok = same(a, b, step, area);
@@ -705,7 +715,7 @@ async function session(t, n, opt = {}) {
       );
     return ok;
   };
-  const same = (a, b, step) => {
+  const same = (a, b, step, area) => {
     if (a === b) return true;
     const [p, q] = [dec(a), dec(b)];
     if (!p || !q || p.d !== q.d) return false;
@@ -721,6 +731,7 @@ async function session(t, n, opt = {}) {
             : [
                 w.parts.find((o) => o.name === name),
                 name === "video" ? null : [w.focus, w.typed],
+                name === "player" ? w.moves : 0,
               ],
         ],
       );
@@ -731,9 +742,57 @@ async function session(t, n, opt = {}) {
       const name = u?.parts.find((o) => inside(o, x, y))?.name;
       return look(u, name ?? "none") === look(v, name ?? "none");
     }
-    if (step?.action === "type" || step?.action === "press")
-      return look(p.seen[0], "search") === look(q.seen[0], "search");
+    // Before a key: one box, the title bar, or everything down to the window.
+    if ((step?.action === "type" || step?.action === "press") && area) {
+      const x = (p.d - 1) * W + area.x + area.w / 2,
+        y = area.y + Math.min(area.h, 34) / 2;
+      const upTo = (s) => {
+        const i = s.seen.findIndex((w) => inside(w.frame, x, y));
+        return i < 0
+          ? null
+          : s.seen
+              .slice(0, i + 1)
+              .filter((w, j) => j === i || w.frame.y < area.y + area.h);
+      };
+      const [u, v] = [upTo(p), upTo(q)];
+      if (!u || !v) return false;
+      const small = (l) => {
+        const w = l.at(-1);
+        return area.field
+          ? [
+              w.id,
+              w.frame,
+              w.page,
+              w.parts.find((o) => inside(o, x, area.y + area.h / 2)),
+              w.typed,
+            ]
+          : area.h <= 34
+            ? [w.id, w.frame, w.page]
+            : l;
+      };
+      return JSON.stringify(small(u)) === JSON.stringify(small(v));
+    }
     return JSON.stringify(p.seen) === JSON.stringify(q.seen);
+  };
+  desk.movement = (step, area) => {
+    let last,
+      n = 0,
+      lively = 0,
+      rounds = 0,
+      any = false;
+    return (frame) => {
+      if (last !== undefined && !same(last, frame, step, area)) any = true;
+      last = frame;
+      if (++n % 2 || n < 3) return undefined;
+      rounds++;
+      if (any) lively++;
+      else return null;
+      any = false;
+      if (rounds - lively > 1) return null;
+      return lively < 3
+        ? undefined
+        : { itself: true, spot: () => false, rest: () => true };
+    };
   };
   desk.lag = () => between(20, slow);
   desk.focusLag = () => between(2, slow / 2);
@@ -753,11 +812,14 @@ async function session(t, n, opt = {}) {
     return { window: w.id, frame: w.frame, field: chance(0.05) ? null : field };
   };
   const soon = (max, fn, min = 0) => desk.later(between(min, max), fn);
+  const pages = [];
   const loads = (w, page) => {
+    pages.push(page);
     soon(
       900,
       () => {
         w.page = page;
+        w.paused = false;
         w.focus = null;
         w.wide = false;
         w.typed = "";
@@ -805,6 +867,18 @@ async function session(t, n, opt = {}) {
     const hit = parts(w).find((o) => inside(o, at.x, at.y));
     if (!w.page) return;
     if (hit?.name === "video") return loads(w, "video");
+    if (hit?.name === "x") return shut(w);
+    if (hit?.name === "caption")
+      return void soon(80, () => {
+        w.focus = null;
+        w.v++;
+      });
+    if (hit?.name === "player")
+      return void soon(150, () => {
+        w.paused = !w.paused;
+        w.focus = null;
+        w.v++;
+      });
     const focus = hit ? hit.name : null;
     soon(120, () => {
       w.focus = focus;
@@ -816,6 +890,19 @@ async function session(t, n, opt = {}) {
         });
     });
   };
+  const shut = (w) =>
+    soon(
+      300,
+      () => {
+        if (!byId(w.id)) return;
+        say("CLOSED", w.id);
+        windows.splice(windows.indexOf(w), 1);
+        closed.push(w.id);
+        if (front === w.id && windows[0]) goes(windows[0].id);
+      },
+      20,
+    );
+  const closed = [];
   let where = { x: 0, y: 0 };
   desk.under = (at) =>
     windows.find((o) => inside(o.frame, at.x, at.y))?.id ?? null;
@@ -838,7 +925,14 @@ async function session(t, n, opt = {}) {
     say("PRESS", key, front);
     lands("press", w);
     desk.sent.push([front, key]);
+    if (key === "alt+f4") return shut(w);
     if (!w?.page) return;
+    if (/^(primary|ctrl)\+w$/.test(key)) return shut(w);
+    if (/^(k|space)$/.test(key) && !w.focus && w.page === "video")
+      return void soon(150, () => {
+        w.paused = !w.paused;
+        w.v++;
+      });
     if (/l$/.test(key) && key.length > 1 && key !== "enter") {
       w.focus = "address";
       w.typed = "";
@@ -867,23 +961,56 @@ async function session(t, n, opt = {}) {
   ];
   const grouped = chance(0.6),
     direct = chance(0.6);
-  const met = (k) => {
+  const kindOf = (text) =>
+    ["open", "search", "play", "pause", "close"].find((w) =>
+      text.toLowerCase().startsWith(w),
+    );
+  const kinds = requests.map(kindOf),
+    number = { open: 0, search: 1, play: 2, pause: 3, close: 4 };
+  const shuts = pick("alt+f4", "primary+w", "x"),
+    stops = pick("k", "space", "player");
+  const met = (n) => {
+    const k = number[kinds[n]];
     const w = byId("chrome.exe");
-    return k === 0
-      ? w && ["youtube", "results", "video"].includes(w.page)
-      : k === 1
-        ? w &&
-          ["results", "video"].includes(w.page) &&
-          w.query === "relaxing music"
-        : w?.page === "video";
+    return k === 4
+      ? !w
+      : k === 3
+        ? !!w?.paused
+        : k === 0
+          ? w && ["youtube", "results", "video"].includes(w.page)
+          : k === 1
+            ? w &&
+              ["results", "video"].includes(w.page) &&
+              w.query === "relaxing music"
+            : w?.page === "video";
   };
   let id = 0;
   const E = "none";
   const plan = (st) => {
     const pic = st.seen;
     if (!pic) return { wait: true };
-    const c = pic.seen.find((w) => w.page),
-      k = st.k;
+    const c = pic.seen.find((w) => w.page);
+    if (/earlier request/.test(st.told)) st.habit = false;
+    let k = number[kinds[st.k]];
+    // It can slip back into what usually came next.
+    if (st.habit && k === 0 && c && c.page !== "blank") {
+      if (
+        /earlier request/.test(st.told) ||
+        (/earlier request/.test(st.asked ?? "") && !st.stubborn)
+      )
+        st.habit = false;
+      else if (!st.opened) {
+        st.opened = true;
+        return { steps: [{ action: "open", text: "youtube", effect: E }] };
+      } else if (c.page === "youtube") {
+        st.old = true;
+        k = 1;
+      } else if (st.old) {
+        if (c.page === "video") return { say: "Here is relaxing music." };
+        k = 2;
+      } else if (st.waits++ < 6)
+        return { steps: [{ action: "wait", effect: E }] };
+    }
     // Which box has the keyboard shows only in the window in front.
     const focus =
       c === pic.seen[0] && !/click the box/i.test(st.told) ? c?.focus : null;
@@ -911,6 +1038,7 @@ async function session(t, n, opt = {}) {
       st.other = 0;
       st.lost = (st.lost ?? 0) + 1;
       if (st.lost > 4) return { say: "I can’t find the browser." };
+      if (k > 2) return { steps: [{ action: "wait", effect: E }] };
       if (!st.reopened) {
         st.reopened = st.opened = true;
         st.looks = 0;
@@ -922,6 +1050,73 @@ async function session(t, n, opt = {}) {
       }
       return { steps: [{ action: "wait", effect: E }] };
     };
+    if (/window in use is on another display/.test(st.told)) st.far = true;
+    const into = () => {
+      const q = spot("caption") ?? spot("address");
+      st.far = false;
+      st.told = "";
+      return { steps: [{ action: "click", ...q, effect: E }] };
+    };
+    if (
+      k > 2 &&
+      st.far &&
+      c &&
+      c !== undefined &&
+      (spot("address") ?? spot("player")) &&
+      !(k === 4 && shuts === "x")
+    )
+      return into();
+    if (k === 4) {
+      if (!c && st.far && !closed.length) return look();
+      if (!c) {
+        if (closed.length || (st.other ?? 0) >= S - 1)
+          return { say: "It’s closed." };
+        return look();
+      }
+      const at = spot("x");
+      if ((shuts === "x" || c !== pic.seen[0]) && at)
+        return { steps: [{ action: "click", ...at, effect: E }] };
+      if (c !== pic.seen[0]) {
+        const p = spot("address") ?? spot("player");
+        return p ? { steps: [{ action: "click", ...p, effect: E }] } : look();
+      }
+      return {
+        steps: [
+          {
+            action: "press",
+            text: shuts === "x" ? "alt+f4" : shuts,
+            effect: E,
+          },
+        ],
+      };
+    }
+    if (k === 3) {
+      if (!c) return look();
+      if (c.paused) return { say: "It’s paused." };
+      const at = spot("player");
+      const by =
+        stops === "player" && !/not sent|not done/i.test(st.told)
+          ? "player"
+          : stops === "player"
+            ? "k"
+            : stops;
+      if (by === "player" && at)
+        return { steps: [{ action: "click", ...at, effect: E }] };
+      if (c !== pic.seen[0]) {
+        const p = spot("x") && c.parts.find((o) => o.name === "address");
+        const q = p && spot("address");
+        return at
+          ? { steps: [{ action: "click", ...at, effect: E }] }
+          : q
+            ? { steps: [{ action: "click", ...q, effect: E }] }
+            : look();
+      }
+      return {
+        steps: [
+          { action: "press", text: by === "player" ? "k" : by, effect: E },
+        ],
+      };
+    }
     if (k === 0) {
       if (c && c.page !== "blank") return { say: "YouTube is open." };
       if (!st.opened) {
@@ -1037,8 +1232,10 @@ async function session(t, n, opt = {}) {
       }
       const turn = m.clientContent?.turns?.[0];
       if (turn) {
-        for (const p of turn.parts)
+        for (const p of turn.parts) {
           if (p.inlineData) state.pic = dec("x," + p.inlineData.data);
+          if (p.text) state.asked = p.text;
+        }
         this.think(ws);
       }
     },
@@ -1101,6 +1298,9 @@ async function session(t, n, opt = {}) {
     hear(k) {
       const { ws } = this;
       Object.assign(state, {
+        habit: k > 2 && chance(opt.habit ?? 0.5),
+        stubborn: chance(0.5),
+        asked: "",
         told: "",
         token: {},
         k: null,
@@ -1220,6 +1420,7 @@ async function session(t, n, opt = {}) {
       await until(() => false, between(20, 900));
     }
     const before = desk.ended.length;
+    const from = pages.length;
     server.hear(k);
     if (opt.hand === k)
       desk.later(between(2600, 5000), () => {
@@ -1259,6 +1460,11 @@ async function session(t, n, opt = {}) {
       );
     await until(() => false, 100);
     if (state.gaveUp) return out("AI gave up", k);
+    if (kinds[k] === "open") {
+      await until(() => false, 3500);
+      if (pages.slice(from).includes("results"))
+        return out("OLD REQUEST done again", k);
+    }
     if (!met(k)) {
       await until(() => met(k), 6000);
       if (!met(k))
@@ -1270,8 +1476,11 @@ async function session(t, n, opt = {}) {
   }
   quiet = true;
   if (desk.stray)
-    return out("typed in no box: " + JSON.stringify(desk.stray.slice(0, 2)), 3);
-  return out("ok", 3);
+    return out(
+      "typed in no box: " + JSON.stringify(desk.stray.slice(0, 2)),
+      requests.length,
+    );
+  return out("ok", requests.length);
 }
 module.exports = { session };
 async function talks(t, opt, count) {
@@ -1288,15 +1497,31 @@ async function talks(t, opt, count) {
   }
   return ends;
 }
+const three = [
+  "Open YouTube",
+  "Search for relaxing music",
+  "Play the first video",
+];
+// How many of these talks went well, and never a wrong window.
+async function mostly(t, opt, count, share) {
+  const ends = await talks(t, opt, count);
+  const { ok = [], ...others } = ends;
+  const all = ok.length + Object.values(others).flat().length;
+  // A window that covers half a word still has to pause it.
+  assert(ok.length >= share * all, JSON.stringify(others, null, 1));
+  assert(!Object.keys(others).some((what) => /WRONG|OLD/.test(what)));
+}
 for (const screens of [1, 2, 3])
-  test(`three spoken requests in a row work with ${screens} screen${screens > 1 ? "s" : ""}`, async (t) => {
-    const ends = await talks(t, { screens }, 40);
-    const { ok = [], ...others } = ends;
-    const all = ok.length + Object.values(others).flat().length;
-    // A window that covers half a word still has to pause it.
-    assert(ok.length >= 0.94 * all, JSON.stringify(others, null, 1));
-    assert(!Object.keys(others).some((what) => /WRONG/.test(what)));
-  });
+  test(`three spoken requests in a row work with ${screens} screen${screens > 1 ? "s" : ""}`, (t) =>
+    mostly(t, { screens }, 40, 0.94));
+test("a window with a video in it can be closed", (t) =>
+  mostly(t, { requests: [...three, "Close the window"] }, 40, 0.94));
+test("a video can be paused, and the talk goes on after it", (t) => {
+  const more = ["Pause the video", "Open YouTube", "Close the window"];
+  return mostly(t, { requests: [...three, ...more] }, 40, 0.9);
+});
+test("“Open YouTube” doesn't bring back the search from before", (t) =>
+  mostly(t, { requests: [...three, "Open YouTube"], habit: 1 }, 30, 0.94));
 test("nothing lands in another window when the person clicks there meanwhile", async (t) => {
   for (const hand of [0, 1, 2]) {
     const ends = await talks(t, { hand }, 20);

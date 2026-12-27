@@ -156,6 +156,13 @@ function keyArea(seen, now, touched = false) {
   if (!seen.frame || !now.frame) return null;
   return still(seen.frame, now.frame) && overlap(seen.frame, everything);
 }
+// Keys that close a tab or a window. What they do depends on the window and the
+// tab only, and never on what plays inside.
+const closes = (step) =>
+  step.action === "press" &&
+  /^(?:(?:primary|ctrl)\+(?:shift\+)?w|alt\+f4)$/i.test(step.text);
+// The upper edge of a window, where its tabs and its title are.
+const heading = (area) => ({ ...area, h: Math.min(area.h, 34) });
 const contains = (box, { x, y }) =>
   x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h;
 const within = (box) =>
@@ -282,6 +289,7 @@ class Guard {
     this.reason = null;
     this.hovered = this.aimed = this.newest = this.newestHands = null;
     this.sights = new Map();
+    this.glimpses ??= [];
     this.unverified = false;
     this.unverifiedClick = false;
     this.unverifiedLaunch = false;
@@ -290,6 +298,10 @@ class Guard {
     this.lost = this.unseen = this.strayed = false;
     this.skipped = this.unplaced = this.answered = this.unfinished = false;
     this.looks = this.unclear = 0;
+    // The key that the AI has to choose again on a new picture, and how many
+    // windows or tabs it closed.
+    this.insisted = null;
+    this.closed = 0;
     this.unmeasured = false;
     // Where Opensky's own click put the cursor, while nothing can have moved it.
     this.placed = null;
@@ -511,6 +523,12 @@ class Guard {
     // Windows ends its reader on Stop, so a new one can still be starting.
     const starting = !at && this.access.warm?.(signal);
     if (starting && (await starting)) at = await ask();
+    // An app that is busy can fail to answer for a moment. Only reading.
+    for (let i = 0; i < 2 && !at && !starting && this.access.focus; i++) {
+      await this.delay(50);
+      if (signal.aborted) return null;
+      at = await ask();
+    }
     // A browser can name only its window the first time somebody asks. Another
     // window by then says nothing about this picture.
     for (let i = 0; i < 2 && at?.window && !at.field; i++) {
@@ -537,6 +555,24 @@ class Guard {
   // Call this with each picture as soon as it's taken for a request. A model can
   // act on it seconds later, and by then somebody may have chosen another box.
   // Without an answer from that moment, the whole screen has to look the same.
+  // A picture from before a request, and the window that was in front then. To
+  // ask for the box as well, each second, would be too much work.
+  glimpse(frame, window, hands) {
+    if (!frame || !window) return;
+    const others = this.glimpses.filter((g) => g.frame !== frame);
+    this.glimpses = [{ frame, window, hands }, ...others].slice(0, 6);
+  }
+  // A spoken request is about such a picture. If the same window is still in
+  // front and nobody did anything since, the keyboard is where it was. Otherwise
+  // nobody knows, as for any picture without this.
+  recall(front, frame = this.glimpses[0]?.frame) {
+    const then = this.glimpses.find((g) => g.frame === frame);
+    if (!then || this.sights.has(frame)) return;
+    const same = () =>
+      front() === then.window &&
+      this.between(then.hands, this.hands()) === null;
+    if (same()) this.remember(frame, then.hands, same);
+  }
   // `hands` is how often the person had clicked and pressed a key just before.
   saw(frame, hands) {
     const { sights } = this;
@@ -545,13 +581,21 @@ class Guard {
       this.newestHands = hands ?? null;
     }
     if (!frame || !this.access.focus || sights.has(frame)) return;
+    this.remember(frame, hands);
+  }
+  remember(frame, hands, same = () => true) {
+    const { sights } = this;
+    if (!this.access.focus) return;
     const focus = this.focusedIn(hands).then((at) => {
+      if (at && !same()) at = null;
       if (!at && sights.get(frame) === focus) sights.delete(frame);
       if (at) Object.assign(at, hands);
       return at;
     });
     sights.set(frame, focus);
-    if (sights.size > 3) sights.delete(sights.keys().next().value);
+    // A video makes a new picture each second. The one that a spoken request is
+    // about still has to be known when the AI answers.
+    if (sights.size > 15) sights.delete(sights.keys().next().value);
   }
   // Bind the review to the exact control shown, even when several have
   // the same name. Never replace it with a new snapshot at this position.
@@ -683,7 +727,11 @@ class Guard {
     // locally for providers that suppress repeats, but dispatch the ref.
     run.forComparison = (steps) => {
       const request = referenceStep(steps);
-      if (!request) return steps;
+      // The next window can need the same key as the one that just closed.
+      if (!request)
+        return steps.map((s) =>
+          closes(s) ? { ...s, closed: this.closed } : s,
+        );
       check();
       if (capture.used || capture.observation !== this.observation) stale();
       return [target(request, capture.refs).step];
@@ -762,7 +810,13 @@ class Guard {
     this.answered = false;
     // The click that should have chosen where they go wasn't sent, or nobody
     // knows who has the keyboard and the screen changed.
-    if (this.unplaced && keys(step) && needsReview(step)) redrawn(step);
+    if (
+      this.unplaced &&
+      keys(step) &&
+      needsReview(step) &&
+      !(await this.placedAnyway(step))
+    )
+      redrawn(step);
     const click = step.action.includes("click");
     let item =
       click && step.x != null && observation
@@ -894,6 +948,7 @@ class Guard {
     // The bar and the question can still be in the first picture after it closed,
     // so look again for a moment. A change that stays still stops the step.
     let quiet,
+      sure = false,
       late = 0;
     for (let looks = allowed ? 4 : 1; ;) {
       const now = await this.read();
@@ -907,6 +962,14 @@ class Guard {
           signal.throwIfAborted();
           at = await this.focused();
         }
+        // The same goes for a browser that names its window only.
+        for (let i = 0; i < 2 && seen.field && at && !at.field; i++) {
+          if (!sameWindow(seen, at)) break;
+          await this.delay(50);
+          signal.throwIfAborted();
+          const again = await this.focused();
+          if (again) at = again;
+        }
         signal.throwIfAborted();
         // Where nobody counts, such as on Linux, it may have happened.
         const did = (what) =>
@@ -916,6 +979,8 @@ class Guard {
         const touched = did("clicks") || did("strokes");
         area = keyArea(seen, at, touched);
         if (area === false) stale();
+        sure = !touched && !!seen.field && seen.field.id === at?.field?.id;
+        if (area && !area.field && closes(step)) area = heading(area);
         // They can go on to another box that looks the same. If the app doesn't
         // name it, X11 can still tell that they pressed something after Opensky.
         const { placed } = this;
@@ -950,8 +1015,13 @@ class Guard {
       if (same === null) looks = 1;
       if (!--looks) {
         if (await this.painted(before, step)) break;
-        if (!(await this.watchPlace(before, step, area)))
-          redrawn(step, area, !!before.place?.movement);
+        if (!(await this.watchPlace(before, step, area))) {
+          const titled =
+            sure && kind === null && this.sameTitle(step, frame, now, area);
+          // The AI saw what changed and wants exactly that key again.
+          if (titled && this.insisted === signature(step)) break;
+          redrawn(step, area, titled || !!before.place?.movement);
+        }
         // Everything above counts again after that. Something can pass right
         // over the place, such as snow, so look a few times.
         looks = 4;
@@ -1091,6 +1161,27 @@ class Guard {
     await watch();
     return this.patchMatches(frame, now, step);
   }
+  // A click on a video isn't sent, because it never stands still. A single key
+  // can do the same, if the new picture shows who has the keyboard. Text and
+  // Enter still need that click.
+  async placedAnyway(step) {
+    if (step.action !== "press" || /enter$/i.test(step.text)) return false;
+    const at = await this.observation?.focus;
+    this.signal.throwIfAborted();
+    return !!at?.field && this.between(at, this.hands()) === null;
+  }
+  // A key for a page with a video on it, such as the one that pauses it. The same
+  // part of the same window has the keyboard, under the same title. Enter can
+  // send something, so that's not enough for it.
+  sameTitle(step, frame, now, area) {
+    return (
+      step.action === "press" &&
+      !/enter$/i.test(step.text) &&
+      !!area &&
+      !area.field &&
+      this.patchMatches(frame, now, step, heading(area))
+    );
+  }
   // A game, a video or a lively page never stands still, so its picture can't
   // stay the same. Watch the place for a moment to tell that from a change, such
   // as a notification. Only once for each step, and nothing is sent meanwhile.
@@ -1229,6 +1320,8 @@ class Guard {
     if (!(await stayed())) return touched();
     signal.throwIfAborted();
     this.looks++;
+    const chosen = step.action === "press" ? signature(step) : null;
+    this.insisted = lively || this.insisted === chosen ? chosen : null;
     if (keys(step)) this.held = kindOf(step);
     this.skipped = this.unfinished = true;
     this.unplaced ||=
@@ -1253,7 +1346,9 @@ class Guard {
     return [
       count && `Only the first ${count > 1 ? count + " steps" : "step"} ran.`,
       "The screen changed before the next step, so it was not sent. Remaining actions were skipped. Inspect the new image and decide again.",
-      this.unplaced && clickFirst(step, this.oneStep()),
+      lively && step.action.includes("click")
+        ? "That spot keeps moving, as a video does, so it can’t be clicked safely. Press a key for it instead, such as k in a video player, or click something beside it that stands still."
+        : this.unplaced && clickFirst(step, this.oneStep()),
       count &&
         `${this.unplaced ? "Apart from that click, do" : "Do"} not repeat a step that ran.`,
     ]
@@ -1805,6 +1900,8 @@ class Guard {
         });
       }
     } else {
+      if (closes(step)) this.closed++;
+      this.insisted = null;
       this.reason = null;
       this.stalled = [];
       // The click before a text that isn't sent works each time, and so can

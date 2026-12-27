@@ -2353,3 +2353,113 @@ test("Gemini hears which languages and names to expect, if it takes them", async
   later.ws.open();
   assert.deepEqual(later.ws.sent[0].setup.inputAudioTranscription, {});
 });
+
+// Spoken or typed requests on one connection, with calls that go through.
+async function requests(t) {
+  const ran = [];
+  const { bot, answers } = setup(t, "gemini", {
+    bind: () => async (steps) => void ran.push(...steps),
+    observe: async () => "",
+  });
+  const ws = await start(bot);
+  let id = 0;
+  return {
+    ran,
+    answers,
+    // What goes to Google with the picture after a step.
+    told: () => ws.sent.at(-1).clientContent.turns[0].parts.at(-1).text,
+    async ask(text) {
+      await bot.ask(text);
+    },
+    async call(...steps) {
+      const full = steps.map((step) => ({ effect: "none", ...step }));
+      const args = { steps: full };
+      ws.message({
+        toolCall: {
+          functionCalls: [{ id: "r" + ++id, name: "desktop", args }],
+        },
+      });
+      for (let i = 0; i < 20; i++) await flush();
+      return results(ws)[0].response.output;
+    },
+    async finish(text) {
+      ws.message({
+        serverContent: { outputTranscription: { text }, turnComplete: true },
+      });
+      await flush();
+    },
+  };
+}
+const words = (text) => ({ action: "type", text });
+
+test("after each step Gemini hears which request counts", async (t) => {
+  const talk = await requests(t);
+  await talk.ask("Search for relaxing music");
+  await talk.call(words("relaxing music"));
+  assert.match(talk.told(), /The request now is “Search for relaxing music”/);
+  await talk.finish("Here it is.");
+  await talk.ask("Open YouTube");
+  await talk.call({ action: "press", text: "primary+t" });
+  assert.match(talk.told(), /The request now is “Open YouTube”/);
+  assert.match(talk.told(), /Don’t go on with an earlier request/);
+  assert.doesNotMatch(talk.told(), /relaxing/);
+});
+test("text from an earlier request isn't typed for a new one", async (t) => {
+  const talk = await requests(t);
+  await talk.ask("Search for relaxing music");
+  await talk.call(words("relaxing music"));
+  await talk.finish("Here it is.");
+  await talk.ask("Open YouTube");
+  const { length } = talk.ran;
+  const search = [{ action: "click", x: 500, y: 100 }, words("Relaxing music")];
+  assert.match(
+    await talk.call(...search),
+    /^Not sent\. “Relaxing music” belongs to an earlier request.*“Open YouTube”/,
+  );
+  assert.equal(talk.ran.length, length, "Nothing of it went out");
+  // The AI knows more about what was meant, so it can insist.
+  assert.equal(await talk.call(...search), "Executed");
+  assert.equal(talk.ran.length, length + 2);
+});
+test("words that this request asks for are typed at once", async (t) => {
+  const talk = await requests(t);
+  await talk.ask("Search for relaxing music");
+  await talk.call(words("relaxing music"));
+  await talk.finish("Here it is.");
+  for (const [request, text] of [
+    ["Search for relaxing music again", "relaxing music"],
+    ["Now look for jazz music", "jazz"],
+    ["Write a greeting", "Hello there"],
+    ["Open YouTube", "youtube.com"],
+  ]) {
+    await talk.ask(request);
+    assert.equal(await talk.call(words(text)), "Executed", request);
+    await talk.finish("Done.");
+  }
+});
+test("an earlier request is recognised in other languages, without accents", () => {
+  const { fromEarlier } = require("../app/gemini-wire");
+  const before = ["Cherche une musique détendue", "அமைதியான இசை தேடு"];
+  assert.equal(fromEarlier("musique detendue", "Ouvre YouTube", before), true);
+  assert.equal(fromEarlier("அமைதியான இசை", "YouTube திற", before), true);
+  assert.equal(fromEarlier("musique", "Mets une musique", before), false);
+  assert.equal(fromEarlier("jazz", "Ouvre YouTube", before), false);
+  // Nothing to compare, such as a number, or words nobody understood.
+  assert.equal(fromEarlier("42", "Ouvre YouTube", before), false);
+  assert.equal(fromEarlier("musique détendue", "", before), false);
+});
+test("Windows closes a window with Alt+F4, and other systems don't know it", async () => {
+  const { closing, validate } = require("../app/commands");
+  const { platform } = closing;
+  const step = [{ action: "press", text: "alt+f4", effect: "none" }];
+  try {
+    closing.platform = "win32";
+    assert.equal(validate(step)[0].text, "alt+f4");
+    for (const text of ["f4", "ctrl+f4", "alt+f5", "alt+shift+f4"])
+      assert.throws(() => validate([{ ...step[0], text }]), text);
+    closing.platform = "linux";
+    assert.throws(() => validate(step));
+  } finally {
+    closing.platform = platform;
+  }
+});

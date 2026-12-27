@@ -18,6 +18,7 @@ const words = {
     "renewed",
     "blind",
     "misheard",
+    "earlier",
     "window",
   ],
   // Why the app didn’t look again before it paused.

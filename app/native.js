@@ -27,6 +27,7 @@ const keys = {
   end: [119, 35],
   pageup: [116, 33],
   pagedown: [121, 34],
+  f4: [118, 115],
   primary: [55, 17],
   ctrl: [59, 17],
   shift: [56, 16],

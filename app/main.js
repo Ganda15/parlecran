@@ -2059,7 +2059,10 @@ async function findWindow(error, unsent, ran = []) {
       else workOn(display);
       return display.id === from
         ? "Not done: the window in use wasn’t ready yet. Look at the next image before you decide what to do now."
-        : "Not done: the window in use is on another display. The next image shows that display. Look at it before you decide what to do now.";
+        : "Not done: the window in use is on another display. The next image shows that display. Look at it before you decide what to do now." +
+            (picked === epoch
+              ? " To use a window on another screen, look at that screen and click in the window first."
+              : "");
     }
     if (performance.now() >= deadline) return no("moving");
     await delay(150);
@@ -3093,7 +3096,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
           throw error;
         }));
       signal.throwIfAborted();
-      if (free ? away !== false : away && a !== "click" && reachable()) {
+      // A window can hang over the edge between two screens, so that nobody can
+      // say which one it's on. That doesn't matter for what the AI went to see.
+      const between = away == null && picked === token;
+      if (
+        free
+          ? away !== false
+          : ((away && a !== "click") || between) && reachable()
+      ) {
         anywhere = true;
         away = false;
       }
@@ -3502,6 +3512,12 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     }
     if (a === "press") {
       await checkKeys();
+      // Without a window in front, this would ask to shut Windows down.
+      if (/^alt\+f4$/i.test(s.text.trim())) {
+        const front = driver.active?.();
+        if (!front || driver.desktop?.(front) || driver.passing?.(front))
+          throw Error(needsFocus);
+      }
       // Otherwise our global stop shortcut intercepts Escape before it
       // reaches the active app (e.g. leaving a text box in Excalidraw).
       const sendEscape =
@@ -3797,6 +3813,7 @@ function connect() {
     },
     controlRefs: namesShared(),
     observe: async (frame, share = true) => {
+      if (windows) guard.recall(driver.active, frame);
       const hint = await guard.observe(frame, share && namesShared());
       if (!share || shifted !== epoch) return hint;
       shifted = undefined;
@@ -3894,7 +3911,10 @@ function connect() {
       clearThinkingBar();
       return hide ?? showStop();
     },
-    began: begins,
+    began: () => {
+      begins();
+      if (windows) guard.recall(driver.active);
+    },
     error: (message) => {
       if (waiting || voice) {
         stop(message);
@@ -3951,6 +3971,7 @@ function connect() {
         !windowOnly.active
       )
         phase = working ? "request" : "listening";
+      const front = windows && background === true ? driver.active() : null;
       // A picture from a moment ago comes with the counts from back then.
       const { frame, hands } = (!windowOnly.active &&
         background !== true &&
@@ -3966,6 +3987,7 @@ function connect() {
       if (version !== displayVersion) return "";
       if (token === epoch && (background !== true || working))
         guard.saw(frame, hands);
+      if (windows && background === true) guard.glimpse(frame, front, hands);
       if (token !== epoch || count !== reviewCount() || reviewing()) return "";
       if (background !== true) offerStop(token);
       pictures = [frame, ...pictures].slice(0, 2);

@@ -245,7 +245,8 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     "./controls/review": {
       reviewing: () => false,
       reviewCount: () => 0,
-      patchMatches: (a, b, step) => state.patchMatches?.(a, b, step) ?? a === b,
+      patchMatches: (a, b, ...where) =>
+        state.patchMatches?.(a, b, ...where) ?? a === b,
       async approve(proposal, __, { onShortcut }) {
         state.proposal = proposal;
         state.asked = true;
@@ -854,6 +855,24 @@ test("the taskbar only gets keys that were meant for it", async (t) => {
     "taskbar,taskbar",
   );
   assert(meant.now < 900, "waited " + meant.now + " ms");
+});
+
+test("the key that closes a window never goes to the desktop", async (t) => {
+  const { closing } = require("../app/commands");
+  const { platform } = closing;
+  t.after(() => (closing.platform = platform));
+  closing.platform = "win32";
+  const close = { action: "press", text: "alt+f4" };
+  // There, Windows would ask to shut down.
+  for (const front of ["desktop", "taskbar", null]) {
+    const desk = working(t);
+    desk.front = front;
+    await assert.rejects(desk.api.act([close], true), String(front));
+    assert.deepEqual(desk.sent, []);
+  }
+  const desk = working(t);
+  await desk.api.act([close], true);
+  assert.deepEqual(desk.sent, [[desk.front, "alt+f4"]]);
 });
 
 test("a window that never arrives stops a typed command in time", async (t) => {
