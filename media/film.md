@@ -34,7 +34,7 @@ Les fenêtres de Parlécran sont les vraies. Le bureau, les fichiers et les rép
 
 - **Voix françaises :** voix de synthèse, inventées pour ce film avec [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (licence Apache 2.0). Elles n'imitent personne. Ce ne sont pas les voix de Gemini que vous entendrez dans l'application.
 - **Voix tamoule :** voix de synthèse [Piper `ta_IN-google-medium`](https://huggingface.co/rhasspy/piper-voices/tree/main/ta/ta_IN/google/medium), créée à partir d'[enregistrements publiés par Google](https://openslr.org/65/) (licence CC BY-SA 4.0).
-- **Musique :** originale, composée par un programme pour ce film.
+- **Musique et sons :** originaux, composés par un programme pour ce film.
 - **Application d'origine :** [OpenSky](https://github.com/saadkamal/opensky), de Saad Kamal et des contributeurs d'OpenSky.
 
 ---
@@ -75,5 +75,5 @@ The Parlécran windows are real. The desktop, files and answers are samples: the
 
 - **French voices:** synthetic voices, invented for this film with [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0 license). They imitate nobody. They aren't the Gemini voices you will hear in the app.
 - **Tamil voice:** the synthetic voice [Piper `ta_IN-google-medium`](https://huggingface.co/rhasspy/piper-voices/tree/main/ta/ta_IN/google/medium), made from [recordings published by Google](https://openslr.org/65/) (CC BY-SA 4.0 license).
-- **Music:** original, composed by a program for this film.
+- **Music and sounds:** original, composed by a program for this film.
 - **Original app:** [OpenSky](https://github.com/saadkamal/opensky), by Saad Kamal and the OpenSky contributors.
