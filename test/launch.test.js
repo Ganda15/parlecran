@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
-const { launch, shortcut, awakeFolder } = require("../scripts/launch");
+const { launch, shortcut, awakeFolder, opening } = require("../scripts/launch");
 
 test("the desktop icon starts this folder, whatever its name", () => {
   const calls = [];
@@ -42,4 +42,26 @@ test("the starter reads where the app writes", () => {
   assert.match(win, /data.Parlecran$/);
   assert.match(awakeFolder({ HOME: "/h" }, "darwin"), /Support.Parlecran$/);
   assert.match(awakeFolder({ HOME: "/h" }, "linux"), /config.Parlecran$/);
+});
+
+test("on a Mac, Finder's way opens the app, not Terminal", async () => {
+  const { program, args } = opening("/h/Parlecran.app", "/h/log.txt");
+  const calls = [];
+  const start = (...call) => {
+    calls.push(call);
+    const child = new EventEmitter();
+    child.unref = () => {};
+    setImmediate(() => child.emit("exit", 0));
+    return child;
+  };
+  const awake = { answers: async () => true };
+  assert.equal(await launch(program, start, { awake, args }), true);
+  assert.equal(calls[0][0], "/usr/bin/open");
+  // -n: a second start tells the open one to show itself.
+  assert.deepEqual(calls[0][1], [
+    "-n",
+    "--stderr",
+    "/h/log.txt",
+    "/h/Parlecran.app",
+  ]);
 });

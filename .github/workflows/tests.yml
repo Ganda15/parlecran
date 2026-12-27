@@ -25,6 +25,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=moderate
       - run: npm run check
+      - name: Make and open the Mac app, as Demarrer.command does
+        if: runner.os == 'macOS'
+        run: |
+          bash Demarrer.command </dev/null
+          app="$HOME/Applications/Parlecran.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -d -r- "$app"
+          cat "$HOME/Library/Application Support/Parlecran/awake.json"
+          pid=$(pgrep -f "$app/Contents/MacOS/Electron" | head -1)
+          sudo launchctl procinfo "$pid" | grep -i responsible || true
+          pkill -f "$app/Contents/MacOS/Electron"
       - name: Start the app and use it
         if: runner.os != 'Linux'
         run: npm run smoke
