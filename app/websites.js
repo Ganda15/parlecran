@@ -121,8 +121,12 @@ function direct(steps, { app = null, web = null } = {}) {
 }
 
 // What the AI did in this request that says where its next text belongs.
-function follow(web, step, forWindows) {
+// `app` is there if this opens an installed app: its name, and the window that
+// was in front before. People can have Perplexity as an app, and that's no
+// browser.
+function follow(web, step, forWindows, app = null) {
   if (step.action === "open") {
+    if (app) return { app };
     if (step.text === "browser" || website(step.text) || siteOf(step.text))
       return { opened: true };
     return named.has(step.text) ? { opened: true, named: true } : null;
@@ -133,12 +137,29 @@ function follow(web, step, forWindows) {
   if (toBar(step)) return { ...web, bar: true };
   return forWindows(step.text) ? null : web;
 }
+// “Perplexity.exe” belongs to “Perplexity – Ask Anything”.
+const same = (name, program) => {
+  const [a, b] = [name, program].map(
+    (text) => text?.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.[0],
+  );
+  return !!a && a === b;
+};
 const siteOf = (name) =>
   Object.values(sites).some(([known]) => known === name) || null;
 // Whether this text or key was meant for a browser, and another program has the
-// keyboard. Null means that nobody can say which program that is.
-function astray(web, step, app) {
-  if (!web || !app || isBrowser(app)) return false;
+// keyboard. Null means that nobody can say which program that is. The answer is
+// “app” if it was meant for an installed app, and the window from before that
+// still has the keyboard.
+function astray(web, step, app, window) {
+  if (!web || !app) return false;
+  if (web.app)
+    return (
+      ["type", "press"].includes(step.action) &&
+      window === web.app.from &&
+      !same(web.app.name, app.name) &&
+      "app"
+    );
+  if (isBrowser(app)) return false;
   if (web.opened) return step.action === "type" || step.action === "press";
   return web.bar && step.action === "type" && address(step.text);
 }

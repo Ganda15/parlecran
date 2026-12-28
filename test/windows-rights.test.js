@@ -223,6 +223,11 @@ test("the window that gets a click is known, but not the taskbar, the desktop or
   owners[17] = process.pid;
   below = 17;
   assert.equal(driver.under(spot), null);
+  // A click on the empty desktop chooses an icon there.
+  for (const window of [111, 15, 16, null]) {
+    below = window;
+    assert.equal(driver.onDesktop(spot), classes[window] === "Progman");
+  }
   delete owners[17];
 });
 

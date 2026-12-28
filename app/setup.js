@@ -888,7 +888,7 @@ const screens = {
       below.replaceChildren();
       save = null;
       try {
-        const { models, root, deferred } = await sky.invoke(
+        const { models, root, deferred, ollama } = await sky.invoke(
           "inspectServer",
           tested,
           secret,
@@ -944,6 +944,8 @@ const screens = {
         save = async () => {
           const model = chosen;
           const untested = deferred || visible.find((m) => m.id === model).busy;
+          // Ollama on this computer has a connection of its own.
+          let direct = ollama;
           const valid = begin(untested && tr("Testing"));
           try {
             if (untested) {
@@ -960,13 +962,14 @@ const screens = {
                 next.disabled = false;
                 return;
               }
+              direct = checked.ollama;
             }
-            const saved = await sky.invoke("connect", {
-              connection: "custom",
-              model,
-              key: secret,
-              address: root,
-            });
+            const saved = await sky.invoke(
+              "connect",
+              direct
+                ? { connection: "ollama", model }
+                : { connection: "custom", model, key: secret, address: root },
+            );
             if (!valid()) return;
             if (!saved) return read();
             prefs = saved;

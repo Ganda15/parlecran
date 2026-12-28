@@ -483,6 +483,7 @@ function approve(
 }
 module.exports = {
   approve,
+  answerTime: wait,
   patchMatches,
   leftText,
   smallChange,

@@ -32,10 +32,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=moderate
       - run: npm run check
-      - name: Make and open the Mac app, as Demarrer.command does
+      - name: Make and open the Mac app, as Demarrer-Mac.command does
         if: runner.os == 'macOS'
         run: |
-          bash Demarrer.command </dev/null
+          bash Demarrer-Mac.command </dev/null
           app="$HOME/Applications/Parlecran.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -d -r- "$app"
@@ -43,6 +43,19 @@ jobs:
           pid=$(pgrep -f "$app/Contents/MacOS/Electron" | head -1)
           sudo launchctl procinfo "$pid" | grep -i responsible || true
           pkill -f "$app/Contents/MacOS/Electron"
+      - name: Open the app, as Demarrer-Windows.cmd does
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call Demarrer-Windows.cmd <nul
+          if errorlevel 1 exit /b 1
+          type "%APPDATA%\Parlecran\awake.json"
+          taskkill /im electron.exe /f
+      - name: Open the app, as Demarrer-Linux.sh does
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a bash Demarrer-Linux.sh </dev/null
+          cat "$HOME/.config/Parlecran/awake.json"
       - name: Start the app and use it
         if: runner.os != 'Linux'
         run: npm run smoke

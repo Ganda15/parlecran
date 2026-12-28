@@ -956,6 +956,8 @@ const korean = {
     "로컬 Whisper가 {seconds}초 안에 응답하지 않았습니다. 더 짧은 명령이나 더 작은 Whisper 모델을 사용하세요.",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
+  "Ollama cloud models are disabled in local mode.":
+    "로컬 모드에서는 Ollama 클라우드 모델을 사용할 수 없습니다.",
   "Choose an installed Ollama model with vision support.":
     "설치된 Ollama 모델 중 화면을 볼 수 있는 모델을 선택하세요.",
 };
@@ -1906,6 +1908,8 @@ const simplifiedChinese = {
     "本地 Whisper 超过 {seconds} 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
+  "Ollama cloud models are disabled in local mode.":
+    "本地模式下不能使用 Ollama 云端模型。",
   "Choose an installed Ollama model with vision support.":
     "请从已安装的 Ollama 模型中选择能看懂屏幕内容的模型。",
 };
@@ -2857,6 +2861,8 @@ const traditionalChinese = {
     "本機 Whisper 超過 {seconds} 秒仍未完成辨識。請縮短指令或改用較小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
+  "Ollama cloud models are disabled in local mode.":
+    "本機模式無法使用 Ollama 雲端模型。",
   "Choose an installed Ollama model with vision support.":
     "請從已安裝的 Ollama 模型中選擇能看懂螢幕內容的模型。",
 };
@@ -3805,6 +3811,8 @@ const french = {
     "Whisper a mis plus de {seconds} secondes. Essayez une commande plus courte ou un modèle Whisper plus petit.",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "Le modèle local a mis plus de {seconds} secondes à répondre. Essayez un modèle plus petit ou une demande plus courte.",
+  "Ollama cloud models are disabled in local mode.":
+    "En mode local, les modèles d’Ollama qui tournent en ligne sont désactivés.",
   "Choose an installed Ollama model with vision support.":
     "Choisissez un modèle Ollama installé qui voit les images.",
 };
@@ -4743,6 +4751,8 @@ const tamil = {
     "உள்ளூர் Whisper {seconds} வினாடிகளுக்கு மேல் எடுத்தது. சிறிய கட்டளையை அல்லது சிறிய Whisper மாடலை முயலுங்கள்.",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "உள்ளூர் மாடல் பதிலளிக்க {seconds} வினாடிகளுக்கு மேல் எடுத்தது. சிறிய மாடலை அல்லது சிறிய கோரிக்கையை முயலுங்கள்.",
+  "Ollama cloud models are disabled in local mode.":
+    "உள்ளூர் பயன்முறையில் Ollama-வின் கிளவுட் மாடல்கள் முடக்கப்பட்டுள்ளன.",
   "Choose an installed Ollama model with vision support.":
     "படங்களைப் பார்க்கக்கூடிய, நிறுவப்பட்ட Ollama மாடலைத் தேர்வுசெய்யுங்கள்.",
 };

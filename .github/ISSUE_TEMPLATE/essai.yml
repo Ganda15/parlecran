@@ -16,7 +16,7 @@ body:
     id: ai
     attributes:
       label: Version de Parlécran et IA utilisée · Parlécran version and AI you use
-      placeholder: 0.1.18, Gemini 4 Live
+      placeholder: 0.1.22, Gemini 4 Live
     validations:
       required: true
   - type: textarea

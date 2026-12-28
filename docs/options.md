@@ -10,7 +10,7 @@ Ouvrez les réglages avec un **clic droit** sur l'icône de Parlécran, puis **R
 | --- | --- | --- |
 | **Votre IA** | Le service et le modèle. **Changer** permet d'en essayer un autre : l'ancien reste connecté jusqu'à ce que le nouveau marche | [Comparer les IA](comparaison.md) |
 | **Voix** | Activer la voix, écouter dès l'ouverture, lire les réponses à voix haute, choisir la voix de Gemini : Sulafat, Achird, Charon, Kore ou Puck | Laissez l'écoute dès l'ouverture désactivée si vous ouvrez des documents privés |
-| **Langues** | La langue des menus, et séparément la langue que vous parlez | **Automatique** suit votre voix. Choisissez **Français** si l'IA se trompe souvent de langue |
+| **Langues** | La langue des menus, et séparément la langue que vous parlez | Avec Gemini Live, **Automatique** attend du français et de l'anglais. Vous parlez allemand, espagnol, italien, portugais, néerlandais ou une autre langue ? Choisissez-la. Choisissez aussi **Français** si l'IA se trompe souvent de langue |
 | **Demander avant** | **Seulement quand c'est important**, **Chaque clic et chaque touche** ou **Jamais** | Gardez le premier choix. Évitez **Jamais** |
 | **Accès** | Ce que Parlécran a le droit d'utiliser. **Vérifier mon ordinateur** teste l'écran, le pointeur et la voix, sans rien cliquer ni enregistrer | À ouvrir en premier quand quelque chose ne marche pas |
 | **Raccourci** | Ctrl + Espace au départ | Changez-le si une autre application l'utilise déjà |
@@ -48,6 +48,17 @@ Tapées, elles s'exécutent sur votre PC, sans IA. Avec Gemini Live, votre voix 
 | Capturer | « Capture d'écran », « Enregistre 5 secondes » |
 
 La phrase entière doit correspondre. Sinon, la demande part chez votre IA. La liste technique complète, en anglais : [commands.md](commands.md).
+
+## Les demandes en plusieurs parties
+
+Avec Gemini Live, vous pouvez tout demander en une phrase : « Cherche le prix du pass sur les deux sites, compare, puis reviens sur le premier ». L'IA note les parties qui restent et ce qu'elle a lu, par exemple un prix. L'application lui rappelle ces notes à chaque nouvelle image. Elles restent en mémoire pendant la demande, ne sont pas enregistrées sur votre PC, et passent par Google comme le reste de la conversation.
+
+- **Continuer :** « Et ses concurrents ? », « Fais pareil pour Apple » ou « Mets ça dans Word » reprennent le sujet de la demande d'avant.
+- **Une seule chose :** « Ouvre YouTube » ouvre YouTube et s'arrête là.
+- **Une limite :** après 40 tours, ou 20 sans plan, l'application s'arrête et vous demande si elle doit continuer.
+- **Vos accords :** envoyer, payer ou supprimer demande toujours votre accord, à chaque fois.
+
+C'est nouveau dans la version 0.1.22. Une demande qui suit la précédente a été essayée sur un vrai PC Windows avec Gemini Live. Une longue demande, avec un aller et un retour, n'a été essayée qu'avec une IA simulée.
 
 ## Les rapports et la mémoire
 
@@ -87,7 +98,7 @@ Open the settings with a **right-click** on the Parlécran icon, then **Settings
 | --- | --- | --- |
 | **Your AI** | The service and the model. **Switch** lets you try another one. The old one stays connected until the new one works | [Compare the AIs](comparaison.md#english) |
 | **Voice** | Turn voice on, start listening when the app opens, read answers aloud, choose Gemini's voice: Sulafat, Achird, Charon, Kore or Puck | Keep listening at opening off if you open private documents |
-| **Languages** | The language of the menus and, separately, the language you speak | **Automatic** follows your voice. Choose **English** if the AI often gets the language wrong |
+| **Languages** | The language of the menus and, separately, the language you speak | With Gemini Live, **Automatic** expects French and English. Do you speak German, Spanish, Italian, Portuguese, Dutch or another language? Choose it. Also choose **English** if the AI often gets the language wrong |
 | **Ask before** | **Only when it matters**, **Every click and keystroke** or **Never** | Keep the first choice. Avoid **Never** |
 | **Access** | What Parlécran may use. **Check my computer** tests the screen, pointer and voice, without clicking or recording | Open this first when something doesn't work |
 | **Shortcut** | Ctrl + Space at first | Change it if another app already uses it |
@@ -124,6 +135,17 @@ When typed, they run on your PC without an AI. With Gemini Live, your voice alwa
 | Capture | “Screenshot”, “Record 5 seconds” |
 
 The whole sentence has to match. Otherwise the request goes to your AI. The full technical list: [commands.md](commands.md).
+
+## Requests with several parts
+
+With Gemini Live, you can ask for everything in one sentence: “Look up the price of the pass on both sites, compare them, then go back to the first one”. The AI writes down the parts that are left and what it has read, such as a price. The app repeats these notes to it with each new picture. They stay in memory during the request, aren't saved on your PC, and go through Google like the rest of the conversation.
+
+- **Going on:** “And its competitors?”, “Do the same for Apple” or “Put that in Word” take the subject from the request before.
+- **Only one thing:** “Open YouTube” opens YouTube and stops there.
+- **A limit:** after 40 rounds, or 20 without a plan, the app stops and asks you whether to go on.
+- **Your approval:** sending, paying or deleting still asks you, each time.
+
+This is new in version 0.1.22. A request that follows another was tried on a real Windows PC with Gemini Live. A long request, going back and forth, was only tried with a simulated AI.
 
 ## Reports and memory
 

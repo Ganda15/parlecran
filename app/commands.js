@@ -4,6 +4,7 @@ const { english, dictated, speaksFrench } = require("./french");
 const { windowsApps } = require("./windows-apps");
 const { startApps } = require("./start-apps");
 const { limits } = require("./notes");
+const plans = require("./plans");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
   calendar: ["Calendar", "outlookcal:"],
@@ -551,7 +552,15 @@ function modelSteps(steps, client, binding) {
 function modelTool(client, zoomInstructions = "") {
   const refs = supportsReferences(client);
   const screens = client?.screens > 1;
-  if (!refs && !zoomInstructions && !screens && !client?.notes) return tool;
+  const written = client?.plans ? plans.fields : {};
+  if (
+    !refs &&
+    !zoomInstructions &&
+    !screens &&
+    !client?.notes &&
+    !client?.plans
+  )
+    return tool;
   const { steps } = tool.parameters.properties;
   const { action } = steps.items.properties;
   const properties = {
@@ -597,6 +606,7 @@ function modelTool(client, zoomInstructions = "") {
     parameters: {
       ...tool.parameters,
       properties: {
+        ...written,
         steps: { ...steps, items: { ...steps.items, properties } },
       },
     },

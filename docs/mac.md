@@ -11,13 +11,13 @@ Il faut macOS 13 ou plus, et [Node.js](https://nodejs.org/) 22.13 ou plus.
 1. Sur la page du projet, cliquez sur **Code**, puis **Download ZIP**. Si le ZIP ne s'ouvre pas tout seul, double-cliquez dessus.
 2. Si OpenSky ou Skydive est ouvert, quittez-le : ils utilisent aussi **Ctrl + Espace** au départ. Vous pourrez choisir un autre raccourci dans les réglages de Parlécran.
 3. Ouvrez l'application **Terminal** : touches **Commande + Espace**, tapez `Terminal`, puis **Entrée**.
-4. Tapez `bash`, puis un espace. Faites glisser le fichier `Demarrer.command` dans la fenêtre de Terminal, puis appuyez sur **Entrée**.
+4. Tapez `bash`, puis un espace. Faites glisser le fichier `Demarrer-Mac.command` dans la fenêtre de Terminal, puis appuyez sur **Entrée**.
 5. Si macOS demande l'accès au dossier Téléchargements pour Terminal, choisissez **Autoriser**.
 6. Attendez. La première fois, comptez plusieurs minutes. La fenêtre affiche `Parlecran est ouvert`.
 
 Ensuite, ouvrez Parlécran avec **Commande + Espace**, en tapant `Parlecran`. Il se trouve dans le dossier **Applications** de votre dossier personnel, et vous pouvez supprimer le dossier téléchargé.
 
-**Sans Terminal :** double-cliquez sur `Demarrer.command`. macOS le bloque, car il n'est pas signé. Ouvrez **Réglages Système > Confidentialité et sécurité**, descendez jusqu'à **Sécurité**, puis cliquez sur **Ouvrir quand même**. Voir [l'aide d'Apple](https://support.apple.com/102445).
+**Sans Terminal :** double-cliquez sur `Demarrer-Mac.command`. macOS le bloque, car il n'est pas signé. Ouvrez **Réglages Système > Confidentialité et sécurité**, descendez jusqu'à **Sécurité**, puis cliquez sur **Ouvrir quand même**. Voir [l'aide d'Apple](https://support.apple.com/102445).
 
 ## Les trois autorisations
 
@@ -69,13 +69,13 @@ You need macOS 13 or later, and [Node.js](https://nodejs.org/) 22.13 or later.
 1. On the project page, click **Code**, then **Download ZIP**. If the ZIP doesn't open by itself, double-click it.
 2. If OpenSky or Skydive is open, quit it. They also start with **Ctrl + Space**. You can choose another shortcut in Parlécran's settings.
 3. Open the **Terminal** app: press **Command + Space**, type `Terminal`, then press **Enter**.
-4. Type `bash` and a space. Drag the file `Demarrer.command` into the Terminal window, then press **Enter**.
+4. Type `bash` and a space. Drag the file `Demarrer-Mac.command` into the Terminal window, then press **Enter**.
 5. If macOS asks whether Terminal may use the Downloads folder, choose **Allow**.
 6. Wait. The first time takes several minutes. The window shows `Parlecran is open`.
 
 After that, open Parlécran with **Command + Space** and type `Parlecran`. It is in the **Applications** folder inside your home folder, and you can delete the downloaded folder.
 
-**Without Terminal:** double-click `Demarrer.command`. macOS blocks it, because it isn't signed. Open **System Settings > Privacy & Security**, scroll to **Security**, and click **Open Anyway**. See [Apple's help](https://support.apple.com/102445).
+**Without Terminal:** double-click `Demarrer-Mac.command`. macOS blocks it, because it isn't signed. Open **System Settings > Privacy & Security**, scroll to **Security**, and click **Open Anyway**. See [Apple's help](https://support.apple.com/102445).
 
 The app starts in French. For English, open **Réglages > Langues** and click **English**.
 

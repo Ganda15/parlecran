@@ -89,6 +89,39 @@ test("the taskbar and its icons are never a window to go back to, nor one that c
   assert.equal(driver.cloaked(null), false);
 });
 
+test("a window that nobody can see is told from the desktop and the taskbar", (t) => {
+  let name, size, visible, minimized;
+  t.mock.method(geometry, "GetClassNameW", (window, out) => {
+    out.write(name + "\0", "utf16le");
+    return name.length;
+  });
+  t.mock.method(geometry, "IsWindowVisible", () => visible);
+  t.mock.method(geometry, "IsIconic", () => minimized);
+  t.mock.method(geometry, "DwmGetWindowAttribute", (_, kind, out) => {
+    if (kind !== 9) return 1;
+    out.writeInt32LE(size, 8);
+    out.writeInt32LE(size, 12);
+    return 0;
+  });
+  t.mock.method(geometry, "GetWindowRect", (window, out) => {
+    out.fill(0);
+    return 1;
+  });
+  for (const [unseen, ...window] of [
+    [false, "Chrome_WidgetWin_1", 700, 1, 0],
+    [true, "Chrome_WidgetWin_1", 700, 1, 1],
+    [true, "Chrome_WidgetWin_1", 700, 0, 0],
+    // Windows keeps the keyboard there while an app starts.
+    [true, "ForegroundStaging", 0, 1, 0],
+    [false, "Progman", 0, 1, 0],
+    [false, "Shell_TrayWnd", 0, 1, 0],
+  ]) {
+    [name, size, visible, minimized] = window;
+    assert.equal(driver.unseen(1n), unseen, window.join());
+  }
+  assert.equal(driver.unseen(null), false);
+});
+
 test("without a window to go back to, it's the one people see on top", (t) => {
   const tool = 0x80,
     noActivate = 0x08000000,

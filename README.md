@@ -9,7 +9,7 @@
 
 Parlécran est un assistant pour Windows, avec une version pour Mac à essayer. Il vous écoute, voit votre écran, vous répond avec une voix naturelle et peut cliquer, écrire, faire défiler et ouvrir vos applications.
 
-> **Version d'essai 0.1.18.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
+> **Version d'essai 0.1.22.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
 
 **Aller à :** [Pourquoi](#pourquoi-parlécran-) · [OpenSky ou Parlécran](#opensky-ou-parlécran-) · [Ce que vous pouvez demander](#ce-que-vous-pouvez-demander) · [Installer](#installer-sur-windows) · [Gemini](#ajouter-gemini) · [À faire, à ne pas faire](#à-faire-et-à-ne-pas-faire) · [Choisir une IA](#quelle-ia-choisir-) · [Mesures](#les-mesures) · [Limites](#limites-connues)
 
@@ -40,7 +40,7 @@ J'ai trois raisons de la publier séparément.
 
 ### OpenSky ou Parlécran ?
 
-| | OpenSky 0.9.18 | Parlécran 0.1.18 |
+| | OpenSky 0.9.18 | Parlécran 0.1.22 |
 | --- | --- | --- |
 | Menus | Anglais, coréen, chinois, selon la langue du système | **Français** au départ, puis anglais, tamoul, coréen ou chinois, en un clic |
 | Gemini Live | Une connexion parmi d'autres | **Le choix conseillé**, avec les rapports, la mémoire et « Regarde l'écran 2 » |
@@ -63,6 +63,7 @@ D'autres assistants utilisent aussi Gemini Live, comme [jarvis-fr](https://githu
 | « Ouvre YouTube », puis « Cherche de la musique relaxante », puis « Lance la première vidéo » | Il ouvre, écrit, clique et vérifie après chaque étape |
 | « Qu'est-ce qu'il y a sur mon écran ? » | Il décrit ou explique ce qu'il voit |
 | « Regarde l'écran 2 et explique ce tableau » | Il regarde un autre écran, un seul à la fois |
+| « Écris CAC 40 dans Perplexity et envoie », puis « Et ses concurrents ? » | Il comprend que la suite parle du même sujet. Nouveau : [les demandes en plusieurs parties](docs/options.md#les-demandes-en-plusieurs-parties) |
 | « Ouvre Perplexity » | Il ouvre une application installée. Les terminaux et les outils système sont exclus |
 | « Ouvre Google », « Ouvre youtube.com » | Le site s'ouvre directement dans votre navigateur, sans rien taper |
 | « Écris-moi une leçon sur les abeilles » | Il enregistre un fichier dans votre dossier, par exemple un coffre Obsidian |
@@ -83,8 +84,18 @@ Toutes les possibilités et tous les réglages : [docs/options.md](docs/options.
 | --- | --- |
 | Windows 10 et 11 | **Essayé sur un vrai PC**, un seul, avec Gemini : ouvrir des sites, chercher, lancer une vidéo, changer de langue |
 | Mac, macOS 13 ou plus | Version à essayer, avec sa propre application. **Pas encore essayée sur un vrai Mac.** Voir [le guide](docs/mac.md) |
-| Linux | Les tests automatiques passent. Pas essayé sur un vrai bureau |
+| Linux | Les tests automatiques passent. **Pas essayé sur un vrai bureau.** Voir [le guide](docs/linux.md) |
 | Android, iPhone, iPad | Non. Voir [pourquoi](docs/comment-ca-marche.md#et-sur-un-téléphone-) |
+
+### Quel fichier ouvrir ?
+
+| Votre ordinateur | Fichier | Comment |
+| --- | --- | --- |
+| **Windows** | `Demarrer-Windows.cmd` | Double-clic, après avoir débloqué le ZIP. [Les étapes](#installer-sur-windows) |
+| **Mac** | `Demarrer-Mac.command` | Avec Terminal. [Les étapes](docs/mac.md) |
+| **Linux** | `Demarrer-Linux.sh` | Dans un terminal : `bash Demarrer-Linux.sh`. [Les étapes](docs/linux.md) |
+
+**IA chez vous ou Gemini : c'est le même fichier.** Vous choisissez l'IA ensuite, dans l'application, et vous pouvez en changer. [Le guide pour choisir](docs/gemini-ou-local.md).
 
 ### Installer sur Windows
 
@@ -95,18 +106,18 @@ Toutes les possibilités et tous les réglages : [docs/options.md](docs/options.
 1. **Débloquez le ZIP avant de l'ouvrir.** Dans vos Téléchargements, faites un clic droit sur `parlecran-main.zip`, puis **Propriétés**. En bas, cochez **Débloquer**, puis cliquez sur **OK**. Si cette case n'est pas là, passez à la suite.
 2. Faites un clic droit sur le même ZIP, puis **Extraire tout**. Ne lancez rien depuis l'intérieur du ZIP.
 3. Si OpenSky est ouvert, quittez-le : les deux utilisent le même raccourci.
-4. Ouvrez le dossier `parlecran-main`, puis celui du même nom à l'intérieur. Double-cliquez sur `Demarrer.cmd`. Windows peut l'afficher sous le nom **Demarrer**, sans `.cmd`. Le fichier `Demarrer.command` est pour Mac.
+4. Ouvrez le dossier `parlecran-main`, puis celui du même nom à l'intérieur. Double-cliquez sur `Demarrer-Windows.cmd`. Windows peut l'afficher sous le nom **Demarrer-Windows**, sans `.cmd`.
 5. La première fois, il télécharge ce qu'il lui faut dans ce dossier, qui occupe ensuite environ 400 Mo. Comptez plusieurs minutes et laissez la fenêtre noire ouverte. Elle se ferme quand Parlécran est prêt.
 6. Ensuite, utilisez l'icône **Parlecran** du bureau. Gardez le dossier : l'icône ouvre l'application qui s'y trouve.
 
-**Rien ne s'ouvre ?** Le ZIP a sans doute été extrait avant d'être débloqué. Supprimez le dossier extrait, puis reprenez à l'étape 1. Windows marque les fichiers venus d'internet, et sa protection Smart App Control refuse alors d'ouvrir `Demarrer.cmd`. Débloquez seulement un fichier qui vient de cette page, et laissez la protection de Windows activée.
+**Rien ne s'ouvre ?** Le ZIP a sans doute été extrait avant d'être débloqué. Supprimez le dossier extrait, puis reprenez à l'étape 1. Windows marque les fichiers venus d'internet, et sa protection Smart App Control refuse alors d'ouvrir `Demarrer-Windows.cmd`. Débloquez seulement un fichier qui vient de cette page, et laissez la protection de Windows activée.
 
 **Avec Git, sans ZIP.** Si vous utilisez déjà [Git](https://git-scm.com/), collez ces trois lignes dans PowerShell. Il n'y a rien à débloquer.
 
 ```powershell
 git clone https://github.com/Ganda15/parlecran.git
 cd parlecran
-.\Demarrer.cmd
+.\Demarrer-Windows.cmd
 ```
 
 **Ctrl + Espace** affiche ou masque la petite barre, en haut de l'écran. Windows peut afficher un avertissement, car l'application n'est pas signée.
@@ -115,11 +126,15 @@ cd parlecran
 
 Installez [Node.js](https://nodejs.org/), téléchargez le ZIP, puis suivez [le guide Mac](docs/mac.md) : six étapes, puis trois autorisations.
 
+### Installer sur Linux
+
+Installez [Node.js](https://nodejs.org/), téléchargez le ZIP, puis suivez [le guide Linux](docs/linux.md).
+
 ### Ajouter Gemini
 
 Chaque personne utilise **sa propre clé**.
 
-1. Ouvrez [Google AI Studio](https://aistudio.google.com/api-keys) et créez une clé API.
+1. Ouvrez [Google AI Studio](https://aistudio.google.com/api-keys) et créez une clé API. [Le pas à pas, avec une limite de dépense](docs/gemini-ou-local.md#obtenir-une-clé-gemini).
 2. Dans l'écran d'accueil de Parlécran, choisissez **Utiliser une clé API** et collez-la.
 3. Choisissez le modèle **Gemini 4 Live**, celui qui vous entend et vous parle.
 4. Appuyez sur **Ctrl + Espace**, cliquez sur le micro et demandez : « Qu'est-ce qu'il y a sur mon écran ? »
@@ -133,7 +148,7 @@ Chaque personne utilise **sa propre clé**.
 - **Europe :** une application proposée dans l'Espace économique européen, en Suisse ou au Royaume-Uni doit passer par les services payants. Utilisez une clé avec la facturation activée.
 - **Données :** Google peut les garder un moment dans tout pays où il a des installations, donc aussi hors de l'Union européenne.
 
-Nous n'avons pas trouvé de réponse officielle pour une application gratuite où chacun apporte sa clé. En cas de doute, choisissez [une IA sur votre PC](docs/local.md) : ces règles ne la concernent pas.
+Nous n'avons pas trouvé de réponse officielle pour une application gratuite où chacun apporte sa clé. En cas de doute, choisissez [une IA chez vous](docs/gemini-ou-local.md#tout-garder-chez-vous) : ces règles ne la concernent pas.
 
 ### À faire et à ne pas faire
 
@@ -150,6 +165,8 @@ Les risques et les solutions sont dans [SECURITY.md](SECURITY.md).
 
 ### Quelle IA choisir ?
 
+**Peur d'envoyer votre écran sur Internet ?** Lisez [Gemini Live, ou tout chez vous ?](docs/gemini-ou-local.md) : la clé, les modèles gratuits, et pourquoi l'IA locale est plus lente.
+
 | Votre priorité | Choix conseillé | Ce qu'il faut savoir |
 | --- | --- | --- |
 | La conversation la plus naturelle | **Gemini 4 Live** | Voix et écran chez Google, micro ouvert |
@@ -163,7 +180,7 @@ Avec Parlécran, seul **Gemini Live** a été essayé sur un vrai PC. Vitesse, p
 
 | Mesure | Résultat | Où |
 | --- | --- | --- |
-| Tests automatiques | 1 910 réussis, 0 échec, 10 ignorés | Linux, version 0.1.18 |
+| Tests automatiques | 1 969 réussis, 0 échec, 10 ignorés | Linux, version 0.1.22 |
 | Conversations simulées de six demandes | 233 terminées sur 240, contre 13 avec la 0.1.12 | PC et IA simulés |
 | Gemini 4 Live, de la fin de la phrase à la première action | 1,31 s en médiane, sur 4 essais | Mesure d'OpenSky, sur un Mac |
 | Une heure avec 30 demandes et 10 minutes de micro ouvert | environ 1,03 $ | Estimation d'OpenSky |
@@ -192,7 +209,7 @@ Les essais sur Mac et les corrections de français sont les plus utiles. Voir au
 
 Parlécran is an assistant for Windows, with a Mac version to try. It listens, sees your screen, answers with a natural voice, and can click, type, scroll and open your apps. The name joins *parle* (speak) and *écran* (screen).
 
-> **Trial version 0.1.18.** Parlécran is based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version, and its author doesn't support it.
+> **Trial version 0.1.22.** Parlécran is based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version, and its author doesn't support it.
 
 **Go to:** [Why](#why-parlécran) · [OpenSky or Parlécran](#opensky-or-parlécran) · [What you can ask](#what-you-can-ask) · [Install](#install-on-windows) · [Gemini](#add-gemini) · [Do and don't](#do-and-dont) · [Choose an AI](#which-ai-should-you-choose) · [Measurements](#measurements) · [Limits](#known-limits)
 
@@ -223,7 +240,7 @@ I have three reasons to publish it separately.
 
 ### OpenSky or Parlécran?
 
-| | OpenSky 0.9.18 | Parlécran 0.1.18 |
+| | OpenSky 0.9.18 | Parlécran 0.1.22 |
 | --- | --- | --- |
 | Menus | English, Korean, Chinese, following the system language | **French** at first, then English, Tamil, Korean or Chinese in one click |
 | Gemini Live | One connection among others | **The suggested choice**, with reports, memory and “Look at screen 2” |
@@ -246,6 +263,7 @@ Other assistants use Gemini Live too, such as [jarvis-fr](https://github.com/fre
 | “Open YouTube”, then “Search for relaxing music”, then “Play the first video” | It opens, types, clicks and checks after each step |
 | “What's on my screen?” | It describes or explains what it sees |
 | “Look at screen 2 and explain this table” | It looks at another screen, one at a time |
+| “Write CAC 40 in Perplexity and send it”, then “And its competitors?” | It understands that the second request is about the same subject. New: [requests with several parts](docs/options.md#requests-with-several-parts) |
 | “Open Perplexity” | It opens an installed app. Terminals and system tools are excluded |
 | “Open Google”, “Open youtube.com” | The site opens directly in your browser, without typing anything |
 | “Write me a lesson about bees” | It saves a file in your folder, for example an Obsidian vault |
@@ -266,8 +284,18 @@ Every feature and setting: [docs/options.md](docs/options.md#english).
 | --- | --- |
 | Windows 10 and 11 | **Tried on one real PC** with Gemini: opening sites, searching, playing a video, changing the language |
 | Mac, macOS 13 or later | A version to try, with its own app. **Not tried on a real Mac yet.** See [the guide](docs/mac.md#parlécran-on-a-mac) |
-| Linux | The automated tests pass. Not tried on a real desktop |
+| Linux | The automated tests pass. **Not tried on a real desktop.** See [the guide](docs/linux.md#parlécran-on-linux) |
 | Android, iPhone, iPad | No. See [why](docs/comment-ca-marche.md#what-about-phones) |
+
+### Which file do I open?
+
+| Your computer | File | How |
+| --- | --- | --- |
+| **Windows** | `Demarrer-Windows.cmd` | Double-click, after you unblock the ZIP. [The steps](#install-on-windows) |
+| **Mac** | `Demarrer-Mac.command` | With Terminal. [The steps](docs/mac.md#parlécran-on-a-mac) |
+| **Linux** | `Demarrer-Linux.sh` | In a terminal: `bash Demarrer-Linux.sh`. [The steps](docs/linux.md#parlécran-on-linux) |
+
+“Demarrer” is French for “start”. **An AI at home or Gemini: it's the same file.** You choose the AI afterwards, in the app, and you can change it. [The guide to choosing](docs/gemini-ou-local.md#gemini-live-or-everything-at-home).
 
 ### Install on Windows
 
@@ -278,18 +306,18 @@ Every feature and setting: [docs/options.md](docs/options.md#english).
 1. **Unblock the ZIP before you open it.** In your Downloads, right-click `parlecran-main.zip` and choose **Properties**. At the bottom, tick **Unblock**, then click **OK**. If this box isn't there, go to the next step.
 2. Right-click the same ZIP and choose **Extract all**. Don't start anything from inside the ZIP.
 3. If OpenSky is open, quit it. Both use the same shortcut.
-4. Open the folder `parlecran-main`, then the one with the same name inside it. Double-click `Demarrer.cmd` (“Start”). Windows can show it as **Demarrer**, without `.cmd`. The file `Demarrer.command` is for Mac.
+4. Open the folder `parlecran-main`, then the one with the same name inside it. Double-click `Demarrer-Windows.cmd`. Windows can show it as **Demarrer-Windows**, without `.cmd`.
 5. The first time, it downloads what it needs into this folder, which then takes up about 400 MB. Allow several minutes and keep the black window open. It closes when Parlécran is ready.
 6. After that, use the **Parlecran** icon on your desktop. Keep the folder: the icon opens the app inside it.
 
-**Nothing opens?** The ZIP was probably extracted before it was unblocked. Delete the extracted folder, then start again at step 1. Windows marks files that come from the internet, and its Smart App Control protection then refuses to open `Demarrer.cmd`. Only unblock a file that comes from this page, and leave the Windows protection on.
+**Nothing opens?** The ZIP was probably extracted before it was unblocked. Delete the extracted folder, then start again at step 1. Windows marks files that come from the internet, and its Smart App Control protection then refuses to open `Demarrer-Windows.cmd`. Only unblock a file that comes from this page, and leave the Windows protection on.
 
 **With Git, without a ZIP.** If you already use [Git](https://git-scm.com/), paste these three lines into PowerShell. There is nothing to unblock.
 
 ```powershell
 git clone https://github.com/Ganda15/parlecran.git
 cd parlecran
-.\Demarrer.cmd
+.\Demarrer-Windows.cmd
 ```
 
 The app starts in French. For English, open **Réglages > Langues** and click **English**. **Ctrl + Space** shows or hides the small bar at the top of the screen. Windows can show a warning, because the app isn't signed.
@@ -298,11 +326,15 @@ The app starts in French. For English, open **Réglages > Langues** and click **
 
 Install [Node.js](https://nodejs.org/), download the ZIP, then follow [the Mac guide](docs/mac.md#parlécran-on-a-mac): six steps, then three permissions.
 
+### Install on Linux
+
+Install [Node.js](https://nodejs.org/), download the ZIP, then follow [the Linux guide](docs/linux.md#parlécran-on-linux).
+
 ### Add Gemini
 
 Each person uses **their own key**.
 
-1. Open [Google AI Studio](https://aistudio.google.com/api-keys) and create an API key.
+1. Open [Google AI Studio](https://aistudio.google.com/api-keys) and create an API key. [Step by step, with a spending limit](docs/gemini-ou-local.md#get-a-gemini-key).
 2. In Parlécran's welcome screen, choose **Use an API key** and paste it.
 3. Choose the **Gemini 4 Live** model, the one that hears you and speaks to you.
 4. Press **Ctrl + Space**, click the microphone and ask “What's on my screen?”
@@ -316,7 +348,7 @@ Each person uses **their own key**.
 - **Europe:** an app offered in the European Economic Area, Switzerland or the United Kingdom must use the paid services. Use a key with billing turned on.
 - **Data:** Google may keep it for a time in any country where it has facilities, so also outside the European Union.
 
-We found no official answer for a free app where each person brings their own key. If in doubt, choose [an AI on your PC](docs/local.md): these rules don't apply to it.
+We found no official answer for a free app where each person brings their own key. If in doubt, choose [an AI at home](docs/gemini-ou-local.md#keep-everything-at-home): these rules don't apply to it.
 
 ### Do and don't
 
@@ -333,6 +365,8 @@ The risks and what to do about them are in [SECURITY.md](SECURITY.md#english).
 
 ### Which AI should you choose?
 
+**Afraid of sending your screen over the internet?** Read [Gemini Live, or everything at home?](docs/gemini-ou-local.md#gemini-live-or-everything-at-home): the key, the free models, and why local AI is slower.
+
 | What matters most | Suggested choice | Good to know |
 | --- | --- | --- |
 | The most natural conversation | **Gemini 4 Live** | Voice and screen go to Google while the microphone is open |
@@ -346,7 +380,7 @@ With Parlécran, only **Gemini Live** has been tried on a real PC. Speed, price 
 
 | Measurement | Result | Where |
 | --- | --- | --- |
-| Automated tests | 1,910 passed, 0 failed, 10 skipped | Linux, version 0.1.18 |
+| Automated tests | 1,969 passed, 0 failed, 10 skipped | Linux, version 0.1.22 |
 | Simulated conversations of six requests | 233 of 240 finished, against 13 with 0.1.12 | Simulated PC and AI |
 | Gemini 4 Live, from the end of the sentence to the first action | 1.31 s median, over 4 runs | Measured by OpenSky, on a Mac |
 | One hour with 30 requests and 10 minutes of open microphone | about $1.03 | Estimated by OpenSky |

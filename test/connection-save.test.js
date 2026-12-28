@@ -19,10 +19,14 @@ function session(initial = {}, env = {}, file) {
   const installs = [];
   const codex = { works: true, outdated: false };
   const ipcMain = new EventEmitter();
+  const events = new EventEmitter();
   ipcMain.handle = (name, fn) => (handlers[name] = fn);
   const mocks = {
     electron: {
-      app: { requestSingleInstanceLock: () => false, quit() {}, on() {} },
+      app: Object.assign(events, {
+        requestSingleInstanceLock: () => false,
+        quit() {},
+      }),
       ipcMain,
       globalShortcut: { unregister() {}, isRegistered: () => false },
       safeStorage: {
@@ -102,8 +106,27 @@ function session(initial = {}, env = {}, file) {
       model,
       key: "synthetic-" + model,
     });
-  return { checks, writes, invoke, connect, catalogs, codex, installs };
+  return {
+    checks,
+    writes,
+    invoke,
+    connect,
+    catalogs,
+    codex,
+    installs,
+    app: events,
+  };
 }
+
+test("no window downloads a spelling dictionary", () => {
+  const { app } = session();
+  // Chromium fetches one from Google for each language that is still set.
+  const spelling = [];
+  app.emit("session-created", {
+    setSpellCheckerLanguages: (languages) => spelling.push(languages),
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(spelling)), [[]]);
+});
 
 test("More models checks just the chosen local model before switching", async () => {
   const root = "http://localhost:1234/v1";

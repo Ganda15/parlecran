@@ -17,10 +17,10 @@ exit /b 0
 :zip
 echo Ce fichier est encore dans le ZIP. Fermez cette fenetre, faites un clic droit
 echo sur le ZIP, puis Proprietes, cochez Debloquer et cliquez sur OK. Choisissez ensuite
-echo Extraire tout, puis ouvrez Demarrer.cmd dans le nouveau dossier.
+echo Extraire tout, puis ouvrez Demarrer-Windows.cmd dans le nouveau dossier.
 echo This file is still inside the ZIP. Close this window, right-click the ZIP,
 echo choose Properties, tick Unblock and click OK. Then choose Extract All
-echo and open Demarrer.cmd in the new folder.
+echo and open Demarrer-Windows.cmd in the new folder.
 pause
 exit /b 1
 :sansnode

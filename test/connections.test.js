@@ -243,6 +243,107 @@ test("browsing a local server never loads a model, including over the LAN", asyn
   }
 });
 
+// Ollama as it answers on its own address, with one model of this computer and
+// one that runs at Ollama's.
+function ollama({ version = { version: "0.40.26" }, show, tags } = {}) {
+  const asked = [];
+  const request = async (url, init) => {
+    const { host, pathname } = new URL(url);
+    const body = init?.body && JSON.parse(init.body);
+    asked.push([host, pathname, body?.model]);
+    if (pathname === "/api/version")
+      return version
+        ? Response.json(version)
+        : new Response("", { status: 404 });
+    if (pathname === "/api/tags")
+      return Response.json({
+        models: tags ?? [
+          { name: "big-vl:cloud", remote_host: "https://ollama.com" },
+          { name: "renamed-vl:latest", remote_model: "big-vl" },
+          { name: "qwen3-vl:4b-instruct" },
+        ],
+      });
+    if (pathname === "/api/show")
+      return Response.json(
+        show ??
+          (body.model === "renamed-vl"
+            ? { remote_model: "big-vl", capabilities: ["vision"] }
+            : { capabilities: ["completion", "vision"] }),
+      );
+    if (pathname === "/v1/models")
+      return Response.json({
+        data: [{ id: "big-vl:cloud" }, { id: "qwen3-vl:4b-instruct" }],
+      });
+    return Response.json({
+      choices: [{ message: { content: "Red, blue" } }],
+    });
+  };
+  const pictures = () =>
+    asked.filter(([, path]) => path.endsWith("/chat/completions"));
+  return { asked, request, pictures };
+}
+
+test("Ollama on this computer is recognized, so it can get its direct connection", async () => {
+  for (const host of ["localhost", "127.0.0.1"]) {
+    const root = `http://${host}:11434/v1`;
+    const { request, pictures } = ollama();
+    const list = await inspectServer(root, "", request);
+    assert.deepEqual(list.models, [{ id: "qwen3-vl:4b-instruct", sees: null }]);
+    const { ollama: direct, models } = await inspectServer(
+      root,
+      "",
+      request,
+      "qwen3-vl:4b-instruct",
+    );
+    assert.equal(direct, true);
+    assert.equal(models[0].sees, true);
+    // Ollama knows what its models can see. Without a graphics card, loading
+    // one for a test picture takes longer than anybody waits.
+    assert.deepEqual(pictures(), []);
+  }
+});
+
+test("a model that runs at Ollama’s never gets a picture as a local one", async () => {
+  const root = "http://localhost:11434/v1";
+  for (const name of ["big-vl:cloud", "renamed-vl"]) {
+    const { request, pictures } = ollama();
+    await assert.rejects(
+      inspectServer(root, "", request, name),
+      /Ollama cloud models are disabled/,
+      name,
+    );
+    assert.deepEqual(pictures(), [], name);
+  }
+  const { request } = ollama({ tags: [{ name: "big-vl:cloud" }] });
+  await assert.rejects(
+    inspectServer(root, "", request),
+    /didn’t list any models/,
+  );
+});
+
+test("anything else than Ollama on this computer stays your own server", async () => {
+  const name = "qwen3-vl:4b-instruct";
+  // Another program on the same port, and an Ollama too old to say what it sees.
+  for (const answers of [{ version: null }, { show: {} }]) {
+    const { request } = ollama(answers);
+    const result = await inspectServer(
+      "http://localhost:11434/v1",
+      "",
+      request,
+      name,
+    );
+    assert.equal(!!result.ollama, false);
+    assert.equal(result.models[0].sees, true);
+  }
+  // Another port or computer isn't even asked.
+  for (const host of ["localhost:1234", "192.168.1.20:11434"]) {
+    const { request, asked } = ollama();
+    const result = await inspectServer(`http://${host}/v1`, "", request, name);
+    assert.equal(!!result.ollama, false);
+    assert.deepEqual(asked, [[host, "/v1/chat/completions", name]]);
+  }
+});
+
 test("one listed model that refuses the key doesn't hide the others", async () => {
   const root = "https://gateway.example.com/v1";
   const listed = ["a-vl", "b-vl", "c-text"];

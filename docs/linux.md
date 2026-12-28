@@ -1,8 +1,8 @@
-[← Parlécran](../README.md) · [Français](#linux) · [English](#linux-and-omarchy)
+[← Parlécran](../README.md) · [Français](#linux) · [English](#parlécran-on-linux)
 
 # Linux
 
-**Parlécran n'a pas été essayé sur un vrai bureau Linux.** Les tests automatiques passent sur un écran virtuel. Cette page vient d'OpenSky 0.9.18, et ses téléchargements installent OpenSky, pas Parlécran.
+**Parlécran n'a pas été essayé sur un vrai bureau Linux.** Les tests automatiques passent, et l'application s'ouvre avec `Demarrer-Linux.sh` sur un écran virtuel. [Votre essai compte](../CONTRIBUTING.md).
 
 | Bureau | Ce qu'il faut |
 | --- | --- |
@@ -11,16 +11,104 @@
 | GNOME avec Wayland | Le portail GNOME. Choisissez un écran, activez l'interaction à distance, puis **Partager** |
 | niri et Sway | Un mode limité à quelques commandes tapées |
 
-Pour essayer Parlécran, installez Node.js, puis, dans le dossier du projet :
+## Installer
+
+1. Installez [Node.js](https://nodejs.org/) 22.13 ou plus. Celui de votre système est parfois trop ancien : tapez `node --version`.
+2. Sur la page du projet, cliquez sur **Code**, puis **Download ZIP**, et extrayez le ZIP.
+3. Installez le programme de la ligne qui correspond à votre bureau. Sur Ubuntu avec X11 :
 
 ```sh
-npm ci --ignore-scripts
-npm start
+sudo apt install xdotool
 ```
+
+4. Ouvrez un terminal dans le dossier extrait et tapez :
+
+```sh
+bash Demarrer-Linux.sh
+```
+
+La première fois, comptez plusieurs minutes. Le terminal affiche `Parlecran est ouvert`, et vous pouvez le fermer.
+
+## Si Linux bloque le démarrage
+
+Des versions récentes d'Ubuntu, entre autres, bloquent la protection de Chromium, appelée « sandbox » (bac à sable). Elle sépare l'application du reste de l'ordinateur. **Ne la désactivez pas.** Donnez-lui plutôt le droit de marcher :
+
+1. Placez le dossier de Parlécran dans un chemin **sans espace**, par exemple `~/parlecran`.
+2. Dans ce dossier, tapez ces deux commandes. C'est la solution que Chromium écrit lui-même dans son message :
+
+```sh
+sudo chown root:root node_modules/electron/dist/chrome-sandbox
+```
+
+```sh
+sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+```
+
+3. Relancez `bash Demarrer-Linux.sh`.
+
+Nous l'avons vérifié le 28 décembre 2026 en simulant ce blocage, pas sur un vrai Ubuntu. Refaites-le après chaque nouvelle version.
+
+## Premier essai
 
 Commencez dans une fenêtre sans données privées avec `label Bonjour`, puis `screenshot`. Si un clic tombe à côté, appuyez sur **Stop**.
 
-Le reste de cette page vient d'OpenSky 0.9.18, en anglais.
+Le reste de cette page vient d'OpenSky 0.9.18, en anglais. Ses téléchargements installent OpenSky, pas Parlécran.
+
+---
+
+# Parlécran on Linux
+
+**Parlécran hasn't been tried on a real Linux desktop.** The automated tests pass, and the app opens with `Demarrer-Linux.sh` on a virtual screen. [Your trial counts](../CONTRIBUTING.md#english).
+
+| Desktop | What it needs |
+| --- | --- |
+| X11 | `xdotool` |
+| Omarchy with Hyprland | `grim`, `wtype`, `wlrctl`, one active screen |
+| GNOME on Wayland | The GNOME portal. Choose a screen, turn on remote interaction, then **Share** |
+| niri and Sway | A mode limited to a few typed commands |
+
+## Install Parlécran
+
+1. Install [Node.js](https://nodejs.org/) 22.13 or later. The one from your system is sometimes too old: type `node --version`.
+2. On the project's page, click **Code**, then **Download ZIP**, and extract the ZIP.
+3. Install the program on the line for your desktop. On Ubuntu with X11:
+
+```sh
+sudo apt install xdotool
+```
+
+4. Open a terminal in the extracted folder and type:
+
+```sh
+bash Demarrer-Linux.sh
+```
+
+The first time, allow several minutes. The terminal says `Parlecran is open`, and you can close it.
+
+## If Linux blocks the start
+
+Recent versions of Ubuntu, among others, block Chromium's protection, called the sandbox. It separates the app from the rest of the computer. **Don't turn it off.** Give it the right to work instead:
+
+1. Put the Parlécran folder in a path **without a space**, for example `~/parlecran`.
+2. In that folder, type these two commands. This is the solution that Chromium itself writes in its message:
+
+```sh
+sudo chown root:root node_modules/electron/dist/chrome-sandbox
+```
+
+```sh
+sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+```
+
+3. Run `bash Demarrer-Linux.sh` again.
+
+We checked this on December 28, 2026 by simulating the block, not on a real Ubuntu. Do it again after each new version.
+
+## Your first try
+
+Start in a window without private data, with `label Hello`, then `screenshot`. If a click lands beside its target, press **Stop**.
+
+The rest of this page comes from OpenSky 0.9.18. Its downloads install OpenSky, not Parlécran.
 
 ---
 

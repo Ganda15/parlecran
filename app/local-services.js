@@ -53,11 +53,14 @@ async function get(service, path, request = fetch, signal, data) {
   }
   return res.json();
 }
+// Ollama also lists models that run on its own servers.
+const cloudRefused = "Ollama cloud models are disabled in local mode.";
+const cloudModel = (model) => /(?:^|[-:/.])cloud(?:$|[:/.-])/i.test(model);
 function localModel(model) {
   return (
     typeof model === "string" &&
     /^[\w][\w.:/-]{0,159}$/.test(model) &&
-    !/(?:^|[-:/.])cloud(?:$|[:/.-])/i.test(model)
+    !cloudModel(model)
   );
 }
 function studioId(id) {
@@ -94,12 +97,37 @@ async function verifyOllama(model, request = fetch, signal) {
     );
   });
   if (info?.remote_host || info?.remote_model)
-    throw Error("Ollama cloud models are disabled in local mode.");
+    throw Object.assign(Error(cloudRefused), { cloud: true });
   if (
     !Array.isArray(info?.capabilities) ||
     !info.capabilities.includes("vision")
   )
     throw Error("Choose an installed Ollama model with vision support.");
+}
+// Whether an address somebody entered is Ollama on this computer. It gets the
+// direct connection then, which can point at things and refuses cloud models.
+async function ollamaHere(root, request = fetch) {
+  const { hostname, port } = new URL(root);
+  if (
+    !["localhost", "127.0.0.1"].includes(hostname) ||
+    port !== new URL(endpoint("ollama")).port
+  )
+    return false;
+  const info = await get("ollama", "/api/version", request).catch(() => null);
+  return typeof info?.version === "string";
+}
+// Whether the direct connection can use this model. A cloud model is refused,
+// so that no picture leaves the computer by surprise.
+async function ollamaSees(model, request = fetch) {
+  if (cloudModel(model))
+    throw Object.assign(Error(cloudRefused), { cloud: true });
+  return verifyOllama(model, request).then(
+    () => true,
+    (error) => {
+      if (error.cloud) throw error;
+      return false;
+    },
+  );
 }
 async function ready(name, request = fetch, signal) {
   if (name === "whisper" && packaged) {
@@ -392,6 +420,8 @@ module.exports = {
   localSetup,
   studioModel,
   verifyOllama,
+  ollamaHere,
+  ollamaSees,
   transcribe,
   timeoutError,
 };

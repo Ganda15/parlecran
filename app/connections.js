@@ -2,6 +2,7 @@ const { serviceName } = require("./ai");
 const { untrusted } = require("./certificates");
 const { googleLocationError } = require("./trouble");
 const { wholeMessage } = require("./chat-stream");
+const { discover, ollamaHere, ollamaSees } = require("./local-services");
 const {
   normalizeBaseUrl,
   chatCompletionsPath,
@@ -234,6 +235,15 @@ function localServer(root) {
   return isLoopback(hostname) || isPrivateHost(hostname);
 }
 
+const noModels =
+  "This server didn’t list any models. Load one, or type its name.";
+const bySight = (ids) =>
+  ids.sort((a, b) => Number(likelySighted(b)) - Number(likelySighted(a)));
+const untested = (ids) =>
+  bySight(ids)
+    .slice(0, 200)
+    .map((id) => ({ id, sees: null }));
+
 // Find out what a server has and which models can see.
 // Azure lists its base models, not the names people gave their own copies, so
 // a typed name is tested by itself.
@@ -241,15 +251,23 @@ async function inspectServer(address, key, request = fetch, name = "") {
   const root = normalizeBaseUrl(address);
   const { hostname } = new URL(root);
   const open = root.startsWith("http:") && !isLoopback(hostname);
+  const here = await ollamaHere(root, request);
   if (name) {
     if (typeof name !== "string" || !modelId.test(name.trim()))
       throw new Refused("That model name can’t be used.");
     const id = name.trim();
+    const ollama =
+      here &&
+      (await ollamaSees(id, request).catch((error) => {
+        throw new Refused(error.message);
+      }));
     try {
-      const passed = await look(root, id, key, request);
+      // Ollama already said so. A picture would first load the whole model.
+      const passed = ollama || (await look(root, id, key, request));
       return {
         root,
         open,
+        ollama,
         models: [{ id, sees: passed || null, named: true }],
       };
     } catch (error) {
@@ -266,6 +284,14 @@ async function inspectServer(address, key, request = fetch, name = "") {
       );
     }
   }
+  const deferred = localServer(root);
+  if (here) {
+    // Without the models that run at Ollama's.
+    const found = await discover("ollama", request, false);
+    const ids = found.models.filter((id) => !unlikely(id));
+    if (!ids.length) throw new Refused(noModels);
+    return { root, open, deferred, models: untested(ids) };
+  }
   const listPath = chatCompletionsPath(root).replace(
     "/chat/completions",
     "/models",
@@ -278,7 +304,6 @@ async function inspectServer(address, key, request = fetch, name = "") {
       throw unanswered(error, hostname, "No answer from this address.");
     },
   );
-  const deferred = localServer(root);
   const listed = (Array.isArray(list?.data) ? list.data : [])
     .map((m) => m?.id)
     .filter((id) => typeof id === "string" && modelId.test(id))
@@ -286,20 +311,11 @@ async function inspectServer(address, key, request = fetch, name = "") {
     .filter((id) => !deferred || id === id.trim())
     .filter((id) => !unlikely(id));
   const ids = [...new Set(listed)];
-  if (!ids.length)
-    throw new Refused(
-      "This server didn’t list any models. Load one, or type its name.",
-    );
-  ids.sort((a, b) => Number(likelySighted(b)) - Number(likelySighted(a)));
+  if (!ids.length) throw new Refused(noModels);
   // A completion can load gigabytes of weights and displace the running
   // model. Let people choose from the catalogue before asking for a picture.
-  if (deferred)
-    return {
-      root,
-      open,
-      deferred,
-      models: ids.slice(0, 200).map((id) => ({ id, sees: null })),
-    };
+  if (deferred) return { root, open, deferred, models: untested(ids) };
+  bySight(ids);
   // A hosted catalogue can have hundreds. Test a few and leave the rest open.
   const test = ids.slice(0, 4);
   const models = [];
