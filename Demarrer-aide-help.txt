@@ -2,9 +2,11 @@ DEMARRER.CMD NE S'OUVRE PAS ?
 
 Windows marque les fichiers venus d'internet et peut refuser de les ouvrir.
 
-1. Clic droit sur Demarrer.cmd, puis Propriétés.
-2. En bas, cochez Débloquer, puis cliquez sur OK.
-3. Double-cliquez de nouveau sur Demarrer.cmd.
+1. Supprimez le dossier extrait et gardez le ZIP.
+2. Clic droit sur le ZIP, puis Propriétés.
+3. En bas, cochez Débloquer, puis cliquez sur OK.
+4. Clic droit sur le ZIP, puis Extraire tout.
+5. Dans le nouveau dossier, double-cliquez sur Demarrer.cmd.
 
 La première fois, laissez la fenêtre noire ouverte : le téléchargement prend
 plusieurs minutes. Ensuite, utilisez l'icône Parlecran du bureau.
@@ -18,9 +20,11 @@ DEMARRER.CMD DOES NOT OPEN?
 
 Windows marks files that come from the internet and can refuse to open them.
 
-1. Right-click Demarrer.cmd, then choose Properties.
-2. At the bottom, tick Unblock, then click OK.
-3. Double-click Demarrer.cmd again.
+1. Delete the extracted folder and keep the ZIP.
+2. Right-click the ZIP, then choose Properties.
+3. At the bottom, tick Unblock, then click OK.
+4. Right-click the ZIP, then choose Extract all.
+5. In the new folder, double-click Demarrer.cmd.
 
 The first time, keep the black window open: the download takes several
 minutes. After that, use the Parlecran icon on your desktop.

@@ -88,16 +88,26 @@ Toutes les possibilités et tous les réglages : [docs/options.md](docs/options.
 
 ### Installer sur Windows
 
-Il faut [Node.js](https://nodejs.org/) 22.13 ou plus.
+**Avant de commencer :** installez [Node.js](https://nodejs.org/) 22.13 ou plus. C'est un programme gratuit dont Parlécran a besoin.
 
-1. En haut de cette page, cliquez sur **Code**, puis **Download ZIP**.
-2. Faites un clic droit sur le ZIP, puis **Propriétés**. En bas, cochez **Débloquer**, puis cliquez sur **OK**. Si cette case n'est pas là, passez à la suite.
-3. Faites un clic droit sur le ZIP, puis **Extraire tout**. Ne lancez rien depuis l'intérieur du ZIP.
-4. Si OpenSky est ouvert, quittez-le : les deux utilisent le même raccourci.
-5. Dans le nouveau dossier, double-cliquez sur `Demarrer.cmd`. La première fois, comptez plusieurs minutes de téléchargement : laissez la fenêtre noire ouverte.
-6. Ensuite, utilisez l'icône **Parlecran** du bureau.
+**[Télécharger Parlécran (ZIP)](https://github.com/Ganda15/parlecran/archive/refs/heads/main.zip)**, ou bouton vert **Code** en haut de cette page, puis **Download ZIP**.
 
-**Rien ne s'ouvre ?** Windows marque les fichiers venus d'internet. Avec sa protection Smart App Control, il refuse alors d'ouvrir `Demarrer.cmd`. Faites un clic droit sur `Demarrer.cmd`, puis **Propriétés**, **Débloquer** et **OK**. Double-cliquez ensuite de nouveau. Débloquez seulement un fichier qui vient de cette page, et laissez la protection de Windows activée.
+1. **Débloquez le ZIP avant de l'ouvrir.** Dans vos Téléchargements, faites un clic droit sur `parlecran-main.zip`, puis **Propriétés**. En bas, cochez **Débloquer**, puis cliquez sur **OK**. Si cette case n'est pas là, passez à la suite.
+2. Faites un clic droit sur le même ZIP, puis **Extraire tout**. Ne lancez rien depuis l'intérieur du ZIP.
+3. Si OpenSky est ouvert, quittez-le : les deux utilisent le même raccourci.
+4. Ouvrez le dossier `parlecran-main`, puis celui du même nom à l'intérieur. Double-cliquez sur `Demarrer.cmd`. Windows peut l'afficher sous le nom **Demarrer**, sans `.cmd`. Le fichier `Demarrer.command` est pour Mac.
+5. La première fois, il télécharge ce qu'il lui faut dans ce dossier, qui occupe ensuite environ 400 Mo. Comptez plusieurs minutes et laissez la fenêtre noire ouverte. Elle se ferme quand Parlécran est prêt.
+6. Ensuite, utilisez l'icône **Parlecran** du bureau. Gardez le dossier : l'icône ouvre l'application qui s'y trouve.
+
+**Rien ne s'ouvre ?** Le ZIP a sans doute été extrait avant d'être débloqué. Supprimez le dossier extrait, puis reprenez à l'étape 1. Windows marque les fichiers venus d'internet, et sa protection Smart App Control refuse alors d'ouvrir `Demarrer.cmd`. Débloquez seulement un fichier qui vient de cette page, et laissez la protection de Windows activée.
+
+**Avec Git, sans ZIP.** Si vous utilisez déjà [Git](https://git-scm.com/), collez ces trois lignes dans PowerShell. Il n'y a rien à débloquer.
+
+```powershell
+git clone https://github.com/Ganda15/parlecran.git
+cd parlecran
+.\Demarrer.cmd
+```
 
 **Ctrl + Espace** affiche ou masque la petite barre, en haut de l'écran. Windows peut afficher un avertissement, car l'application n'est pas signée.
 
@@ -261,16 +271,26 @@ Every feature and setting: [docs/options.md](docs/options.md#english).
 
 ### Install on Windows
 
-You need [Node.js](https://nodejs.org/) 22.13 or later.
+**Before you start:** install [Node.js](https://nodejs.org/) 22.13 or later. It's a free program that Parlécran needs.
 
-1. At the top of this page, click **Code**, then **Download ZIP**.
-2. Right-click the ZIP and choose **Properties**. At the bottom, tick **Unblock**, then click **OK**. If this box isn't there, go to the next step.
-3. Right-click the ZIP and choose **Extract all**. Don't start anything from inside the ZIP.
-4. If OpenSky is open, quit it. Both use the same shortcut.
-5. In the new folder, double-click `Demarrer.cmd`. The first time, the download takes several minutes: keep the black window open.
-6. After that, use the **Parlecran** icon on your desktop.
+**[Download Parlécran (ZIP)](https://github.com/Ganda15/parlecran/archive/refs/heads/main.zip)**, or use the green **Code** button at the top of this page, then **Download ZIP**.
 
-**Nothing opens?** Windows marks files that come from the internet. With its Smart App Control protection, it then refuses to open `Demarrer.cmd`. Right-click `Demarrer.cmd`, then choose **Properties**, **Unblock** and **OK**. Then double-click it again. Only unblock a file that comes from this page, and leave the Windows protection on.
+1. **Unblock the ZIP before you open it.** In your Downloads, right-click `parlecran-main.zip` and choose **Properties**. At the bottom, tick **Unblock**, then click **OK**. If this box isn't there, go to the next step.
+2. Right-click the same ZIP and choose **Extract all**. Don't start anything from inside the ZIP.
+3. If OpenSky is open, quit it. Both use the same shortcut.
+4. Open the folder `parlecran-main`, then the one with the same name inside it. Double-click `Demarrer.cmd` (“Start”). Windows can show it as **Demarrer**, without `.cmd`. The file `Demarrer.command` is for Mac.
+5. The first time, it downloads what it needs into this folder, which then takes up about 400 MB. Allow several minutes and keep the black window open. It closes when Parlécran is ready.
+6. After that, use the **Parlecran** icon on your desktop. Keep the folder: the icon opens the app inside it.
+
+**Nothing opens?** The ZIP was probably extracted before it was unblocked. Delete the extracted folder, then start again at step 1. Windows marks files that come from the internet, and its Smart App Control protection then refuses to open `Demarrer.cmd`. Only unblock a file that comes from this page, and leave the Windows protection on.
+
+**With Git, without a ZIP.** If you already use [Git](https://git-scm.com/), paste these three lines into PowerShell. There is nothing to unblock.
+
+```powershell
+git clone https://github.com/Ganda15/parlecran.git
+cd parlecran
+.\Demarrer.cmd
+```
 
 The app starts in French. For English, open **Réglages > Langues** and click **English**. **Ctrl + Space** shows or hides the small bar at the top of the screen. Windows can show a warning, because the app isn't signed.
 

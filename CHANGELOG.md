@@ -23,7 +23,7 @@ Préparée le 28 décembre 2026.
 - Elle n'envoie plus **Entrée** à la barre des tâches, ce qui pouvait ouvrir une autre application.
 - Si c'est vous qui avez cliqué, tapé ou touché l'écran, elle s'arrête toujours et vous demande.
 - Le guide explique la case **Débloquer** de Windows, sans laquelle `Demarrer.cmd` peut rester fermé. La même aide est à côté du fichier, dans `Demarrer-aide-help.txt`.
-- **Essayée sur un vrai PC Windows** : ouvrir YouTube puis chercher de la musique fonctionne, et `Demarrer.cmd` s'ouvre. Une adresse a été tapée dans une autre fenêtre, corrigé dans la 0.1.18.
+- **Essayée sur un vrai PC Windows** : ouvrir YouTube puis chercher de la musique fonctionne, et `Demarrer.cmd` s'ouvre par double-clic si le ZIP a été débloqué avant d'être extrait. Une adresse a été tapée dans une autre fenêtre, corrigé dans la 0.1.18.
 
 ## 0.1.16
 
@@ -105,7 +105,7 @@ Prepared on December 28, 2026.
 - It no longer sends **Enter** to the taskbar, which could open another app.
 - If you clicked, typed or touched the screen yourself, it still stops and asks you.
 - The guide explains the Windows box **Unblock**. Without it, `Demarrer.cmd` may not open. The same help is beside that file, in `Demarrer-aide-help.txt`.
-- **Tried on a real Windows PC:** opening YouTube and then searching for music works, and `Demarrer.cmd` opens. An address was typed in another window, corrected in 0.1.18.
+- **Tried on a real Windows PC:** opening YouTube and then searching for music works, and `Demarrer.cmd` opens with a double-click if the ZIP was unblocked before it was extracted. An address was typed in another window, corrected in 0.1.18.
 
 ## Version 0.1.16
 
