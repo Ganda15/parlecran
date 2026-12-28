@@ -2,7 +2,7 @@
 
 # Utiliser votre propre IA
 
-Vous avez un bon PC ou un serveur puissant ? Parlécran peut utiliser une IA que vous faites tourner vous-même. Votre écran ne part alors chez aucune entreprise d'IA.
+Vous avez un bon PC ou un serveur puissant ? Parlécran peut utiliser une IA que vous faites tourner vous-même. Votre écran ne part alors chez aucune entreprise d'IA. Vous débutez ? Commencez par [Gemini Live, ou tout chez vous ?](gemini-ou-local.md)
 
 **Cette connexion vient d'OpenSky. Elle n'a pas encore été essayée avec Parlécran sur un vrai PC.**
 
@@ -42,7 +42,7 @@ Sept boutons dans une seule application, c'est un petit test. Avec votre propre 
 | PC sans carte graphique, 8 Go de mémoire | **Tout garder sur ce PC**, dans l'application | 1,9 Go |
 | Petite carte graphique, 6 à 8 Go | `qwen3-vl:4b-instruct` | 3,3 Go |
 | Carte graphique de 12 à 16 Go | `qwen3-vl:8b-instruct` | environ 6,2 Go |
-| Carte graphique de 24 Go ou serveur | `qwen3-vl:30b` ou `qwen3-vl:32b` | 20 à 21 Go |
+| Carte graphique de 24 Go ou serveur | `qwen3-vl:30b-a3b-instruct` | 20 Go |
 
 Les tailles viennent de la [bibliothèque Ollama](https://ollama.com/library/qwen3-vl/tags). La colonne « machine » est notre estimation : le modèle doit tenir dans la mémoire de la carte, avec de la marge. Un modèle plus gros comprend mieux les longues demandes, mais il n'est pas toujours plus rapide.
 
@@ -59,7 +59,7 @@ ollama pull qwen3-vl:4b-instruct
 
 3. Dans Parlécran, ouvrez **Réglages > Votre IA > Changer > Connecter votre propre serveur**.
 4. Entrez `http://localhost:11434/v1`, appuyez sur **Connecter**, choisissez le modèle, puis **Continuer**.
-5. Essayez : « Montre-moi le bouton Enregistrer ».
+5. Posez une question sur votre écran, par exemple « Quel est le total de cette facture ? ». Avec les petits modèles, montrer un bouton ou cliquer [ne marche pas encore](gemini-ou-local.md#nos-premiers-essais).
 
 Ollama propose aussi des modèles dans le cloud. Pour rester chez vous, choisissez un modèle téléchargé et désactivez ses fonctions cloud.
 
@@ -97,7 +97,7 @@ Si vous louez le serveur, son hébergeur peut techniquement accéder à la machi
 
 # English
 
-Do you have a good PC or a powerful server? Parlécran can use an AI that you run yourself. Your screen then goes to no AI company.
+Do you have a good PC or a powerful server? Parlécran can use an AI that you run yourself. Your screen then goes to no AI company. New to this? Start with [Gemini Live, or everything at home?](gemini-ou-local.md#gemini-live-or-everything-at-home)
 
 **This connection comes from OpenSky. It hasn't been tried with Parlécran on a real PC yet.**
 
@@ -137,7 +137,7 @@ Seven buttons in one app is a small test. With your own AI, add the pause at the
 | PC without a graphics card, 8 GB of memory | **Keep it on this PC**, in the app | 1.9 GB |
 | Small graphics card, 6 to 8 GB | `qwen3-vl:4b-instruct` | 3.3 GB |
 | Graphics card with 12 to 16 GB | `qwen3-vl:8b-instruct` | about 6.2 GB |
-| Graphics card with 24 GB, or a server | `qwen3-vl:30b` or `qwen3-vl:32b` | 20 to 21 GB |
+| Graphics card with 24 GB, or a server | `qwen3-vl:30b-a3b-instruct` | 20 GB |
 
 The sizes come from the [Ollama library](https://ollama.com/library/qwen3-vl/tags). The “machine” column is our estimate: the model has to fit in the card's memory, with some room left. A larger model understands long requests better, but isn't always faster.
 
@@ -154,7 +154,7 @@ ollama pull qwen3-vl:4b-instruct
 
 3. In Parlécran, open **Settings > Your AI > Switch > Connect your own server**.
 4. Enter `http://localhost:11434/v1`, press **Connect**, choose the model, then **Continue**.
-5. Try “Point to the Save button”.
+5. Ask something about your screen, for example “What is the total of this invoice?”. With small models, pointing to a button or clicking [doesn't work yet](gemini-ou-local.md#our-first-trials).
 
 Ollama also offers models in the cloud. To keep everything with you, choose a downloaded model and turn off its cloud features.
 

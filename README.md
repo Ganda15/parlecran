@@ -119,7 +119,7 @@ Installez [Node.js](https://nodejs.org/), téléchargez le ZIP, puis suivez [le 
 
 Chaque personne utilise **sa propre clé**.
 
-1. Ouvrez [Google AI Studio](https://aistudio.google.com/api-keys) et créez une clé API.
+1. Ouvrez [Google AI Studio](https://aistudio.google.com/api-keys) et créez une clé API. [Le pas à pas, avec une limite de dépense](docs/gemini-ou-local.md#obtenir-une-clé-gemini).
 2. Dans l'écran d'accueil de Parlécran, choisissez **Utiliser une clé API** et collez-la.
 3. Choisissez le modèle **Gemini 4 Live**, celui qui vous entend et vous parle.
 4. Appuyez sur **Ctrl + Espace**, cliquez sur le micro et demandez : « Qu'est-ce qu'il y a sur mon écran ? »
@@ -133,7 +133,7 @@ Chaque personne utilise **sa propre clé**.
 - **Europe :** une application proposée dans l'Espace économique européen, en Suisse ou au Royaume-Uni doit passer par les services payants. Utilisez une clé avec la facturation activée.
 - **Données :** Google peut les garder un moment dans tout pays où il a des installations, donc aussi hors de l'Union européenne.
 
-Nous n'avons pas trouvé de réponse officielle pour une application gratuite où chacun apporte sa clé. En cas de doute, choisissez [une IA sur votre PC](docs/local.md) : ces règles ne la concernent pas.
+Nous n'avons pas trouvé de réponse officielle pour une application gratuite où chacun apporte sa clé. En cas de doute, choisissez [une IA chez vous](docs/gemini-ou-local.md#tout-garder-chez-vous) : ces règles ne la concernent pas.
 
 ### À faire et à ne pas faire
 
@@ -149,6 +149,8 @@ Nous n'avons pas trouvé de réponse officielle pour une application gratuite o�
 Les risques et les solutions sont dans [SECURITY.md](SECURITY.md).
 
 ### Quelle IA choisir ?
+
+**Peur d'envoyer votre écran sur Internet ?** Lisez [Gemini Live, ou tout chez vous ?](docs/gemini-ou-local.md) : la clé, les modèles gratuits, et pourquoi l'IA locale est plus lente.
 
 | Votre priorité | Choix conseillé | Ce qu'il faut savoir |
 | --- | --- | --- |
@@ -302,7 +304,7 @@ Install [Node.js](https://nodejs.org/), download the ZIP, then follow [the Mac g
 
 Each person uses **their own key**.
 
-1. Open [Google AI Studio](https://aistudio.google.com/api-keys) and create an API key.
+1. Open [Google AI Studio](https://aistudio.google.com/api-keys) and create an API key. [Step by step, with a spending limit](docs/gemini-ou-local.md#get-a-gemini-key).
 2. In Parlécran's welcome screen, choose **Use an API key** and paste it.
 3. Choose the **Gemini 4 Live** model, the one that hears you and speaks to you.
 4. Press **Ctrl + Space**, click the microphone and ask “What's on my screen?”
@@ -316,7 +318,7 @@ Each person uses **their own key**.
 - **Europe:** an app offered in the European Economic Area, Switzerland or the United Kingdom must use the paid services. Use a key with billing turned on.
 - **Data:** Google may keep it for a time in any country where it has facilities, so also outside the European Union.
 
-We found no official answer for a free app where each person brings their own key. If in doubt, choose [an AI on your PC](docs/local.md): these rules don't apply to it.
+We found no official answer for a free app where each person brings their own key. If in doubt, choose [an AI at home](docs/gemini-ou-local.md#keep-everything-at-home): these rules don't apply to it.
 
 ### Do and don't
 
@@ -332,6 +334,8 @@ We found no official answer for a free app where each person brings their own ke
 The risks and what to do about them are in [SECURITY.md](SECURITY.md#english).
 
 ### Which AI should you choose?
+
+**Afraid of sending your screen over the internet?** Read [Gemini Live, or everything at home?](docs/gemini-ou-local.md#gemini-live-or-everything-at-home): the key, the free models, and why local AI is slower.
 
 | What matters most | Suggested choice | Good to know |
 | --- | --- | --- |

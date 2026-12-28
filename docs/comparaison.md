@@ -79,6 +79,8 @@ Estimation d'OpenSky en dollars, avec les tarifs publiés au 15 décembre 2026. 
 | Sans Internet | Non | Oui, une fois installée |
 | Installation | Une clé à coller | 1,9 Go ou plus, et une bonne machine |
 
+**Pas à pas, pour les deux :** [Gemini Live, ou tout chez vous ?](gemini-ou-local.md)
+
 **Notre conseil :** Gemini 4 Live pour parler et apprendre, avec des fenêtres sans données privées. Une IA locale pour tout ce qui est personnel. Les commandes rapides tapées pour les gestes simples. Le guide pour installer votre IA : [serveur.md](serveur.md).
 
 ---
@@ -161,5 +163,7 @@ Estimated by OpenSky in US dollars, with the rates published on December 15, 202
 | Privacy | Voice and screen go to Google | Everything stays with you |
 | Without internet | No | Yes, once installed |
 | Setup | One key to paste | 1.9 GB or more, and a good machine |
+
+**Step by step, for both:** [Gemini Live, or everything at home?](gemini-ou-local.md#gemini-live-or-everything-at-home)
 
 **Our advice:** Gemini 4 Live to talk and learn, with windows that hold no private data. A local AI for anything personal. Typed quick commands for simple actions. The guide to setting up your own AI: [serveur.md](serveur.md#english).
