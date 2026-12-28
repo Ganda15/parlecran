@@ -387,6 +387,11 @@ let fault = null;
 const sawFault = (error, held) => {
   fault = { where: placeOf(error), held };
 };
+// A picture of the message then says which version it was, and which check.
+const codeOf = (where, held) =>
+  where
+    ? " (" + app.getVersion() + ", " + where + (held ? " " + held : "") + ")"
+    : "";
 function problem(message) {
   const original = originals.get(message) || message;
   if (original === lostWindow || original === unsupported) {
@@ -412,7 +417,7 @@ function problem(message) {
             { screen: screenName() },
           ),
     );
-    if (where) page.text += " (" + where + (held ? " " + held : "") + ")";
+    page.text += codeOf(where, held);
     return end("notice", page);
   }
   // There is nothing to carry on, set up or switch to in local-only mode.
@@ -430,9 +435,8 @@ function problem(message) {
     const { where = "done", held } = fault ?? {};
     fault = null;
     timings?.note("task", { why: "target", where, held });
-    // A picture of this message then says which check it was.
     const page = paused(tr(message));
-    if (where) page.text += " (" + where + (held ? " " + held : "") + ")";
+    page.text += codeOf(where, held);
     return end("notice", page);
   }
   if (original.startsWith("Paused · ") || original === "Cancelled")
@@ -459,7 +463,7 @@ function readable(page, message, original) {
   const text = name
     ? ownText(locale, "I couldn’t open {name}. Check that it’s installed.", { name })
     : ownText(locale, "That step didn’t work, so I stopped there. Try again, or say it in other words.");
-  return { ...page, text: text + (where ? " (" + where + ")" : "") };
+  return { ...page, text: text + codeOf(where) };
 }
 const primary = () => screen.getPrimaryDisplay();
 const workScreen = new WorkScreen(screen, { x11: driver.x11 });
@@ -4824,16 +4828,23 @@ function failedStart(error) {
 }
 function stillStarting() {
   try {
-    return !waylandOnly && new Awake(app.getPath("userData")).onTheWay();
+    return !waylandOnly && wakeUp().onTheWay();
   } catch {
     // Without that folder, only Electron knows.
     return false;
   }
 }
-// The one that is open should show itself now. If it can't, take its place.
+const wakeUp = () =>
+  new Awake(app.getPath("userData"), { version: app.getVersion() });
+// The one that is open should show itself now. If it can't, take its place. So
+// does another version that somebody opens, or they'd go on using the old one.
 async function secondStart() {
-  const other = new Awake(app.getPath("userData"));
-  if (!(await other.answers(clicked)) && (await other.end())) {
+  const other = wakeUp();
+  const chosen = !process.argv.includes(LOGIN_FLAG);
+  if (
+    ((chosen && other.outdated()) || !(await other.answers(clicked))) &&
+    (await other.end())
+  ) {
     await delay(1500);
     app.relaunch();
   }
@@ -4846,7 +4857,7 @@ if (process.argv.includes("--stop")) {
   if (waylandOnly) app.quit();
   else secondStart().catch(() => app.quit());
 } else {
-  if (!waylandOnly) awake = new Awake(app.getPath("userData"));
+  if (!waylandOnly) awake = wakeUp();
   // The graphics card is the usual reason for a window that never shows.
   if (awake?.starting() >= 2) app.disableHardwareAcceleration();
   app

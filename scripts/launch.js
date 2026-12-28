@@ -93,7 +93,8 @@ async function main() {
     );
   const folder = awakeFolder();
   const { Awake } = require("../app/awake");
-  const awake = new Awake(folder);
+  const { version } = require("../package.json");
+  const awake = new Awake(folder, { version });
   fs.mkdirSync(folder, { recursive: true });
   const file = join(folder, "demarrage.txt");
   let start = { program, args: [root] };
@@ -118,6 +119,14 @@ async function main() {
       );
     start = opening(app.bundle, file);
   }
+  // Another version, often in another folder, would only show itself again.
+  if (awake.outdated() && (await awake.end({ program }))) {
+    say(
+      "J'ai ferme l'autre version de Parlecran, qui etait encore ouverte.",
+      "Closed the other version of Parlecran, which was still open.",
+    );
+    await pause(1500);
+  }
   const ready = Date.now() - from;
   const log = fs.openSync(file, "w");
   const tell = () => {
@@ -141,10 +150,18 @@ async function main() {
         log,
         args: start.args,
       }).finally(() => clearInterval(still));
+      if (open && awake.outdated()) {
+        say(
+          "Une autre version de Parlecran est encore ouverte. Redemarrez l'ordinateur, puis ouvrez ce fichier encore une fois.",
+          "Another version of Parlecran is still open. Restart the computer, then open this file once more.",
+          console.error,
+        );
+        return 1;
+      }
       if (open) {
         say(
-          "Parlecran est ouvert. Regardez en haut de votre ecran.",
-          "Parlecran is open. Look at the top of your screen.",
+          `Parlecran ${version} est ouvert. Regardez en haut de votre ecran.`,
+          `Parlecran ${version} is open. Look at the top of your screen.`,
         );
         const { took } = awake.read();
         // Long starts happen on some computers. This says which part it was.

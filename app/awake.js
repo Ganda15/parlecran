@@ -7,13 +7,13 @@ const { execFile } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
 
 class Awake {
-  constructor(folder, { now = Date.now, pid = process.pid } = {}) {
-    Object.assign(this, { folder, now, pid });
+  constructor(folder, { now = Date.now, pid = process.pid, version } = {}) {
+    Object.assign(this, { folder, now, pid, version });
     this.file = path.join(folder, "awake.json");
   }
   read() {
     try {
-      const { pid, at, tries, failed, took, began } = JSON.parse(
+      const { pid, at, tries, failed, took, began, version } = JSON.parse(
         fs.readFileSync(this.file, "utf8"),
       );
       return {
@@ -22,6 +22,7 @@ class Awake {
         tries: Number.isSafeInteger(tries) ? tries : 0,
         ...(failed === true && { failed }),
         ...(Number.isFinite(began) && { began }),
+        ...(/^[\w.+-]{1,40}$/.test(version ?? "") && { version }),
         ...(Array.isArray(took) &&
           took.length < 9 &&
           took.every(Number.isSafeInteger) && { took }),
@@ -46,6 +47,14 @@ class Awake {
     if (!pid || pid === this.pid || at || failed) return false;
     return this.now() < began + slow && alive(pid);
   }
+  // Whether another version is still open. A new one would only wake up that one,
+  // and people would go on using the old app without knowing. Until 0.1.15, none
+  // of them wrote down its version.
+  outdated({ alive = runs } = {}) {
+    const { pid, version } = this.read();
+    if (!pid || pid === this.pid || version === this.version) return false;
+    return alive(pid);
+  }
   // How many starts in a row nobody could see before this one.
   starting() {
     const tries = this.read().tries;
@@ -54,6 +63,7 @@ class Awake {
       at: 0,
       tries: tries + 1,
       began: this.now(),
+      version: this.version,
     });
     return tries;
   }
@@ -61,7 +71,13 @@ class Awake {
   seen(took) {
     const before = this.read();
     const times = took ?? (before.pid === this.pid ? before.took : undefined);
-    this.write({ pid: this.pid, at: this.now(), tries: 0, took: times });
+    this.write({
+      pid: this.pid,
+      at: this.now(),
+      tries: 0,
+      took: times,
+      version: this.version,
+    });
   }
   // It shows why it can't start, so nobody has to wait for more.
   failed() {
@@ -79,14 +95,16 @@ class Awake {
       await wait(200);
     }
   }
-  // Ends the one that doesn't answer. Its number could belong to another program
-  // by now, so that has to be this very program.
+  // Ends the one that doesn't answer or is another version. Its number could
+  // belong to another program by now, so that has to be this very program, or the
+  // same in another folder of this app.
   async end({ program = process.execPath, look = programOf, kill } = {}) {
     const { pid } = this.read();
     if (!pid || pid === this.pid) return false;
     const found = await look(pid);
     if (!found || path.basename(found) !== path.basename(program)) return false;
-    if (path.isAbsolute(found) && !samePath(found, program)) return false;
+    if (path.isAbsolute(found) && !samePath(found, program) && !copy(found))
+      return false;
     try {
       (kill ?? process.kill)(pid, "SIGKILL");
       return true;
@@ -97,6 +115,15 @@ class Awake {
 }
 const samePath = (a, b) =>
   process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+// Electron is in node_modules/electron/dist of the folder that people start.
+function copy(program) {
+  try {
+    const file = path.join(path.dirname(program), "../../../package.json");
+    return JSON.parse(fs.readFileSync(file, "utf8")).name === "parlecran";
+  } catch {
+    return false;
+  }
+}
 function runs(pid) {
   try {
     process.kill(pid, 0);
@@ -121,7 +148,7 @@ function programOf(pid, platform = process.platform) {
         ? ["readlink", ["/proc/" + Number(pid) + "/exe"]]
         : ["ps", ["-o", "comm=", "-p", String(Number(pid))]];
   return new Promise((resolve) => {
-    execFile(file, args, { windowsHide: true, timeout: 8000 }, (error, out) =>
+    execFile(file, args, { windowsHide: true, timeout: 20000 }, (error, out) =>
       resolve(error ? "" : String(out).trim()),
     );
   });

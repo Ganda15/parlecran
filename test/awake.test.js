@@ -115,6 +115,51 @@ test("only this very program is ended, and never itself", async (t) => {
   assert.deepEqual(killed, [[41, "SIGKILL"]]);
 });
 
+test("another version that is still open makes room, also from another folder", async (t) => {
+  const { folder } = setup(t);
+  const now = () => 1000;
+  const at = (name, app) => {
+    const root = path.join(folder, name);
+    const dist = path.join(root, "node_modules", "electron", "dist");
+    fs.mkdirSync(dist, { recursive: true });
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify(app));
+    return path.join(dist, "electron.exe");
+  };
+  const here = at("new", { name: "parlecran" });
+  const before = at("old", { name: "parlecran" });
+  const other = at("game", { name: "something" });
+  const alive = () => true;
+  const next = new Awake(folder, { now, pid: 2, version: "0.1.16" });
+  // Nothing was ever open.
+  assert.equal(next.outdated({ alive }), false);
+  for (const [version, outdated] of [
+    [undefined, true], // Up to 0.1.15, nobody wrote it down.
+    ["0.1.15", true],
+    ["0.1.17", true], // People get the one that they open.
+    ["0.1.16", false],
+  ]) {
+    const first = new Awake(folder, { now, pid: 1, version });
+    first.starting();
+    assert.equal(next.outdated({ alive }), outdated);
+    first.seen();
+    assert.equal(next.outdated({ alive }), outdated);
+    // It was closed since.
+    assert.equal(next.outdated({ alive: () => false }), false);
+  }
+  const ended = [];
+  const end = (found) =>
+    next.end({
+      program: here,
+      look: async () => found,
+      kill: (pid) => ended.push(pid),
+    });
+  assert.equal(await end(before), true);
+  // Another app can be built with Electron too, and have this number by now.
+  assert.equal(await end(other), false);
+  assert.equal(await end(path.join(folder, "gone", "electron.exe")), false);
+  assert.deepEqual(ended, [1]);
+});
+
 test("the times of a start stay until the next one", (t) => {
   const { open } = setup(t);
   const app = open(1);

@@ -4,6 +4,15 @@
 
 Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Elles ont été essayées en privé avant la publication.
 
+## 0.1.16
+
+Préparée le 28 décembre 2026.
+
+- Quand vous ouvrez une autre version, l'ancienne se ferme et la nouvelle prend sa place. Avant, si l'ancienne tournait encore dans un autre dossier, c'est elle qui revenait, sans rien dire.
+- `Demarrer.cmd` dit quelle version est ouverte. Il prévient aussi s'il est encore dans le ZIP.
+- Le petit code à la fin d'une pause contient la version.
+- **Pas encore essayée sur un vrai PC.**
+
 ## 0.1.15
 
 Préparée le 28 décembre 2026.
@@ -55,6 +64,15 @@ Préparée le 28 décembre 2026.
 # English
 
 Versions 0.1.0 to 0.1.14 were prepared on December 27, 2026. They were tried in private before publication.
+
+## Version 0.1.16
+
+Prepared on December 28, 2026.
+
+- When you open another version, the old one closes and the new one takes its place. Before, an old one that still ran in another folder came back instead, without a word.
+- `Demarrer.cmd` says which version is open. It also warns if it is still inside the ZIP.
+- The short code at the end of a pause contains the version.
+- **Not tried on a real PC yet.**
 
 ## Version 0.1.15
 

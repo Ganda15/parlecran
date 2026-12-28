@@ -2,6 +2,7 @@
 rem Ouvre Parlecran. La premiere fois, installe ce qu'il faut dans ce dossier.
 title Parlecran
 cd /d "%~dp0"
+if not exist "package.json" goto zip
 where node >nul 2>nul
 if errorlevel 1 goto sansnode
 if exist "node_modules\.package-lock.json" goto lancer
@@ -13,6 +14,13 @@ echo Parlecran demarre. Cette fenetre se ferme toute seule.
 node scripts\launch.js
 if errorlevel 1 goto echec
 exit /b 0
+:zip
+echo Ce fichier est encore dans le ZIP. Fermez cette fenetre, faites un clic droit
+echo sur le ZIP, choisissez Extraire tout, puis ouvrez Demarrer.cmd dans le nouveau dossier.
+echo This file is still inside the ZIP. Close this window, right-click the ZIP,
+echo choose Extract All, then open Demarrer.cmd in the new folder.
+pause
+exit /b 1
 :sansnode
 echo Node.js est introuvable. Il faut la version 22.13 ou plus.
 pause

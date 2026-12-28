@@ -10,7 +10,7 @@ Le 27 décembre 2026, sur Linux, sans vrai bureau Windows, sans micro et sans ap
 
 | Mesure | Résultat | Ce que ça ne prouve pas |
 | --- | --- | --- |
-| Tests automatiques, version 0.1.15, le 28 décembre | 1 895 réussis, 0 échec, 10 ignorés, sur 1 905 | Que tout marche sur chaque PC |
+| Tests automatiques, version 0.1.16, le 28 décembre | 1 896 réussis, 0 échec, 10 ignorés, sur 1 906 | Que tout marche sur chaque PC |
 | Six demandes à la suite, IA et PC simulés | 233 conversations terminées sur 240, contre 13 sur 240 avec la 0.1.12 | Un taux de réussite réel |
 | Une personne clique ailleurs pendant la tâche, simulé | 600 conversations, aucune action dans la mauvaise fenêtre | Que toutes les situations ont été simulées |
 | Affichage d'une réaction dans la barre | 5,9 ms en médiane, 10,4 ms pour 95 % des essais, sur 20 essais | Le temps de réponse de l'IA |
@@ -77,7 +77,7 @@ On December 27, 2026, on Linux, without a real Windows desktop, a microphone or 
 
 | Measurement | Result | What it doesn't prove |
 | --- | --- | --- |
-| Automated tests, version 0.1.15, on December 28 | 1,895 passed, 0 failed, 10 skipped, out of 1,905 | That everything works on every PC |
+| Automated tests, version 0.1.16, on December 28 | 1,896 passed, 0 failed, 10 skipped, out of 1,906 | That everything works on every PC |
 | Six requests in a row, simulated AI and PC | 233 of 240 conversations finished, against 13 of 240 with 0.1.12 | A real success rate |
 | A person clicks elsewhere during the task, simulated | 600 conversations, no action in the wrong window | That every situation was simulated |
 | Showing a reaction in the bar | 5.9 ms median, 10.4 ms for 95% of the runs, over 20 runs | How fast the AI answers |
