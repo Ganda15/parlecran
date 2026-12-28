@@ -16,9 +16,11 @@ if errorlevel 1 goto echec
 exit /b 0
 :zip
 echo Ce fichier est encore dans le ZIP. Fermez cette fenetre, faites un clic droit
-echo sur le ZIP, choisissez Extraire tout, puis ouvrez Demarrer.cmd dans le nouveau dossier.
+echo sur le ZIP, puis Proprietes, cochez Debloquer et cliquez sur OK. Choisissez ensuite
+echo Extraire tout, puis ouvrez Demarrer.cmd dans le nouveau dossier.
 echo This file is still inside the ZIP. Close this window, right-click the ZIP,
-echo choose Extract All, then open Demarrer.cmd in the new folder.
+echo choose Properties, tick Unblock and click OK. Then choose Extract All
+echo and open Demarrer.cmd in the new folder.
 pause
 exit /b 1
 :sansnode

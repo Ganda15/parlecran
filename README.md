@@ -90,10 +90,13 @@ Toutes les possibilités et tous les réglages : [docs/options.md](docs/options.
 Il faut [Node.js](https://nodejs.org/) 22.13 ou plus.
 
 1. En haut de cette page, cliquez sur **Code**, puis **Download ZIP**.
-2. Faites un clic droit sur le ZIP, puis **Extraire tout**. Ne lancez rien depuis l'intérieur du ZIP.
-3. Si OpenSky est ouvert, quittez-le : les deux utilisent le même raccourci.
-4. Double-cliquez sur `Demarrer.cmd`. La première fois, comptez plusieurs minutes de téléchargement.
-5. Ensuite, utilisez l'icône **Parlecran** du bureau.
+2. Faites un clic droit sur le ZIP, puis **Propriétés**. En bas, cochez **Débloquer**, puis cliquez sur **OK**. Si cette case n'est pas là, passez à la suite.
+3. Faites un clic droit sur le ZIP, puis **Extraire tout**. Ne lancez rien depuis l'intérieur du ZIP.
+4. Si OpenSky est ouvert, quittez-le : les deux utilisent le même raccourci.
+5. Dans le nouveau dossier, double-cliquez sur `Demarrer.cmd`. La première fois, comptez plusieurs minutes de téléchargement : laissez la fenêtre noire ouverte.
+6. Ensuite, utilisez l'icône **Parlecran** du bureau.
+
+**Rien ne s'ouvre ?** Windows marque les fichiers venus d'internet. Avec sa protection Smart App Control, il refuse alors d'ouvrir `Demarrer.cmd`. Faites un clic droit sur `Demarrer.cmd`, puis **Propriétés**, **Débloquer** et **OK**. Double-cliquez ensuite de nouveau. Débloquez seulement un fichier qui vient de cette page, et laissez la protection de Windows activée.
 
 **Ctrl + Espace** affiche ou masque la petite barre, en haut de l'écran. Windows peut afficher un avertissement, car l'application n'est pas signée.
 
@@ -259,10 +262,13 @@ Every feature and setting: [docs/options.md](docs/options.md#english).
 You need [Node.js](https://nodejs.org/) 22.13 or later.
 
 1. At the top of this page, click **Code**, then **Download ZIP**.
-2. Right-click the ZIP and choose **Extract all**. Don't start anything from inside the ZIP.
-3. If OpenSky is open, quit it. Both use the same shortcut.
-4. Double-click `Demarrer.cmd`. The first time, the download takes several minutes.
-5. After that, use the **Parlecran** icon on your desktop.
+2. Right-click the ZIP and choose **Properties**. At the bottom, tick **Unblock**, then click **OK**. If this box isn't there, go to the next step.
+3. Right-click the ZIP and choose **Extract all**. Don't start anything from inside the ZIP.
+4. If OpenSky is open, quit it. Both use the same shortcut.
+5. In the new folder, double-click `Demarrer.cmd`. The first time, the download takes several minutes: keep the black window open.
+6. After that, use the **Parlecran** icon on your desktop.
+
+**Nothing opens?** Windows marks files that come from the internet. With its Smart App Control protection, it then refuses to open `Demarrer.cmd`. Right-click `Demarrer.cmd`, then choose **Properties**, **Unblock** and **OK**. Then double-click it again. Only unblock a file that comes from this page, and leave the Windows protection on.
 
 The app starts in French. For English, open **Réglages > Langues** and click **English**. **Ctrl + Space** shows or hides the small bar at the top of the screen. Windows can show a warning, because the app isn't signed.
 

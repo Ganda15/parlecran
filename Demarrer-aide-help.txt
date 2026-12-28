@@ -1,0 +1,29 @@
+DEMARRER.CMD NE S'OUVRE PAS ?
+
+Windows marque les fichiers venus d'internet et peut refuser de les ouvrir.
+
+1. Clic droit sur Demarrer.cmd, puis Propriétés.
+2. En bas, cochez Débloquer, puis cliquez sur OK.
+3. Double-cliquez de nouveau sur Demarrer.cmd.
+
+La première fois, laissez la fenêtre noire ouverte : le téléchargement prend
+plusieurs minutes. Ensuite, utilisez l'icône Parlecran du bureau.
+
+Débloquez seulement un fichier venu de https://github.com/Ganda15/parlecran
+et laissez la protection de Windows activée.
+
+----------------------------------------------------------------------
+
+DEMARRER.CMD DOES NOT OPEN?
+
+Windows marks files that come from the internet and can refuse to open them.
+
+1. Right-click Demarrer.cmd, then choose Properties.
+2. At the bottom, tick Unblock, then click OK.
+3. Double-click Demarrer.cmd again.
+
+The first time, keep the black window open: the download takes several
+minutes. After that, use the Parlecran icon on your desktop.
+
+Only unblock a file that comes from https://github.com/Ganda15/parlecran
+and leave the Windows protection on.

@@ -1,3 +1,4 @@
 * text=auto eol=lf
 *.png binary
 *.cmd text eol=crlf
+Demarrer-aide-help.txt text eol=crlf
