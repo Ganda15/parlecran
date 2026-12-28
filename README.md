@@ -9,7 +9,7 @@
 
 Parlécran est un assistant pour Windows, avec une version pour Mac à essayer. Il vous écoute, voit votre écran, vous répond avec une voix naturelle et peut cliquer, écrire, faire défiler et ouvrir vos applications.
 
-> **Version d'essai 0.1.21.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
+> **Version d'essai 0.1.22.** Parlécran est basé sur [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18), de Saad Kamal et des contributeurs d'OpenSky, sous [licence MIT](LICENSE). Ce n'est pas une version officielle d'OpenSky, et son auteur n'en assure pas l'assistance.
 
 **Aller à :** [Pourquoi](#pourquoi-parlécran-) · [OpenSky ou Parlécran](#opensky-ou-parlécran-) · [Ce que vous pouvez demander](#ce-que-vous-pouvez-demander) · [Installer](#installer-sur-windows) · [Gemini](#ajouter-gemini) · [À faire, à ne pas faire](#à-faire-et-à-ne-pas-faire) · [Choisir une IA](#quelle-ia-choisir-) · [Mesures](#les-mesures) · [Limites](#limites-connues)
 
@@ -40,7 +40,7 @@ J'ai trois raisons de la publier séparément.
 
 ### OpenSky ou Parlécran ?
 
-| | OpenSky 0.9.18 | Parlécran 0.1.21 |
+| | OpenSky 0.9.18 | Parlécran 0.1.22 |
 | --- | --- | --- |
 | Menus | Anglais, coréen, chinois, selon la langue du système | **Français** au départ, puis anglais, tamoul, coréen ou chinois, en un clic |
 | Gemini Live | Une connexion parmi d'autres | **Le choix conseillé**, avec les rapports, la mémoire et « Regarde l'écran 2 » |
@@ -63,6 +63,7 @@ D'autres assistants utilisent aussi Gemini Live, comme [jarvis-fr](https://githu
 | « Ouvre YouTube », puis « Cherche de la musique relaxante », puis « Lance la première vidéo » | Il ouvre, écrit, clique et vérifie après chaque étape |
 | « Qu'est-ce qu'il y a sur mon écran ? » | Il décrit ou explique ce qu'il voit |
 | « Regarde l'écran 2 et explique ce tableau » | Il regarde un autre écran, un seul à la fois |
+| « Écris CAC 40 dans Perplexity et envoie », puis « Et ses concurrents ? » | Il comprend que la suite parle du même sujet. Nouveau : [les demandes en plusieurs parties](docs/options.md#les-demandes-en-plusieurs-parties) |
 | « Ouvre Perplexity » | Il ouvre une application installée. Les terminaux et les outils système sont exclus |
 | « Ouvre Google », « Ouvre youtube.com » | Le site s'ouvre directement dans votre navigateur, sans rien taper |
 | « Écris-moi une leçon sur les abeilles » | Il enregistre un fichier dans votre dossier, par exemple un coffre Obsidian |
@@ -179,7 +180,7 @@ Avec Parlécran, seul **Gemini Live** a été essayé sur un vrai PC. Vitesse, p
 
 | Mesure | Résultat | Où |
 | --- | --- | --- |
-| Tests automatiques | 1 954 réussis, 0 échec, 10 ignorés | Linux, version 0.1.21 |
+| Tests automatiques | 1 969 réussis, 0 échec, 10 ignorés | Linux, version 0.1.22 |
 | Conversations simulées de six demandes | 233 terminées sur 240, contre 13 avec la 0.1.12 | PC et IA simulés |
 | Gemini 4 Live, de la fin de la phrase à la première action | 1,31 s en médiane, sur 4 essais | Mesure d'OpenSky, sur un Mac |
 | Une heure avec 30 demandes et 10 minutes de micro ouvert | environ 1,03 $ | Estimation d'OpenSky |
@@ -208,7 +209,7 @@ Les essais sur Mac et les corrections de français sont les plus utiles. Voir au
 
 Parlécran is an assistant for Windows, with a Mac version to try. It listens, sees your screen, answers with a natural voice, and can click, type, scroll and open your apps. The name joins *parle* (speak) and *écran* (screen).
 
-> **Trial version 0.1.21.** Parlécran is based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version, and its author doesn't support it.
+> **Trial version 0.1.22.** Parlécran is based on [OpenSky 0.9.18](https://github.com/saadkamal/opensky/tree/v0.9.18) by Saad Kamal and the OpenSky contributors, under the [MIT license](LICENSE). It is not an official OpenSky version, and its author doesn't support it.
 
 **Go to:** [Why](#why-parlécran) · [OpenSky or Parlécran](#opensky-or-parlécran) · [What you can ask](#what-you-can-ask) · [Install](#install-on-windows) · [Gemini](#add-gemini) · [Do and don't](#do-and-dont) · [Choose an AI](#which-ai-should-you-choose) · [Measurements](#measurements) · [Limits](#known-limits)
 
@@ -239,7 +240,7 @@ I have three reasons to publish it separately.
 
 ### OpenSky or Parlécran?
 
-| | OpenSky 0.9.18 | Parlécran 0.1.21 |
+| | OpenSky 0.9.18 | Parlécran 0.1.22 |
 | --- | --- | --- |
 | Menus | English, Korean, Chinese, following the system language | **French** at first, then English, Tamil, Korean or Chinese in one click |
 | Gemini Live | One connection among others | **The suggested choice**, with reports, memory and “Look at screen 2” |
@@ -262,6 +263,7 @@ Other assistants use Gemini Live too, such as [jarvis-fr](https://github.com/fre
 | “Open YouTube”, then “Search for relaxing music”, then “Play the first video” | It opens, types, clicks and checks after each step |
 | “What's on my screen?” | It describes or explains what it sees |
 | “Look at screen 2 and explain this table” | It looks at another screen, one at a time |
+| “Write CAC 40 in Perplexity and send it”, then “And its competitors?” | It understands that the second request is about the same subject. New: [requests with several parts](docs/options.md#requests-with-several-parts) |
 | “Open Perplexity” | It opens an installed app. Terminals and system tools are excluded |
 | “Open Google”, “Open youtube.com” | The site opens directly in your browser, without typing anything |
 | “Write me a lesson about bees” | It saves a file in your folder, for example an Obsidian vault |
@@ -378,7 +380,7 @@ With Parlécran, only **Gemini Live** has been tried on a real PC. Speed, price 
 
 | Measurement | Result | Where |
 | --- | --- | --- |
-| Automated tests | 1,954 passed, 0 failed, 10 skipped | Linux, version 0.1.21 |
+| Automated tests | 1,969 passed, 0 failed, 10 skipped | Linux, version 0.1.22 |
 | Simulated conversations of six requests | 233 of 240 finished, against 13 with 0.1.12 | Simulated PC and AI |
 | Gemini 4 Live, from the end of the sentence to the first action | 1.31 s median, over 4 runs | Measured by OpenSky, on a Mac |
 | One hour with 30 requests and 10 minutes of open microphone | about $1.03 | Estimated by OpenSky |

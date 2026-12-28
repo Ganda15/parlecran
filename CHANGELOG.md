@@ -4,6 +4,18 @@
 
 Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Chaque version dit si elle a été essayée sur un vrai ordinateur.
 
+## 0.1.22
+
+Préparée le 28 décembre 2026.
+
+- **Défaut corrigé :** après « Autoriser », l'application pouvait s'arrêter avec « La cible a changé. Redemandez. », surtout quand la réponse d'avant s'écrivait encore. Maintenant, votre texte part si vous n'avez rien touché. Sinon, rien n'est envoyé : l'IA regarde de nouveau et vous repose la question.
+- **Défaut corrigé :** pendant que la question restait ouverte, l'application pouvait croire que Google ne répondait plus.
+- **Demandes qui se suivent :** « Et ses concurrents ? », « Fais pareil pour Apple », « Mets ça dans Word » reprennent le sujet d'avant. « Ouvre YouTube » seul s'arrête toujours là.
+- **Demandes en plusieurs parties**, avec Gemini Live : l'IA note ce qui reste à faire et ce qu'elle a lu. L'application le lui rappelle à chaque image, aussi après une pause. Elle a 40 tours au lieu de 20 pour ces demandes. [Comment faire](docs/options.md#les-demandes-en-plusieurs-parties).
+- L'IA doit chercher la réponse elle-même au lieu de vous demander comment faire.
+- Si vous cliquez ou tapez ailleurs pendant la question, rien n'est envoyé.
+- La pause a été reproduite puis corrigée avec des conversations simulées. **Pas encore essayée avec le vrai Gemini, ni sur un vrai PC.**
+
 ## 0.1.21
 
 Préparée le 28 décembre 2026.
@@ -13,7 +25,8 @@ Préparée le 28 décembre 2026.
 - Quand une application s'ouvre sur un autre écran, l'IA voit cet écran tout de suite, même si l'application n'a pas le clavier.
 - Un texte de l'IA ne va plus sur le bureau vide, où **Entrée** pouvait ouvrir une icône.
 - Si c'est vous qui avez cliqué ou tapé, elle s'arrête toujours et vous demande.
-- Essayée dans 17 situations simulées, sur un, deux et trois écrans : « Ouvre Perplexity, écris CAC 40 et envoie ». **Pas encore essayée sur un vrai PC Windows.**
+- Essayée dans 17 situations simulées, sur un, deux et trois écrans : « Ouvre Perplexity, écris CAC 40 et envoie ».
+- **Essayée sur un vrai PC Windows** : cette demande y marche. Une pause y a été vue à la demande suivante, corrigée dans la 0.1.22.
 
 ## 0.1.20
 
@@ -118,6 +131,18 @@ Préparée le 28 décembre 2026.
 
 Versions 0.1.0 to 0.1.14 were prepared on December 27, 2026. Each version says whether it was tried on a real computer.
 
+## Version 0.1.22
+
+Prepared on December 28, 2026.
+
+- **Fixed:** after “Allow”, the app could stop with “The target changed. Ask again.”, mostly while the answer before was still being written. Now your text is sent if you touched nothing. Otherwise nothing is sent: the AI looks again and asks you again.
+- **Fixed:** while the question was open, the app could believe that Google had stopped answering.
+- **Requests that follow each other:** “And its competitors?”, “Do the same for Apple”, “Put that in Word” take the subject from before. “Open YouTube” alone still stops there.
+- **Requests with several parts**, with Gemini Live: the AI writes down what is left to do and what it has read. The app repeats it with each picture, also after a pause. These requests get 40 rounds instead of 20. [How to do it](docs/options.md#requests-with-several-parts).
+- The AI is told to look up the answer itself instead of asking you how.
+- If you click or type elsewhere while the question is open, nothing is sent.
+- The pause was reproduced and then fixed with simulated conversations. **Not tried with the real Gemini yet, nor on a real PC.**
+
 ## Version 0.1.21
 
 Prepared on December 28, 2026.
@@ -127,7 +152,8 @@ Prepared on December 28, 2026.
 - When an app opens on another screen, the AI sees that screen at once, even if the app doesn't have the keyboard.
 - The AI's text no longer goes to the empty desktop, where **Enter** could open an icon.
 - If you clicked or typed yourself, it still stops and asks you.
-- Tried in 17 simulated situations, on one, two and three screens: “Open Perplexity, write CAC 40 and send it”. **Not tried on a real Windows PC yet.**
+- Tried in 17 simulated situations, on one, two and three screens: “Open Perplexity, write CAC 40 and send it”.
+- **Tried on a real Windows PC**: this request works there. A pause was seen at the next request, fixed in 0.1.22.
 
 ## Version 0.1.20
 

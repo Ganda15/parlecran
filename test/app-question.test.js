@@ -65,3 +65,47 @@ test("the picture follows an app that opens on another screen without the keyboa
       assert(looks.length <= 1, keeps + " " + n + "\n" + looks.join("\n"));
     }
 });
+// While the app still writes its first answer, they ask for more and click Allow.
+const more = ["Open Perplexity, write CAC 40 and send it"];
+more.push("Now write its competitors and send it");
+const asks = { app: true, requests: more, clicks: 0, pops: false };
+Object.assign(asks, { mode: "matters", sends: true, grows: 20000, soon: 900 });
+Object.assign(asks, { mouse: true });
+test("a second question is sent while the first answer still grows", async (t) => {
+  for (const unnamed of [false, true])
+    for (const screens of [1, 3])
+      for (const mode of ["matters", "never"])
+        await mostly(t, { ...asks, unnamed, screens, mode }, 6, 1);
+});
+// Allow is only for what they saw, in the window where they saw it.
+test("nothing is sent if the person does something else while the question is open", async (t) => {
+  const does = {
+    "clicks another window": ({ desk, goes }) => {
+      desk.clicks++;
+      goes("mail");
+    },
+    "clicks something in the app": ({ desk }) => desk.clicks++,
+    "presses a key": ({ desk }) => desk.strokes++,
+    "touches something in the app": ({ desk }) => (desk.finger = true),
+  };
+  for (const [what, act] of Object.entries(does))
+    for (const unnamed of [false, true])
+      for (let n = 0; n < 4; n++) {
+        let sent = null;
+        const onAllow = (all) => {
+          // The first answer grows from then on.
+          if (all.desk.questions !== 2) return;
+          sent = all.desk.sent.length;
+          act(all);
+          all.uses();
+        };
+        const opt = { ...asks, unnamed, screens: 1, grows: 9e4, onAllow };
+        const { what: end, desk, log } = await play(t, n, opt);
+        assert.notEqual(sent, null, log.join("\n"));
+        const later = desk.sent.slice(sent).map(([, key]) => key);
+        assert(!/WRONG/.test(end), end);
+        // Where the app names the box, a finger in that same box changes nothing.
+        if (unnamed || !/touches/.test(what))
+          assert(!later.includes("enter"), what + "\n" + log.join("\n"));
+      }
+});

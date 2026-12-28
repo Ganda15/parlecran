@@ -49,6 +49,17 @@ Tapées, elles s'exécutent sur votre PC, sans IA. Avec Gemini Live, votre voix 
 
 La phrase entière doit correspondre. Sinon, la demande part chez votre IA. La liste technique complète, en anglais : [commands.md](commands.md).
 
+## Les demandes en plusieurs parties
+
+Avec Gemini Live, vous pouvez tout demander en une phrase : « Cherche le prix du pass sur les deux sites, compare, puis reviens sur le premier ». L'IA note les parties qui restent et ce qu'elle a lu, par exemple un prix. L'application lui rappelle ces notes à chaque nouvelle image. Elles restent en mémoire pendant la demande, ne sont pas enregistrées sur votre PC, et passent par Google comme le reste de la conversation.
+
+- **Continuer :** « Et ses concurrents ? », « Fais pareil pour Apple » ou « Mets ça dans Word » reprennent le sujet de la demande d'avant.
+- **Une seule chose :** « Ouvre YouTube » ouvre YouTube et s'arrête là.
+- **Une limite :** après 40 tours, ou 20 sans plan, l'application s'arrête et vous demande si elle doit continuer.
+- **Vos accords :** envoyer, payer ou supprimer demande toujours votre accord, à chaque fois.
+
+C'est nouveau dans la version 0.1.22. L'application a été testée avec une IA simulée, pas encore avec le vrai Gemini.
+
 ## Les rapports et la mémoire
 
 Seulement avec Gemini.
@@ -124,6 +135,17 @@ When typed, they run on your PC without an AI. With Gemini Live, your voice alwa
 | Capture | “Screenshot”, “Record 5 seconds” |
 
 The whole sentence has to match. Otherwise the request goes to your AI. The full technical list: [commands.md](commands.md).
+
+## Requests with several parts
+
+With Gemini Live, you can ask for everything in one sentence: “Look up the price of the pass on both sites, compare them, then go back to the first one”. The AI writes down the parts that are left and what it has read, such as a price. The app repeats these notes to it with each new picture. They stay in memory during the request, aren't saved on your PC, and go through Google like the rest of the conversation.
+
+- **Going on:** “And its competitors?”, “Do the same for Apple” or “Put that in Word” take the subject from the request before.
+- **Only one thing:** “Open YouTube” opens YouTube and stops there.
+- **A limit:** after 40 rounds, or 20 without a plan, the app stops and asks you whether to go on.
+- **Your approval:** sending, paying or deleting still asks you, each time.
+
+This is new in version 0.1.22. The app was tested with a simulated AI, not with the real Gemini yet.
 
 ## Reports and memory
 

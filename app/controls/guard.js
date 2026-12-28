@@ -379,11 +379,16 @@ class Guard {
     this.sent += count;
   }
   // What the person did between two counts, or null. “unsure” if nobody counted.
+  // Clicking Allow in between, or its shortcut, was only their answer.
   between(from, to) {
     if ([from, to].some((at) => at?.clicks == null || at.strokes == null))
       return "unsure";
-    if (to.strokes !== from.strokes) return "key";
-    const own = (to.sent ?? 0) - (from.sent ?? 0);
+    const { answered } = this;
+    const { clicks = 0, strokes = 0 } =
+      answered && from.at <= answered.at ? answered : {};
+    if (to.strokes - from.strokes > strokes || to.strokes < from.strokes)
+      return "key";
+    const own = (to.sent ?? 0) - (from.sent ?? 0) + clicks;
     return to.clicks - from.clicks > own ? "click" : null;
   }
   // A local name search must be able to rule out a second match. Only the
@@ -915,7 +920,8 @@ class Guard {
     const kind = review ? cost(step, { item, app }) : null;
     // Clicking Allow, or pressing its shortcut, is the person's doing too, but
     // it changes nothing else. A long text takes a few presses.
-    let allowed;
+    let allowed,
+      quoted = "";
     if (review && (requireReview || this.asks(step, item, kind))) {
       const typed = this.typed;
       const words = await this.written(app, item);
@@ -933,7 +939,12 @@ class Guard {
       const answer = await this.approve(proposal);
       if (!answer) throw Error("Action cancelled");
       allowed = answer;
-      this.answered = true;
+      this.answered = {
+        clicks: answer.clicks,
+        strokes: answer.strokes,
+        at: performance.now(),
+      };
+      quoted = words;
       signal.throwIfAborted();
       await this.delay(85);
       signal.throwIfAborted();
@@ -950,6 +961,11 @@ class Guard {
       box: item && { x: item.left, y: item.top, w: item.w, h: item.h },
       ordinary: kind === null,
       background,
+      // Whether this sends the words that Opensky just typed in this window.
+      own: async () =>
+        kind === "send" &&
+        step.action === "press" &&
+        !!(quoted || (await this.written(app, item))),
     };
     if (!allowed && !background && item && step.action === "click")
       before.watch = this.watchClick(check);
@@ -1195,6 +1211,13 @@ class Guard {
   // A game, a video or a lively page never stands still, so its picture can't
   // stay the same. Watch the place for a moment to tell that from a change, such
   // as a notification. Only once for each step, and nothing is sent meanwhile.
+  // The line of text around a place in a window, but not what's above or below.
+  row({ x, y }, area) {
+    const { width, height } = this.bounds() ?? this.area();
+    const w = (400 * 1000) / width,
+      h = (32 * 1000) / height;
+    return overlap({ x: x - w / 2, y: y - h / 2, w, h }, area);
+  }
   async watchPlace(before, step, area) {
     const { place } = before;
     if (!this.movement || !place || place.movement !== undefined) return false;
@@ -1209,7 +1232,13 @@ class Guard {
       const at = this.placed;
       if (!area || !at || !contains(area, at)) return false;
       place.clicked = at;
-      compare = this.movement(asClick(at), null, null);
+      // Windows and a Mac count what they do, so the rest of the window can move
+      // too, such as an answer that grows line by line. What's in the row where
+      // Opensky clicked has to stay.
+      const counted = this.between(at.hands, this.hands()) !== "unsure";
+      compare = counted
+        ? this.movement(step, area, this.row(at, area))
+        : this.movement(asClick(at), null, null);
     }
     let found;
     for (let i = 0; found === undefined; i++) {
@@ -1234,7 +1263,17 @@ class Guard {
     const { movement, ordinary, background, clicked } = place ?? {};
     if (!movement || (keys(step) && !(clicked ? area : area?.field)))
       return false;
-    if (!ordinary && !movement.rest(frame, now)) return false;
+    // While an AI still writes its last answer, new lines appear all over the
+    // window. Opensky's own words can go out if they stand where it clicked,
+    // and the title is still the same.
+    const titled = () =>
+      !!clicked && !!area && this.patchMatches(frame, now, step, heading(area));
+    if (
+      !ordinary &&
+      !movement.rest(frame, now) &&
+      !(titled() && (await place.own()))
+    )
+      return false;
     const known = keys(step) ? !clicked : target && step.action === "click";
     if (
       !movement.spot(frame, now) &&
@@ -1242,6 +1281,10 @@ class Guard {
     )
       return false;
     if (clicked) {
+      // Windows and a Mac count, so nobody has to wait. A finger isn't counted.
+      const did = this.between(clicked.hands, this.hands());
+      if (did !== "unsure")
+        return (!did && this.untapped(clicked.at) === true) || null;
       const quiet = await this.quietSince(clicked.at);
       return quiet === null ? false : quiet || null;
     }
@@ -1283,9 +1326,10 @@ class Guard {
     if (!step) return no("sent");
     if (!observation) return no("unseen");
     if (this.looks >= 2) return no("often");
-    // Someone allowed exactly what they saw.
-    if (this.answered || capture?.goal || this.scope?.active)
-      return no("asked");
+    // Someone allowed exactly what they saw. So the AI decides again, and they
+    // are asked again. A click that they chose themselves by a number or a name
+    // can't be decided by the AI.
+    if (capture?.goal || this.scope?.active) return no("asked");
     signal.throwIfAborted();
     const seen = await observation.focus;
     // After a key of theirs, the AI has to click the box again. That's fine as
@@ -1414,10 +1458,8 @@ class Guard {
     if (!there) return did ?? "window";
     if (!keys(step)) return null;
     if (!box) return did ?? "box";
-    if ([seen, now].some((at) => at.clicks == null || at.strokes == null))
-      return sure("unsure");
-    if (seen.strokes !== now.strokes) return "key";
-    return seen.clicks === now.clicks ? null : "click";
+    const counted = this.between(seen, now);
+    return counted === "unsure" ? sure(counted) : counted;
   }
   // Typing takes a while, and by clicking the person can choose another box, or
   // another chat in the same one. Call this before each part of the text. A page
@@ -1805,10 +1847,17 @@ class Guard {
     const spot = clicks
       ? local && arrived && step
       : step.action === "type" && placed;
-    const window = spot && at && (await observation.focus);
+    const window = spot && (await observation.focus);
     signal.throwIfAborted();
-    if (window && sameWindow(window, at))
-      this.placed = { x: spot.x, y: spot.y, at: done };
+    // An app that is busy can fail to answer for a moment. Only reading.
+    for (let i = 0; i < 2 && window && !at; i++) {
+      await this.delay(50);
+      signal.throwIfAborted();
+      at = await this.focused();
+    }
+    signal.throwIfAborted();
+    if (window && at && sameWindow(window, at))
+      this.placed = { x: spot.x, y: spot.y, at: done, hands: this.hands() };
     // What follows would go to the wrong place if the old window still has the
     // keys after opening an app, or another box after typing. Look again first.
     // So would they after the person clicked something meanwhile.

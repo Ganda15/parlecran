@@ -165,6 +165,7 @@ const { isWorkflow, managesWorkflows, workflow } = require("./workflows");
 const { learningCommand, WorkflowLesson } = require("./workflow-learning");
 const {
   approve,
+  answerTime,
   patchMatches,
   leftText,
   smallChange,
@@ -701,6 +702,7 @@ const guard = new Guard({
     const front = mac ? keepFront({ read: frontApp, delay }) : null;
     let allowed;
     try {
+      live?.progress?.(answerTime);
       allowed = await approve(proposal, tr, {
         locale,
         display: shared(),
@@ -740,6 +742,7 @@ const guard = new Guard({
     } finally {
       // Also when the question couldn't be shown.
       front?.stop();
+      live?.progress?.();
     }
     if (allowed && pressed && driver.waitForApprovalRelease)
       await waitKeys(driver.waitForApprovalRelease, {
@@ -748,7 +751,12 @@ const guard = new Guard({
     // The click on Allow belongs to the review. Subsequent input still pauses.
     if (allowed && driver.gnome && !proposal.signal.aborted)
       await driver.reviewed();
-    return allowed && { clicks: +clicked, strokes: pressed };
+    const own = { clicks: +clicked, strokes: pressed };
+    // It was their answer, so it's no reason to stop the rest of the request.
+    if (allowed && outset?.token === epoch && !proposal.signal.aborted)
+      for (const [kind, count] of Object.entries(own))
+        outset.own[kind] = (outset.own[kind] ?? 0) + count;
+    return allowed && own;
   },
   clicks: () => driver.clicks?.(),
   strokes: () => driver.strokes?.(),
@@ -2061,7 +2069,7 @@ async function findWindow(error, unsent, ran = []) {
   // On a single screen, only the window can be missing.
   if (!follows && !error.elsewhere && (!windows || multiple())) return null;
   if (!unsent) return no("sent");
-  if (guard.answered || windowOnly.active) return no("asked");
+  if (windowOnly.active) return no("asked");
   const { signal } = guard;
   const from = shared().id;
   const began = performance.now();
@@ -3140,6 +3148,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
   for (const [index, step] of steps.entries()) {
     // From the moment when a step may have reached an app, it's never repeated.
     Object.assign(progress, { index, result, sent: false });
+    if (!localOnly) live?.progress?.();
     const sending = () => {
       if (!progress.sent && !localOnly) {
         const now = websites.follow(onWeb(), s, forWindows, appOf(s));
@@ -4026,6 +4035,7 @@ function connect() {
       const pause = (why) => {
         stop(why);
         unfinished = client.wanted;
+        leftOver = client.left?.();
       };
       if (message.startsWith("Paused · ")) return pause(message);
       // It ended without a word although a step is still missing.
@@ -4069,6 +4079,7 @@ function connect() {
       if (waiting || voice) {
         stop(message);
         unfinished = client.wanted;
+        leftOver = client.left?.();
         return;
       }
       // Nothing was asked of it. An answer stays, and the next request
@@ -4726,6 +4737,8 @@ ipcMain.on("next", (event, act, updateRequest) => {
 // What the person last said in a live conversation that paused. It's only kept
 // here, until they choose Carry on or start something else.
 let unfinished, resumeWith;
+// The plan and the facts that the AI wrote down for it.
+let leftOver;
 async function goOnWith(client, text) {
   if (!text?.trim() || !client?.carryOn) return;
   try {
@@ -4733,7 +4746,11 @@ async function goOnWith(client, text) {
     // The person may just have clicked a window on another screen.
     await followScreen();
     if (live !== client || client.turn || client.speaking) return;
-    const work = { request: text, rounds: 0, checks: 0, resumed: 0 };
+    const work = {
+      ...(leftOver?.request === text && leftOver),
+      ...{ request: text, rounds: 0, checks: 0, resumed: 0 },
+    };
+    leftOver = undefined;
     await client.carryOn(work, carriedOn);
   } catch (error) {
     if (live === client) stop(error.message);

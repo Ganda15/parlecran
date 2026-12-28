@@ -1501,13 +1501,6 @@ test("another window, the person's own click and an answered question still end 
     desk.draw("video", 60);
     assert.equal(await skip(desk, type), null);
   }
-  // They allowed exactly what they saw.
-  const asked = desktop({
-    time: { review: true },
-    approve: (desk) => (desk.draw("button", 60), true),
-  });
-  await asked.look();
-  assert.equal(await skip(asked, click), null);
   // Stop, and anything that isn't a changed picture.
   const stopped = desktop();
   await stopped.look();
@@ -1516,6 +1509,58 @@ test("another window, the person's own click and an answered question still end 
   stopped.onWait = () => stopped.guard.reset();
   await assert.rejects(stopped.guard.lookAgain(error), /abort/i);
   assert.equal(await stopped.guard.lookAgain(Error("Cancelled")), null);
+});
+// They allowed exactly what they saw. So nothing is sent, but the AI can decide
+// again, and then they are asked about what is there now.
+test("a change after Allow leads to a new question, never to a step nobody saw", async () => {
+  places.button = box(680, 430, 80, 40);
+  for (const [step, place] of [
+    [click, "button"],
+    [enter, "address"],
+  ]) {
+    let questions = 0,
+      shade = 60;
+    const desk = desktop({
+      time: { review: true },
+      approve: (desk) => {
+        questions++;
+        if (shade) desk.draw(place, (shade += 40));
+        return true;
+      },
+    });
+    await desk.look();
+    assert.match(await skip(desk, step), /was not sent.*decide again/);
+    assert.equal(questions, 1);
+    await desk.look();
+    shade = 0;
+    await desk.guard.before(step, fine);
+    assert.equal(questions, 2);
+    // Not forever.
+    const never = desktop({
+      time: { review: true },
+      approve: (desk) => (desk.draw(place, (shade += 40)), true),
+    });
+    for (const again of [true, true, false]) {
+      await never.look();
+      assert.equal(!!(await skip(never, step)), again);
+    }
+  }
+  // The click on Allow is only counted once, and only if it came in between.
+  const { guard } = desktop();
+  const hands = (at, clicks) => ({ at, clicks, strokes: 0, sent: 0 });
+  guard.answered = { clicks: 1, strokes: 0, at: 5 };
+  assert.equal(guard.between(hands(1, 0), hands(9, 1)), null);
+  assert.equal(guard.between(hands(1, 0), hands(9, 2)), "click");
+  assert.equal(guard.between(hands(6, 1), hands(9, 2)), "click");
+  // Their own click or key meanwhile still ends it.
+  for (const what of ["clicks", "strokes"]) {
+    const desk = desktop({
+      time: { review: true },
+      approve: (desk) => (desk.draw("button", 60), desk[what]++, true),
+    });
+    await desk.look();
+    assert.equal(await skip(desk, enter), null);
+  }
 });
 test("what the person does while Opensky waits for calm counts too", async () => {
   const chat = { window: "chat", frame: places.browser, field: search };
@@ -1897,15 +1942,12 @@ test("the AI looks again if something else is there on a lively page", async () 
   assert(desk.waits - waits < 10);
   await desk.look();
   await press(desk);
-  // Not forever, and never after the person allowed what they saw.
+  // Not forever.
   for (let i = 0; i < 2; i++) {
     desk.draw("label", 60 - i * 40);
     assert.equal(!(await skip(desk, button)), i > 0);
     await desk.look();
   }
-  const asked = await lively({ known: false, time: { review: true } });
-  asked.draw("label", 120);
-  assert.equal(await skip(asked, button), null);
 });
 
 test("something that only passes over the button doesn't stop the click", async () => {
@@ -2063,6 +2105,137 @@ test("on X11, text follows Opensky's click on a page that never stands still", a
   const hand = { own: {}, at: performance.now() };
   await desk.guard.after(type, enter, { settle: true, hand });
   await desk.guard.before({ ...enter, effect: "none" }, fine);
+});
+
+// An answer that is still being written, in an app that names its window only.
+// Windows counts the clicks and keys of the person, and Opensky's own clicks.
+async function onWindows(options = {}) {
+  Object.assign(places, {
+    around: box(880, 380, 340, 72),
+    glass: box(900, 400, 300, 32),
+    hint: box(920, 410, 90, 12),
+  });
+  // A new line of the answer in each picture, never twice in the same place.
+  for (let i = 0; i < 100; i++)
+    places["line" + i] = box(
+      100 + (i % 5) * 200,
+      480 + Math.floor(i / 5) * 20,
+      180,
+      14,
+    );
+  const desk = await onX11({ moves: [], known: true, ...options });
+  let lines = 0;
+  desk.drawn = () => {
+    desk.draw("line" + lines++, 60);
+    desk.meanwhile?.();
+  };
+  desk.clicks = desk.strokes = 0;
+  desk.window = null;
+  desk.focus = { window: "browser", frame: places.browser, field: null };
+  desk.quiet = null;
+  desk.untapped = () => !desk.finger;
+  await desk.look();
+  await desk.guard.before(into, fine);
+  const { clicks, strokes } = desk;
+  desk.guard.clicking();
+  desk.clicks++;
+  const hand = { clicks, strokes, own: { clicks: 1 }, keys: true };
+  const at = performance.now();
+  await desk.guard.after(into, type, {
+    arrived: true,
+    settle: true,
+    hand: { ...hand, at },
+  });
+  return desk;
+}
+const allows = (what) => (desk) => {
+  desk.questions = (desk.questions ?? 0) + 1;
+  // Clicking Allow is the person's own click.
+  if (what) desk[what]++;
+  return { clicks: +(what === "clicks"), strokes: +(what === "strokes") };
+};
+const send = { ...enter, effect: "send" };
+async function write(desk, more) {
+  await desk.guard.before(type, fine);
+  desk.guard.wrote(type.text);
+  desk.draw("hint", 60);
+  const hand = { clicks: desk.clicks, strokes: desk.strokes, own: {} };
+  await desk.guard.after(type, more, {
+    settle: true,
+    hand: { ...hand, at: performance.now() },
+  });
+}
+test("on Windows, a question can follow while the last answer is still written", async () => {
+  for (const time of [{}, { review: true }])
+    for (const what of ["clicks", "strokes", null]) {
+      const desk = await onWindows({ time, approve: allows(what) });
+      await write(desk, send);
+      await desk.guard.before(send, fine);
+      assert.equal(desk.questions ?? 0, time.review ? 3 : 0);
+    }
+});
+test("on Windows, an app too busy to answer once doesn't lose the place", async () => {
+  for (const times of [1, 9]) {
+    const desk = await onWindows();
+    const { focus } = desk;
+    let busy = 0;
+    desk.guard.access.focus = async () =>
+      busy-- > 0 ? null : structuredClone(desk.focus);
+    const { delay } = desk.guard;
+    // It stops answering at the very end, right after the text.
+    desk.guard.wrote(type.text);
+    await desk.guard.before(type, fine);
+    desk.draw("hint", 60);
+    busy = Infinity;
+    desk.guard.delay = async (ms) => {
+      if (ms === 50) busy = Math.min(busy, times);
+      return delay(ms);
+    };
+    const hand = { clicks: desk.clicks, strokes: desk.strokes, own: {} };
+    hand.at = performance.now();
+    await desk.guard.after(type, send, { settle: true, hand });
+    busy = 0;
+    assert.equal(!!desk.guard.placed, times === 1);
+    assert.equal(desk.focus, focus);
+  }
+});
+test("on Windows, that text stays back if the person did something", async () => {
+  for (const what of ["clicks", "strokes"])
+    for (const review of [false, true]) {
+      const approve = allows("clicks");
+      const desk = await onWindows({ time: { review }, approve });
+      const from = desk.reads;
+      desk.meanwhile = () => desk.reads === from + 3 && desk[what]++;
+      await assert.rejects(desk.guard.before(type, fine), changed);
+    }
+  // A finger isn't counted, but Windows hides the pointer for it.
+  const finger = await onWindows();
+  finger.finger = true;
+  await assert.rejects(finger.guard.before(type, fine), changed);
+  // Something else is in the box now.
+  const other = await onWindows();
+  other.draw("hint", 20);
+  await assert.rejects(other.guard.before(type, fine), changed);
+  // The words or the title change while the question is open, or it would do
+  // more than to send Opensky's own words.
+  places.title = box(200, 34, 300, 20);
+  for (const [draw, step, fits] of [
+    [null, send, true],
+    ["hint", send, false],
+    ["title", send, false],
+    [null, { ...enter, effect: "pay" }, false],
+    [null, { ...enter, effect: "delete" }, false],
+  ]) {
+    let ask = 0;
+    const approve = (desk) => {
+      if (++ask === 3 && draw) desk.draw(draw, 20);
+      return true;
+    };
+    const desk = await onWindows({ time: { review: true }, approve });
+    await write(desk, step);
+    if (fits) await desk.guard.before(step, fine);
+    else await assert.rejects(desk.guard.before(step, fine), changed);
+  }
 });
 
 // X11 can need up to a second to answer.

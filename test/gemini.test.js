@@ -544,6 +544,38 @@ test("Windows typing pauses spare the live deadline only during input", async (t
   }
 });
 
+// Google has 15 seconds to answer spoken words. What the app does then, and a
+// question that the person reads, is no silence.
+test("the app's own steps and questions don't count as silence", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const acting = Promise.withResolvers();
+  const { bot, errors } = setup(t, "gemini", { act: () => acting.promise });
+  const ws = await start(bot);
+  bot.audio(new Uint8Array(640));
+  await flush();
+  ws.message({ serverContent: { inputTranscription: { text: "Send it" } } });
+  t.mock.timers.tick(14000);
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  // Each step that ends, or a question, starts the time again.
+  for (const extra of [0, 24000, 0]) {
+    t.mock.timers.tick(29999);
+    assert.deepEqual(errors, []);
+    bot.progress(extra);
+    t.mock.timers.tick(extra);
+  }
+  // A step that hangs still ends it.
+  t.mock.timers.tick(29999);
+  assert.deepEqual(errors, []);
+  t.mock.timers.tick(1);
+  assert.match(errors[0], /timed out/);
+  // Nothing runs any more, so nothing is prolonged.
+  bot.progress(24000);
+  assert.equal(bot.turn, null);
+  acting.resolve();
+  await flush();
+});
+
 test("a stalled action gets only the typing pause already incurred", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const stalled = Promise.withResolvers();
@@ -558,7 +590,9 @@ test("a stalled action gets only the typing pause already incurred", async (t) =
   t.mock.timers.tick(29000);
   const steps = [{ action: "type", effect: "none", text: "x".repeat(5000) }];
   const pending = bot.receive({ calls: [{ ...call, args: { steps } }] });
+  // It has its own time, whatever the answer took.
   t.mock.timers.tick(1000);
+  t.mock.timers.tick(29000);
   t.mock.timers.tick(14);
   assert.deepEqual(errors, []);
   t.mock.timers.tick(1);

@@ -315,6 +315,13 @@ function desktop(t, { locale = "en", gap = 8, access, Socket, mode } = {}) {
       letGo: (...args) => visibility.letGo(...args, "win32"),
     },
     "./updates": { Updates: class {} },
+    // No speech program on this PC, and no real one is asked.
+    "./local-services": {
+      ...require("../../app/local-services"),
+      ready: async () => {
+        throw Error("Not running");
+      },
+    },
     "./codex": {
       Subscription: class {
         async ask(text) {
@@ -345,11 +352,11 @@ function desktop(t, { locale = "en", gap = 8, access, Socket, mode } = {}) {
       patchMatches: (a, b, ...where) =>
         state.patchMatches?.(a, b, ...where) ?? a === b,
       movement: (...where) => state.movement(...where),
-      async approve(proposal, __, { onShortcut }) {
+      async approve(proposal, __, { onShortcut, onClick }) {
         state.proposal = proposal;
         state.asked = true;
         if (state.answer === "keys") onShortcut();
-        state.onAnswer?.();
+        await state.onAnswer?.(proposal, onClick);
         return true;
       },
     },
@@ -594,7 +601,7 @@ async function session(t, n, opt = {}) {
     }
   };
   // With a hand on the mouse, it never stands quite still.
-  if (opt.restless) desk.finger = false;
+  if (opt.restless || opt.mouse) desk.finger = false;
   desk.idle = () => (opt.restless ? 0 : Math.floor((desk.now - used) / 1000));
   desk.trace = (ms, at) => say("    waits", Math.round(ms), at);
   const bounds = { x: 0, y: 0, width: W, height: W };
@@ -704,6 +711,9 @@ async function session(t, n, opt = {}) {
     v: w.v,
     focus: w.focus,
     typed: w.typed,
+    asked: w.asked,
+    // An answer grows line by line, all over the window.
+    lines: Math.floor((Math.min(desk.now, w.until ?? 0) - w.since) / 90) || 0,
     frame: w.frame,
     parts: parts(w),
   });
@@ -754,6 +764,7 @@ async function session(t, n, opt = {}) {
           w.id,
           w.frame,
           w.page,
+          name === "none" ? w.lines : 0,
           name === "any"
             ? [w.v, w.focus, w.typed]
             : [
@@ -802,7 +813,7 @@ async function session(t, n, opt = {}) {
     }
     return JSON.stringify(p.seen) === JSON.stringify(q.seen);
   };
-  desk.movement = (step, area) => {
+  desk.movement = (step, area, box) => {
     let last,
       n = 0,
       lively = 0,
@@ -817,9 +828,19 @@ async function session(t, n, opt = {}) {
       else return null;
       any = false;
       if (rounds - lively > 1) return null;
-      return lively < 3
-        ? undefined
-        : { itself: true, spot: () => false, rest: () => true };
+      if (lively < 3) return undefined;
+      if (!area || !box)
+        return { itself: true, spot: () => false, rest: () => true };
+      const at = {
+        action: "click",
+        x: box.x + box.w / 2,
+        y: box.y + box.h / 2,
+      };
+      return {
+        itself: false,
+        spot: (a, b) => same(a, b, at),
+        rest: (a, b) => same(a, b, step, area),
+      };
     };
   };
   // The program that reads the controls can still have to start.
@@ -829,6 +850,19 @@ async function session(t, n, opt = {}) {
       ready ? undefined : desk.wait(300, true).then(() => (ready = true));
     desk.onClose = () => (ready = false);
   }
+  // They read the question first, and then click Allow.
+  desk.onAnswer = async ({ step }, onClick) => {
+    say("QUESTION", step.action, step.text);
+    desk.questions = (desk.questions ?? 0) + 1;
+    await desk.wait(between(600, 2500), true);
+    opt.onAllow?.({ desk, step, byId, uses, goes, say });
+    if (!chance(0.7)) return; // They can also say it.
+    onClick(true);
+    desk.clicks++;
+    uses();
+  };
+  // The program that reads the controls can at least name the window.
+  if (opt.sends) desk.snapshot = () => ({ window: front, controls: [] });
   desk.lag = () => between(20, slow);
   desk.focusLag = () => between(2, slow / 2);
   const slow = pick(60, 200, 500);
@@ -851,7 +885,8 @@ async function session(t, n, opt = {}) {
       : w.page
         ? { id: w.id + "page", ...rel(w, 0, 0.09, 1, 0.91) }
         : { id: w.id + "text", ...rel(w, 0, 0.05, 1, 0.95) };
-    return { window: w.id, frame: w.frame, field: chance(0.05) ? null : field };
+    const named = !(opt.unnamed && w.page) && !chance(0.05);
+    return { window: w.id, frame: w.frame, field: named ? field : null };
   };
   const soon = (max, fn, min = 0) => desk.later(between(min, max), fn);
   const pages = [];
@@ -990,6 +1025,8 @@ async function session(t, n, opt = {}) {
       if (key !== "enter" || w.focus !== "ask" || !w.typed) return;
       return void soon(400, () => {
         Object.assign(w, { page: "answer", asked: w.typed, typed: "" });
+        if (opt.grows)
+          Object.assign(w, { since: desk.now, until: desk.now + opt.grows });
         w.v++;
       });
     }
@@ -1035,12 +1072,14 @@ async function session(t, n, opt = {}) {
     number = { open: 0, search: 1, play: 2, pause: 3, close: 4 };
   const shuts = pick("alt+f4", "primary+w", "x"),
     stops = pick("k", "space", "player");
+  // What a request wants to be written in the app.
+  const wanted = (request) =>
+    ["CAC 40", "its competitors"].find((words) => request.includes(words));
   const met = (n) => {
     if (opt.app) {
-      const w = byId(site);
-      return /CAC 40/.test(requests[n])
-        ? w?.page === "answer" && w.asked === "CAC 40"
-        : !!w;
+      const w = byId(site),
+        words = wanted(requests[n]);
+      return words ? w?.page === "answer" && w.asked === words : !!w;
     }
     const k = number[kinds[n]];
     const w = byId("chrome.exe");
@@ -1063,13 +1102,14 @@ async function session(t, n, opt = {}) {
     const pic = st.seen;
     const c = pic.seen.find((w) => w.page);
     const opens = /^open/i.test(requests[st.k]);
-    const writes = /CAC 40/.test(requests[st.k]);
+    const writes = wanted(requests[st.k]);
     const open = { action: "open", text: "perplexity", effect: E };
     const write = [
-      { action: "type", text: "CAC 40", effect: E },
-      { action: "press", text: "enter", effect: E },
+      { action: "type", text: writes, effect: E },
+      { action: "press", text: "enter", effect: opt.sends ? "send" : E },
     ];
-    if (c?.page === "answer") return { say: "Here is the CAC 40." };
+    if (c?.page === "answer" && (!writes || c.asked === writes))
+      return { say: "Here is " + writes + "." };
     if (opens && !st.opened) {
       st.opened = true;
       // It can take the box for chosen already, and send everything at once.
@@ -1096,6 +1136,7 @@ async function session(t, n, opt = {}) {
     }
     if (!writes) return { say: "Perplexity is open." };
     if (c.typed) return { steps: write.slice(1) };
+    if (/Send only the rest/.test(st.told)) return { steps: write };
     if (opt.eager && !/click/i.test(st.told)) return { steps: write };
     return { steps: [{ action: "click", x, y, effect: E }, ...write] };
   };
@@ -1545,7 +1586,7 @@ async function session(t, n, opt = {}) {
     });
   for (let k = 0; k < requests.length; k++) {
     // They choose a window just before they speak, sometimes.
-    await until(() => false, between(100, 4000));
+    await until(() => false, between(100, opt.soon ?? 4000));
     if (chance(opt.clicks ?? 0.3)) {
       const site = windows.find((w) => w.page);
       const w = pick(

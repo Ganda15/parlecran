@@ -30,6 +30,7 @@ const {
   fromEarlier,
   lookAgain,
 } = require("./gemini-wire");
+const plans = require("./plans");
 const { liveModels } = require("./providers");
 const { untrusted } = require("./certificates");
 const { googleLocationError } = require("./trouble");
@@ -88,6 +89,7 @@ function ending(code, reason, model) {
     : "Gemini Live disconnected. Start again to reconnect.";
 }
 
+const textOf = (turn) => turn.request ?? turn.heard;
 // One capture at a time. Skip unchanged background frames.
 // A tool result must never be paired with a frame taken before the action.
 class ScreenStream {
@@ -166,7 +168,7 @@ class Gemini {
   constructor(key, callbacks, Socket = ProxiedSocket) {
     Object.assign(this, callbacks);
     this.Socket = Socket;
-    this.direct = this.provider === "gemini";
+    this.direct = this.plans = this.provider === "gemini";
     if (!liveModels[this.provider]?.includes(this.model))
       throw Error("Choose a Gemini Live model in Settings.");
     if (
@@ -432,6 +434,14 @@ class Gemini {
   typingPause(ms) {
     if (this.turn?.pending) this.turn.pacing += ms;
   }
+  // A step of the app has ended, or a question for the person has opened, which
+  // can take that much longer. Only a step that hangs may run out of time.
+  progress(ms = 0) {
+    const { turn } = this;
+    if (!turn?.pending) return;
+    this.deadline(turn);
+    turn.pacing = ms;
+  }
   deadline(turn) {
     clearTimeout(this.timer);
     turn.pacing = 0;
@@ -632,7 +642,9 @@ class Gemini {
         turn.rounds &&
         turn.rounds !== turn.checked &&
         turn.checks < 3 &&
-        (severalParts(whole, this.language) || (whole && this.unfinished?.()))
+        (severalParts(whole, this.language) ||
+          plans.open(turn) ||
+          (whole && this.unfinished?.()))
       ) {
         turn.checks++;
         turn.checked = turn.rounds;
@@ -640,7 +652,7 @@ class Gemini {
         turn.checking = true;
         turn.reply = "";
         turn.written = turn.splits = undefined;
-        turn.asked = wholeRequest(whole);
+        turn.asked = wholeRequest(whole, plans.notes(turn));
         turn.again = 0;
         this.note?.("checked");
         return this.again(turn);
@@ -733,6 +745,15 @@ class Gemini {
     if (!work || this.closed || this.turn || this.speaking) return;
     await this.carryOn(work, reconnected);
   }
+  // What goes with the next picture of this request.
+  next(turn) {
+    const whole = textOf(turn);
+    return this.direct &&
+      whole?.trim() &&
+      (turn.planned || turn.found || severalParts(whole, this.language))
+      ? nextPart(whole, plans.notes(turn))
+      : nextStep(whole);
+  }
   async execute(turn, calls) {
     if (calls.every((c) => this.seen.has(c.id))) return;
     turn.checking = false;
@@ -740,7 +761,9 @@ class Gemini {
     if (single && turn.pending) return;
     // It can also send the next call while the first one still runs. The result
     // of the first one brings the new picture.
-    if (turn.pending && this.bind && turn.rounds + calls.length <= maxRounds) {
+    // Many parts take more rounds, but not without end.
+    const most = turn.planned ? 2 * maxRounds : maxRounds;
+    if (turn.pending && this.bind && turn.rounds + calls.length <= most) {
       const early = calls.filter(({ id }) => id && !this.seen.has(id));
       turn.rounds += early.length;
       for (const { id } of early) this.seen.add(id);
@@ -754,7 +777,8 @@ class Gemini {
       return;
     }
     if (turn.pending) throw Error("Paused. Ask to continue.");
-    if (turn.rounds + calls.length > maxRounds) throw Error(longPause);
+    if (turn.rounds + calls.length > most) throw Error(longPause);
+    if (this.plans) for (const { args } of calls) plans.keep(turn, args);
     const ids = new Set();
     let wrong;
     const batches = calls.map((c) => {
@@ -868,6 +892,7 @@ class Gemini {
       turn.closed = comparison.flat().find((s) => s.closed != null)?.closed;
     }
     turn.pending = ids;
+    this.progress();
     turn.toolTurn = this.direct;
     turn.rounds += calls.length;
     for (const id of ids) this.seen.add(id);
@@ -949,11 +974,7 @@ class Gemini {
       this.deadline(turn);
       turn.answered = false;
       turn.again = 0;
-      const whole = turn.request ?? turn.heard;
-      turn.asked =
-        this.direct && severalParts(whole, this.language)
-          ? nextPart(whole)
-          : nextStep(whole);
+      turn.asked = this.next(turn);
       turn.viewed = performance.now();
       // The answer that asked for these steps may still be going on.
       turn.handed = turn.toolTurn;
@@ -969,13 +990,7 @@ class Gemini {
     }
   }
   // Nothing of this step ran. The AI hears why and gets a new picture.
-  async decideAgain(
-    turn,
-    calls,
-    note,
-    reason,
-    asked = nextStep(turn.request ?? turn.heard),
-  ) {
+  async decideAgain(turn, calls, note, reason, asked = this.next(turn)) {
     this.note?.(note);
     turn.pending = new Set(calls.map(({ id }) => id));
     turn.toolTurn = true;
@@ -1057,13 +1072,18 @@ class Gemini {
     halted.resumed++;
     await this.carryOn(halted);
   }
+  // What a pause leaves of the last request, for somebody who carries on.
+  left() {
+    const { latest } = this;
+    return latest && { request: textOf(latest), ...plans.copy(latest) };
+  }
   async carryOn(work, why) {
-    const turn = this.begin();
+    const turn = Object.assign(this.begin(), plans.copy(work));
     turn.request = this.wanted = work.request ?? work.heard;
     turn.rounds = work.rounds;
     turn.checks = work.checks;
     turn.resumed = Math.max(1, work.resumed);
-    turn.asked = goOn(turn.request, why);
+    turn.asked = goOn(turn.request, why, plans.notes(turn));
     await this.again(turn);
     turn.again = 0;
   }
