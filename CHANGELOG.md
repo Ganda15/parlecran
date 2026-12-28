@@ -4,6 +4,17 @@
 
 Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Chaque version dit si elle a été essayée sur un vrai ordinateur.
 
+## 0.1.21
+
+Préparée le 28 décembre 2026.
+
+- **Défaut corrigé :** Windows peut afficher une application sans lui donner le clavier. L'application disait alors « Cliquez sur la fenêtre à utiliser », alors que vous n'aviez rien fait. Maintenant, elle regarde de nouveau l'écran, clique elle-même dans la fenêtre, puis continue. C'est vrai si aucune fenêtre n'a le clavier, si c'est une fenêtre cachée, ou si la fenêtre est à cheval sur deux écrans.
+- **Défaut corrigé :** après « Ouvre Perplexity », l'IA croyait que Perplexity devait s'ouvrir dans un navigateur, même quand l'application est installée. Son premier texte était refusé. C'était pareil pour Claude, ChatGPT et Gemini.
+- Quand une application s'ouvre sur un autre écran, l'IA voit cet écran tout de suite, même si l'application n'a pas le clavier.
+- Un texte de l'IA ne va plus sur le bureau vide, où **Entrée** pouvait ouvrir une icône.
+- Si c'est vous qui avez cliqué ou tapé, elle s'arrête toujours et vous demande.
+- Essayée dans 17 situations simulées, sur un, deux et trois écrans : « Ouvre Perplexity, écris CAC 40 et envoie ». **Pas encore essayée sur un vrai PC Windows.**
+
 ## 0.1.20
 
 Préparée le 28 décembre 2026.
@@ -11,6 +22,7 @@ Préparée le 28 décembre 2026.
 - **Un fichier de démarrage par système**, avec le nom du système : `Demarrer-Windows.cmd`, `Demarrer-Mac.command` et `Demarrer-Linux.sh`, qui est nouveau. Avant, Windows affichait presque le même nom pour les deux premiers. Une IA chez vous ou Gemini : c'est le même fichier.
 - Sur Linux, si le système bloque le démarrage, la raison s'affiche tout de suite, en français et en anglais, au lieu d'environ 3 minutes d'attente. Le [guide Linux](docs/linux.md) donne la solution.
 - `Demarrer-Linux.sh` a été essayé sous Linux, sur un écran virtuel. **Pas encore sur un vrai bureau Linux.**
+- **Essayée sur un vrai PC Windows** : `Demarrer-Windows.cmd` ouvre l'application. Une pause inutile y a été vue après « Ouvre Perplexity », corrigée dans la 0.1.21.
 
 ## 0.1.19
 
@@ -106,6 +118,17 @@ Préparée le 28 décembre 2026.
 
 Versions 0.1.0 to 0.1.14 were prepared on December 27, 2026. Each version says whether it was tried on a real computer.
 
+## Version 0.1.21
+
+Prepared on December 28, 2026.
+
+- **Fixed:** Windows can show an app without giving it the keyboard. The app then said “Click the window you want to use”, although you had done nothing. Now it looks at the screen again, clicks in the window itself, and goes on. That's so if no window has the keyboard, if a hidden one has it, or if the window is half on two screens.
+- **Fixed:** after “Open Perplexity”, the AI believed that Perplexity had to open in a browser, even when the app is installed. Its first text was refused. It was the same for Claude, ChatGPT and Gemini.
+- When an app opens on another screen, the AI sees that screen at once, even if the app doesn't have the keyboard.
+- The AI's text no longer goes to the empty desktop, where **Enter** could open an icon.
+- If you clicked or typed yourself, it still stops and asks you.
+- Tried in 17 simulated situations, on one, two and three screens: “Open Perplexity, write CAC 40 and send it”. **Not tried on a real Windows PC yet.**
+
 ## Version 0.1.20
 
 Prepared on December 28, 2026.
@@ -113,6 +136,7 @@ Prepared on December 28, 2026.
 - **One start file per system**, with the system in its name: `Demarrer-Windows.cmd`, `Demarrer-Mac.command` and `Demarrer-Linux.sh`, which is new. Before, Windows showed almost the same name for the first two. An AI at home or Gemini: it's the same file.
 - On Linux, if the system blocks the start, the reason shows at once, in French and English, instead of after about 3 minutes. The [Linux guide](docs/linux.md#parlécran-on-linux) has the solution.
 - `Demarrer-Linux.sh` was tried on Linux, on a virtual screen. **Not on a real Linux desktop yet.**
+- **Tried on a real Windows PC**: `Demarrer-Windows.cmd` opens the app. A needless pause was seen there after “Open Perplexity”, fixed in 0.1.21.
 
 ## Version 0.1.19
 

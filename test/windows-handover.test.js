@@ -106,6 +106,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     // Where each window is, in pixels. Unset, Windows doesn't say.
     frameOf: (window) => state.places?.[window] ?? null,
     desktop: (window) => window === "desktop",
+    onDesktop: () => !!state.onDesktop,
     // Which window gets a click there. Unset, nobody knows.
     under: (place) => state.under?.(place) ?? null,
     sameApp: (a, b) => a === b,
@@ -899,6 +900,70 @@ test("an AI's keys don't go to the taskbar, except those for Windows itself", as
     taken(desk);
     await assert.rejects(said, /Click the window/);
     assert.deepEqual(desk.sent, []);
+  }
+});
+
+// There, letters choose an icon, and Enter opens it.
+test("an AI's keys don't go to the empty desktop, unless it went there", async (t) => {
+  const keys = [
+    { action: "type", text: "CAC 40" },
+    { action: "press", text: "enter" },
+    { action: "press", text: "delete" },
+  ];
+  const desktop = async (step, prepare = () => {}) => {
+    const desk = await asked(t);
+    desk.finger = false;
+    await prepare(desk);
+    desk.front = "desktop";
+    desk.api.reads();
+    const said = await desk.api.bound([step]);
+    return [desk.sent.some(([window]) => window === "desktop"), said];
+  };
+  for (const step of keys) {
+    const [sent, said] = await desktop(step);
+    assert.equal(sent, false, step.text);
+    assert.match(said, /^Not done: no window has the keyboard/);
+    // The AI went there itself.
+    for (const chosen of [
+      async (desk) => {
+        desk.onDesktop = true;
+        await desk.api.bound([{ action: "click", x: 500, y: 500 }]);
+      },
+      (desk) => desk.api.bound([{ action: "press", text: "meta+d" }]),
+    ])
+      assert.equal((await desktop(step, chosen))[0], true, step.text);
+  }
+});
+
+// Windows can name no window at all, for as long as nobody clicks in one.
+test("no window with the keyboard isn't taken for a person who took over", async (t) => {
+  const type = { action: "type", text: "CAC 40" };
+  for (const cold of [false, true]) {
+    const start = async () => {
+      const desk = await asked(t);
+      desk.finger = false;
+      desk.front = null;
+      desk.focused = () => null;
+      desk.api.reads();
+      // The program that reads the controls can still have to start.
+      desk.onWarm = () => (cold ? Promise.resolve(true) : undefined);
+      return desk;
+    };
+    const desk = await start();
+    const from = desk.now;
+    const said = await desk.api.bound([type]);
+    assert.match(said, /^Not done: no window has the keyboard/);
+    assert(desk.now - from < 4000, "waited " + (desk.now - from));
+    assert.deepEqual(desk.sent, []);
+    // Then it clicks in the window that the picture shows.
+    await desk.api.bound([{ action: "click", x: 500, y: 500 }]);
+    assert.deepEqual(desk.sent, [["click"]]);
+    // Somebody who clicked meanwhile is asked.
+    const busy = await start();
+    const act = busy.api.bound([type]);
+    busy.clicks++;
+    await assert.rejects(act, /Paused|Click the window/);
+    assert.deepEqual(busy.sent, []);
   }
 });
 

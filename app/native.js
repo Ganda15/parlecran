@@ -326,6 +326,14 @@ function windows() {
     // The empty desktop. It covers every display.
     desktop: (window) =>
       !!window && /^(?:Progman|WorkerW)$/.test(className(window)),
+    onDesktop: (p) => driver.desktop(ancestor(windowAt(p), 2 /* ROOT */)),
+    // Windows can give the keyboard to a window of its own that has no size, or
+    // that's hidden or minimized. Nobody can have chosen that one.
+    unseen: (window) =>
+      !!window &&
+      !driver.passing(window) &&
+      !driver.desktop(window) &&
+      !(standing(window) && driver.frameOf(window)),
     // Where a window is, in pixels. Null for the taskbar and the desktop, which
     // say nothing about the display somebody is using.
     frameOf(window) {

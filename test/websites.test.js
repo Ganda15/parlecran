@@ -182,6 +182,28 @@ test("what was meant for the browser never goes to another app", () => {
   assert.equal(astray(null, type("https://a.com/b"), editor), false);
 });
 
+test("text for an installed app doesn't wait for a browser", () => {
+  const never = () => false;
+  const here = { id: "Perplexity.exe", name: "Perplexity" };
+  // As a website, it belongs in a browser.
+  const site = follow(null, open("Perplexity"), never);
+  assert.equal(astray(site, type("CAC 40"), here, "new"), true);
+  // As an app, it belongs in any window but the one from before.
+  const app = { name: "Perplexity – Ask Anything", from: "old" };
+  const opened = follow(null, open("Perplexity"), never, app);
+  for (const step of [type("CAC 40"), enter]) {
+    assert.equal(astray(opened, step, here, "new"), false);
+    assert.equal(astray(opened, step, claude, "old"), "app");
+    // It was open already, and it came back.
+    assert.equal(astray(opened, step, here, "old"), false);
+    // Once it clicked, it chose the window itself.
+    const clicked = follow(opened, click, never);
+    assert.equal(astray(clicked, step, claude, "old"), false);
+  }
+  const waited = follow(opened, wait, never);
+  assert.equal(astray(waited, type("CAC 40"), claude, "old"), "app");
+});
+
 test("the person's own browser counts, even if nobody listed it", (t) => {
   t.after(() => websites.defaultBrowser(null));
   const own = { id: "Someone.exe" };

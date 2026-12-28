@@ -1922,6 +1922,9 @@ async function windowDisplay(signal = guard.signal, noted = false) {
     if (frame && coversAll(frame)) return;
   }
   if (!frame) return;
+  return displayOf(frame);
+}
+function displayOf(frame) {
   // Compare in the window's own units, also when two screens have different
   // scales. More than half of it must be on one screen.
   const [found] = workScreen.all().filter((display) => {
@@ -1984,6 +1987,15 @@ let outset = null;
 function begins() {
   outset = { token: epoch, hand: guard.hands(), own: {}, finds: 0 };
 }
+// The request in which the AI went to the empty desktop itself.
+let atDesktop;
+// Nobody writes there. Letters choose an icon, and Enter opens it. The AI can
+// still click an icon first, and it does so if it hears that this was missing.
+const onDesktop = (window) =>
+  windows &&
+  outset?.token === epoch &&
+  atDesktop !== epoch &&
+  !!driver.desktop?.(window);
 // Whether the person surely didn't use a finger or a pen since then. Unlike
 // clicks and keys, nobody counts those. Moving the mouse is no takeover, so
 // Windows tells the two apart. If it can't, nothing at all may have been used.
@@ -2039,14 +2051,15 @@ async function followWork() {
 // Nothing of the step was sent. If the person did nothing since the request
 // began, let the AI decide on a new picture.
 //
-// The taskbar can also keep the keyboard, such as after a window closed, or if
-// Windows shows a new one without it. No other window follows then, so the AI
-// has to click in one first.
+// Windows can also show a new window without giving it the keyboard. Then the
+// taskbar keeps it, or the desktop, or a window that nobody sees, or no window
+// at all. No other one follows then, so the AI has to click in one first.
 async function findWindow(error, unsent, ran = []) {
   const no = (why) => ((error.held = why), null);
   const follows = multiple() && workScreen.automatic;
-  if (error?.message !== needsFocus || !(follows || error.elsewhere))
-    return null;
+  if (error?.message !== needsFocus) return null;
+  // On a single screen, only the window can be missing.
+  if (!follows && !error.elsewhere && (!windows || multiple())) return null;
   if (!unsent) return no("sent");
   if (guard.answered || windowOnly.active) return no("asked");
   const { signal } = guard;
@@ -2080,6 +2093,7 @@ async function findWindow(error, unsent, ran = []) {
     if (input()) return no(input());
     if (display && display.id !== from && !follows) return no("other");
     if (display) {
+      if (!follows && !error.elsewhere) return null;
       looks();
       // What was read from the last picture says nothing about this window.
       if (display.id === from) guard.moved();
@@ -2093,27 +2107,59 @@ async function findWindow(error, unsent, ran = []) {
               : "");
     }
     const waited = performance.now() - began;
-    if (display === undefined && waited >= 1000 && restsOnTaskbar()) {
+    if (waited >= 1000 && handsOff()) {
       looks();
-      guard.moved();
-      return "Not done: no window has the keyboard now, only the taskbar. Look at the next image. Click the box or the window you need there first, or open the app, and then go on.";
+      const shown = follows && newWindow();
+      if (!shown || shown.id === from || !workOn(shown)) guard.moved();
+      return "Not done: no window has the keyboard now, or it isn’t clear which one. Look at the next image. Click the box or the window you need there first, or open the app, and then go on.";
     }
-    if (waited >= 3000) return no("moving");
+    if (waited >= 3000) return no(unclear());
     await delay(150);
   }
 }
-// Whether the taskbar has the keyboard, and surely not because of the person. A
-// finger there counts as well.
-const restsOnTaskbar = (window = driver.active?.()) =>
-  windows &&
-  !!driver.passing?.(window) &&
-  untouched() &&
-  untapped(outset.hand.at);
+// Whether the person surely did nothing since the request began. A finger counts
+// as well, and only Windows is asked about that here.
+const handsOff = () =>
+  windows && !bar.isFocused() && untouched() && untapped(outset.hand.at);
+// What has the keyboard, if it's no window that can be placed. Never its name.
+const unclear = () => {
+  const window = driver.active?.();
+  const what = !window
+    ? "nobody"
+    : driver.passing?.(window)
+      ? "taskbar"
+      : driver.desktop?.(window)
+        ? "desktop"
+        : driver.frameOf?.(window)
+          ? "edge"
+          : "hidden";
+  return what + (untouched() ? " touch" : "");
+};
+// The screen with the window that Opensky just opened, if that one came on top
+// and nobody gave it the keyboard. The AI can also have chosen a screen itself.
+function newWindow() {
+  if (!windows || picked === epoch || newest?.token !== epoch) return null;
+  const top = driver.latest?.();
+  if (!top || top === newest.top) return null;
+  const frame = driver.frameOf?.(top);
+  return frame ? displayOf(frame) : null;
+}
+let newest = null;
 // What the AI did in this request to get to a website.
 let web = null;
 const onWeb = () => (web?.token === epoch ? web : null);
 const otherWindow =
   "Not done: the window in front isn’t a browser, so the text would go to another app. Look at the next image. To open a website, use open with its name or address, such as open YouTube. To use the browser, click in its window first.";
+const otherApp =
+  "Not done: the app you opened doesn’t have the keyboard yet, so the text would go to another window. Look at the next image. Click the box you need in its window first, and then type.";
+// An installed app that this opens, and the window in front before.
+const appOf = ({ action, text }) => {
+  if (action !== "open" || !windows) return null;
+  if (windowsApps.includes(text) || Object.hasOwn(programs, text)) return null;
+  const found = startApps.find(text);
+  const from = bar.isFocused() ? previous : driver.active?.();
+  return found?.id ? { name: found.name, from } : null;
+};
 // The last two pictures for an AI, and the last two of the display before. A
 // live conversation can still answer one of those.
 let pictures = [];
@@ -2219,6 +2265,9 @@ async function followedStep(action, { hand, atApp }) {
     signal.throwIfAborted();
     if (display && display.id !== from)
       return !touched() && !bar.isFocused() && workOn(display);
+    // Windows can show it there without giving it the keyboard.
+    const shown = action === "open" && !display && handsOff() && newWindow();
+    if (shown) return shown.id !== from && workOn(shown);
     if (atApp) return false;
   }
   return false;
@@ -2951,8 +3000,8 @@ async function screenForInput(signal, aims) {
   if (
     bar.isFocused() ||
     version !== barFocusVersion ||
-    !target ||
-    target !== driver.active() ||
+    // Nobody can have the keyboard, and that's no takeover either.
+    (target ?? null) !== (driver.active() ?? null) ||
     now.clicks !== before.clicks ||
     driver.pressing()
   )
@@ -3093,7 +3142,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     Object.assign(progress, { index, result, sent: false });
     const sending = () => {
       if (!progress.sent && !localOnly) {
-        const now = websites.follow(onWeb(), s, forWindows);
+        const now = websites.follow(onWeb(), s, forWindows, appOf(s));
         web = now && { ...now, token };
       }
       progress.sent = true;
@@ -3165,12 +3214,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       // A window can hang over the edge between two screens, so that nobody can
       // say which one it's on. That doesn't matter for what the AI went to see.
       const between = away == null && picked === token;
-      // Nobody works in the taskbar, so it's no window to stay away from.
+      // Nobody works in the taskbar, or in a window that nobody sees. So there's
+      // no window to stay away from.
       const bare = async () =>
         away !== false &&
-        windows &&
         clickable() &&
-        restsOnTaskbar(await inFront(() => signal.throwIfAborted()));
+        handsOff() &&
+        (await windowDisplay(signal)) == null &&
+        handsOff();
       if (
         free
           ? away !== false
@@ -3229,24 +3280,27 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         ? await keyboardTarget(signal, check)
         : null;
     // An AI's text there would open Windows Search, and Enter whatever the
-    // taskbar has chosen. Only keys for Windows itself make sense.
+    // taskbar has chosen. In a window that nobody sees, it would just be lost.
+    // Only keys for Windows itself make sense.
     if (
       !localOnly &&
-      driver.passing?.(target) &&
+      (driver.passing?.(target) ||
+        driver.unseen?.(target) ||
+        onDesktop(target)) &&
       (a === "type" || !forWindows(s.text))
     )
       throw Object.assign(Error(needsFocus), { elsewhere: true });
     // The browser that it opened can come late, or stay behind another window.
     // What was meant for it must not go to a chat.
-    if (
+    const strays =
       !localOnly &&
       target &&
       !forWindows(s.text) &&
-      websites.astray(onWeb(), s, frontApp())
-    )
+      websites.astray(onWeb(), s, frontApp(), target);
+    if (strays)
       throw Object.assign(Error(needsFocus), {
         elsewhere: true,
-        said: otherWindow,
+        said: strays === "app" ? otherApp : otherWindow,
       });
     // A redraw or wait after typing must not hand the next key to a new
     // X11 window. A click, launch or key can intentionally change focus.
@@ -3369,6 +3423,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       starts({ clicks: mac ? double : 1 });
       sending();
       ownInput({ clicks: mac ? double : 1 });
+      if (driver.onDesktop?.(place)) atDesktop = token;
       guard.clicking(mac ? double : 1);
       await driver.click(place, a === "right_click" ? "right" : "left", double);
       hand.at = performance.now();
@@ -3377,6 +3432,8 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     };
     starts({ strokes: mac && a === "press" ? 1 : 0 });
     if (a === "press") ownInput({ strokes: mac ? 1 : 0 });
+    // Such as the one that shows the desktop.
+    if (a === "press" && forWindows(s.text)) atDesktop = token;
     const stays = !localOnly && target ? guard.stays() : null;
     const verify = async () => {
       if (localOnly) return;
@@ -3454,6 +3511,8 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       }
       sending();
       ownInput();
+      atDesktop = undefined;
+      newest = { token, top: driver.latest?.() };
       const expected = await openProgram(s.text);
       returned = null;
       if (expected) {

@@ -442,7 +442,13 @@ class Guard {
       this.windowFrame && area && place(await this.windowFrame(), area);
     if (known && (!overlap(known, everything) || within(known)))
       return !within(known);
-    const { frame, field } = (await this.focused()) ?? {};
+    let { frame, field } = (await this.focused()) ?? {};
+    // An app can fail to answer for a moment. For a window on two screens, only
+    // the box can tell. This only reads.
+    for (let i = 0; known && keys && !field && i < 2; i++) {
+      await this.delay(30);
+      ({ field } = (await this.focused()) ?? {});
+    }
     const window =
       known ||
       frame ||
@@ -450,8 +456,12 @@ class Guard {
     if (!window) return null;
     const shown = overlap(window, everything);
     if (!shown && !overlap(field, everything)) return true;
-    // As on a single screen, a little of a window can be out of view.
-    if (!mostly(shown, window)) return null;
+    // As on a single screen, a little of a window can be out of view. If it's
+    // more, the box with the keys has to be in the picture.
+    if (!mostly(shown, window))
+      return keys && field && within(common(field, window) ?? field)
+        ? false
+        : null;
     // A web page or a document that fills the window is no box to look for. Of
     // any other, only what the window shows can be on another screen.
     if (!keys || !field || mostly(overlap(field, everything), window))
