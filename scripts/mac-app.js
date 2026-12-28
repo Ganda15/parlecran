@@ -32,7 +32,7 @@ if (existsSync(join(program, "package.json"))) {
 } else {
   dialog.showErrorBox(
     "Parlecran",
-    "Ouvrez Demarrer.command encore une fois.\\nOpen Demarrer.command once more.",
+    "Ouvrez Demarrer-Mac.command encore une fois.\\nOpen Demarrer-Mac.command once more.",
   );
   app.exit(1);
 }

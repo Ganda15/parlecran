@@ -10,7 +10,7 @@ Le 27 décembre 2026, sur Linux, sans vrai bureau Windows, sans micro et sans ap
 
 | Mesure | Résultat | Ce que ça ne prouve pas |
 | --- | --- | --- |
-| Tests automatiques, version 0.1.19, le 28 décembre | 1 919 réussis, 0 échec, 10 ignorés, sur 1 929 | Que tout marche sur chaque PC |
+| Tests automatiques, version 0.1.20, le 28 décembre | 1 925 réussis, 0 échec, 10 ignorés, sur 1 935 | Que tout marche sur chaque PC |
 | Six demandes à la suite, IA et PC simulés | 233 conversations terminées sur 240, contre 13 sur 240 avec la 0.1.12 | Un taux de réussite réel |
 | Une personne clique ailleurs pendant la tâche, simulé | 600 conversations, aucune action dans la mauvaise fenêtre | Que toutes les situations ont été simulées |
 | Une discussion est devant et l'IA veut taper l'adresse d'un site, simulé | 0 conversation sur 416 écrit dans la discussion, contre 176 sur 416 avec la 0.1.17 | Le comportement d'un vrai navigateur |
@@ -78,7 +78,7 @@ On December 27, 2026, on Linux, without a real Windows desktop, a microphone or 
 
 | Measurement | Result | What it doesn't prove |
 | --- | --- | --- |
-| Automated tests, version 0.1.19, on December 28 | 1,919 passed, 0 failed, 10 skipped, out of 1,929 | That everything works on every PC |
+| Automated tests, version 0.1.20, on December 28 | 1,925 passed, 0 failed, 10 skipped, out of 1,935 | That everything works on every PC |
 | Six requests in a row, simulated AI and PC | 233 of 240 conversations finished, against 13 of 240 with 0.1.12 | A real success rate |
 | A person clicks elsewhere during the task, simulated | 600 conversations, no action in the wrong window | That every situation was simulated |
 | A chat is in front and the AI wants to type a website's address, simulated | 0 of 416 conversations write in the chat, against 176 of 416 with 0.1.17 | How a real browser behaves |

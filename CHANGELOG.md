@@ -4,6 +4,14 @@
 
 Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Chaque version dit si elle a été essayée sur un vrai ordinateur.
 
+## 0.1.20
+
+Préparée le 28 décembre 2026.
+
+- **Un fichier de démarrage par système**, avec le nom du système : `Demarrer-Windows.cmd`, `Demarrer-Mac.command` et `Demarrer-Linux.sh`, qui est nouveau. Avant, Windows affichait presque le même nom pour les deux premiers. Une IA chez vous ou Gemini : c'est le même fichier.
+- Sur Linux, si le système bloque le démarrage, la raison s'affiche tout de suite, en français et en anglais, au lieu d'environ 3 minutes d'attente. Le [guide Linux](docs/linux.md) donne la solution.
+- `Demarrer-Linux.sh` a été essayé sous Linux, sur un écran virtuel. **Pas encore sur un vrai bureau Linux.**
+
 ## 0.1.19
 
 Préparée le 28 décembre 2026.
@@ -97,6 +105,14 @@ Préparée le 28 décembre 2026.
 # English
 
 Versions 0.1.0 to 0.1.14 were prepared on December 27, 2026. Each version says whether it was tried on a real computer.
+
+## Version 0.1.20
+
+Prepared on December 28, 2026.
+
+- **One start file per system**, with the system in its name: `Demarrer-Windows.cmd`, `Demarrer-Mac.command` and `Demarrer-Linux.sh`, which is new. Before, Windows showed almost the same name for the first two. An AI at home or Gemini: it's the same file.
+- On Linux, if the system blocks the start, the reason shows at once, in French and English, instead of after about 3 minutes. The [Linux guide](docs/linux.md#parlécran-on-linux) has the solution.
+- `Demarrer-Linux.sh` was tried on Linux, on a virtual screen. **Not on a real Linux desktop yet.**
 
 ## Version 0.1.19
 

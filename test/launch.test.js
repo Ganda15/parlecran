@@ -1,7 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
-const { launch, shortcut, awakeFolder, opening } = require("../scripts/launch");
+const {
+  launch,
+  shortcut,
+  awakeFolder,
+  opening,
+  reason,
+} = require("../scripts/launch");
 
 test("the desktop icon starts this folder, whatever its name", () => {
   const calls = [];
@@ -18,10 +24,11 @@ test("the desktop icon starts this folder, whatever its name", () => {
 });
 
 test("starting waits until somebody can see the app", async () => {
-  const start = (code) => () => {
+  const start = (code, signal) => () => {
     const child = new EventEmitter();
     child.unref = () => {};
-    if (code !== undefined) setImmediate(() => child.emit("exit", code));
+    if (code !== undefined)
+      setImmediate(() => child.emit("exit", code, signal));
     return child;
   };
   const awake = (shown) => ({
@@ -35,6 +42,24 @@ test("starting waits until somebody can see the app", async () => {
     launch("app", start(1), { awake: awake(true) }),
     /code 1/,
   );
+  // Linux ends a program that gives up with a signal, and there is no code.
+  await assert.rejects(
+    launch("app", start(null, "SIGTRAP"), { awake: awake(false) }),
+    /SIGTRAP/,
+  );
+});
+
+test("a Linux that blocks the sandbox is explained in both languages", () => {
+  const text =
+    "FATAL: The SUID sandbox helper binary was found, but is not configured " +
+    "correctly. You need to make sure that /h/chrome-sandbox is owned by root.";
+  const [french, english] = reason(text, "linux");
+  assert.match(french, /Linux bloque .*docs\/linux\.md/);
+  assert.match(english, /Linux blocks .*docs\/linux\.md/);
+  // The advice never is to run without that protection.
+  assert.doesNotMatch(french + english, /no-sandbox/);
+  assert.equal(reason("Some other fault", "linux"), undefined);
+  assert.equal(reason(text, "win32"), undefined);
 });
 
 test("the starter reads where the app writes", () => {

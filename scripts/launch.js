@@ -64,8 +64,10 @@ function launch(
       stdio: ["ignore", "ignore", log],
     });
     child.once("error", reject);
-    child.once("exit", (code) => {
+    child.once("exit", (code, signal) => {
       if (code) reject(Error("Parlecran closed with code " + code + "."));
+      // Linux ends a program that gives up with a signal, without a code.
+      if (signal) reject(Error("Parlecran closed with " + signal + "."));
     });
     child.unref();
     awake.answers(since, { patience }).then(resolve, reject);
@@ -77,7 +79,16 @@ const opening = (bundle, file) => ({
   program: "/usr/bin/open",
   args: ["-n", "--stderr", file, bundle],
 });
-module.exports = { shortcut, launch, awakeFolder, opening };
+// Some Linux systems, such as recent Ubuntu, block the sandbox that Chromium
+// needs. Its own message is long and technical. Never offer to run without it.
+function reason(text, platform = process.platform) {
+  if (platform === "linux" && /chrome-sandbox|SUID sandbox/.test(text))
+    return [
+      "Linux bloque la protection de l'application. La solution : docs/linux.md, partie « Si Linux bloque le demarrage ».",
+      'Linux blocks the protection of the app. The solution: docs/linux.md, part "If Linux blocks the start".',
+    ];
+}
+module.exports = { shortcut, launch, awakeFolder, opening, reason };
 
 // People read one of the two languages.
 const say = (french, english, to = console.log) => to(french + "\n" + english);
@@ -130,8 +141,10 @@ async function main() {
   const ready = Date.now() - from;
   const log = fs.openSync(file, "w");
   const tell = () => {
-    const lines = fs.readFileSync(file, "utf8").trim().split(/\r?\n/);
-    console.error(lines.slice(-12).join("\n").slice(-2000));
+    const text = fs.readFileSync(file, "utf8").trim();
+    console.error(text.split(/\r?\n/).slice(-12).join("\n").slice(-2000));
+    const known = reason(text);
+    if (known) say(...known, console.error);
   };
   try {
     for (let tries = 0; tries < 2; tries++) {
