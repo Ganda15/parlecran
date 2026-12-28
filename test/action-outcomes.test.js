@@ -289,7 +289,9 @@ function desk(read, extra = {}) {
   });
 }
 const noop = async () => {};
-test("the scroll check knows when it can't tell", () => {
+test("the scroll check knows when it can't tell", (t) => {
+  // It gives up after a moment, which a busy computer needs for this alone.
+  t.mock.method(performance, "now", () => 0);
   const page = { left: 0, right: 600 };
   const list = { x: 200, y: 140, w: 240, h: 120, words: 240, shift: 0 };
   const at = { x: 500, y: 500, dy: 300 };

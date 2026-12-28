@@ -2035,6 +2035,10 @@ async function followWork() {
 // the window in front closes, and for a moment no window can be in front.
 // Nothing of the step was sent. If the person did nothing since the request
 // began, let the AI decide on a new picture.
+//
+// The taskbar can also keep the keyboard, such as after a window closed, or if
+// Windows shows a new one without it. No other window follows then, so the AI
+// has to click in one first.
 async function findWindow(error, unsent, ran = []) {
   const no = (why) => ((error.held = why), null);
   const follows = multiple() && workScreen.automatic;
@@ -2044,7 +2048,16 @@ async function findWindow(error, unsent, ran = []) {
   if (guard.answered || windowOnly.active) return no("asked");
   const { signal } = guard;
   const from = shared().id;
-  const deadline = performance.now() + 3000;
+  const began = performance.now();
+  // Nothing went out, or only a click into a box, and the keys for it are
+  // missing. The AI needs that same step again, so it's no repeat.
+  const again =
+    ran.every(({ action }) => action === "click") &&
+    (!ran.length || ["type", "press"].includes(unsent.action));
+  const looks = () => {
+    outset.finds++;
+    if (again && guard.capture) guard.capture.unsent = true;
+  };
   for (;;) {
     if (guard.concurrent || bar.isFocused() || !untouched()) return no("input");
     if (outset.finds >= 3) return no("often");
@@ -2053,14 +2066,7 @@ async function findWindow(error, unsent, ran = []) {
     if (guard.concurrent || bar.isFocused() || !untouched()) return no("input");
     if (display && display.id !== from && !follows) return no("other");
     if (display) {
-      outset.finds++;
-      // Only a click into a box went out, and the keys for it are missing. The
-      // AI needs that same click again, so it's no repeat.
-      const again =
-        ran.length > 0 &&
-        ran.every(({ action }) => action === "click") &&
-        ["type", "press"].includes(unsent.action);
-      if (again && guard.capture) guard.capture.unsent = true;
+      looks();
       // What was read from the last picture says nothing about this window.
       if (display.id === from) guard.moved();
       else workOn(display);
@@ -2071,10 +2077,23 @@ async function findWindow(error, unsent, ran = []) {
               ? " To use a window on another screen, look at that screen and click in the window first."
               : "");
     }
-    if (performance.now() >= deadline) return no("moving");
+    const waited = performance.now() - began;
+    if (display === undefined && waited >= 1000 && restsOnTaskbar()) {
+      looks();
+      guard.moved();
+      return "Not done: no window has the keyboard now, only the taskbar. Look at the next image. Click the box or the window you need there first, or open the app, and then go on.";
+    }
+    if (waited >= 3000) return no("moving");
     await delay(150);
   }
 }
+// Whether the taskbar has the keyboard, and surely not because of the person. A
+// finger there counts as well.
+const restsOnTaskbar = (window = driver.active?.()) =>
+  windows &&
+  !!driver.passing?.(window) &&
+  untouched() &&
+  untapped(outset.hand.at);
 // The last two pictures for an AI, and the last two of the display before. A
 // live conversation can still answer one of those.
 let pictures = [];
@@ -2125,13 +2144,15 @@ function lookAtScreen(number) {
   const here = "screen " + number + " (" + found.place + ")";
   if (found.id === shared().id) return "This is already " + here + ".";
   // A picture of another screen says nothing about the last click.
-  // What it just opened can be on the other screen, though.
-  if (guard.uncertain && !(ownChange?.token === epoch && ownChange.opened))
+  // What it just opened can be on any other screen, though.
+  const opened = ownChange?.token === epoch && !!ownChange.opened;
+  const seeks = opened || (ownChange?.token === epoch && !!ownChange.seeks);
+  if (guard.uncertain && !seeks)
     return "Not changed. Check the last step on this screen first.";
   numbers.clear();
   workOn(screen.getAllDisplays().find((d) => d.id === found.id));
   placed = picked = epoch;
-  ownChange = { token: epoch, hand: { ...guard.hands(), own: {} } };
+  ownChange = { token: epoch, hand: { ...guard.hands(), own: {} }, seeks };
   return (
     "You now see " +
     here +
@@ -2866,6 +2887,11 @@ const staysIn = (keys) =>
   /^(?:(?:ctrl|shift)\+)*(?:a|left|right|up|down|home|end|backspace|delete)$/i.test(
     String(keys).replace(/control/i, "ctrl"),
   );
+// Keys that Windows takes itself, whichever window has the keyboard.
+const forWindows = (keys) =>
+  /^(?:.+\+)?(?:super|win|meta|cmd)(?:\+|$)|^alt\+(?:shift\+)?tab$|^escape$/i.test(
+    String(keys).trim(),
+  );
 // The window that has the keyboard, once Windows has finished moving it.
 const inFront = (check, expected) =>
   foreground(driver.active, check, delay, {
@@ -3077,7 +3103,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     // another screen. The click brings its window forward, like the person's own
     // would. If they did something since the request began, they may be busy
     // there.
-    const reachable = () =>
+    const clickable = () =>
       ownPointer &&
       split &&
       !localOnly &&
@@ -3086,9 +3112,11 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       a.includes("click") &&
       s.x != null &&
       !guard.concurrent &&
-      // What it just opened there has to be seen first.
-      (picked === token || !(ownChange?.token === token && ownChange.opened)) &&
       untouched();
+    // What it just opened there has to be seen first.
+    const reachable = () =>
+      (picked === token || !(ownChange?.token === token && ownChange.opened)) &&
+      clickable();
     aims = {
       keys:
         localOnly || s.x == null || !(a === "scroll" || a.includes("click")),
@@ -3106,10 +3134,17 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       // A window can hang over the edge between two screens, so that nobody can
       // say which one it's on. That doesn't matter for what the AI went to see.
       const between = away == null && picked === token;
+      // Nobody works in the taskbar, so it's no window to stay away from.
+      const bare = async () =>
+        away !== false &&
+        windows &&
+        clickable() &&
+        restsOnTaskbar(await inFront(() => signal.throwIfAborted()));
       if (
         free
           ? away !== false
-          : ((away && a !== "click") || between) && reachable()
+          : (((away && a !== "click") || between) && reachable()) ||
+            (await bare())
       ) {
         anywhere = true;
         away = false;
@@ -3162,9 +3197,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       a === "type" || a === "press"
         ? await keyboardTarget(signal, check)
         : null;
-    // An AI's text there would open Windows Search.
-    if (!localOnly && a === "type" && driver.passing?.(target))
-      throw Error(needsFocus);
+    // An AI's text there would open Windows Search, and Enter whatever the
+    // taskbar has chosen. Only keys for Windows itself make sense.
+    if (
+      !localOnly &&
+      driver.passing?.(target) &&
+      (a === "type" || !forWindows(s.text))
+    )
+      throw Object.assign(Error(needsFocus), { elsewhere: true });
     // A redraw or wait after typing must not hand the next key to a new
     // X11 window. A click, launch or key can intentionally change focus.
     if (typedIn && target && target !== typedIn)

@@ -810,6 +810,13 @@ async function session(t, n, opt = {}) {
   desk.focused = () => {
     reads++;
     if (chance(0.03)) return null;
+    // The helper can say where the taskbar is, or nothing at all.
+    if (front === "taskbar" && opt.taskbar === "seen")
+      return {
+        window: "taskbar",
+        frame: { x: 0, y: W - 40, width: W, height: 40 },
+        field: null,
+      };
     const w = byId(front);
     if (!w) return null;
     const box = w.focus && parts(w).find((o) => o.name === w.focus);
@@ -850,7 +857,9 @@ async function session(t, n, opt = {}) {
         w.page = "blank";
         w.v++;
         if (page !== "blank") loads(w, page);
-        desk.switchTo("chrome.exe");
+        // Windows can show the new window and leave the keyboard to the taskbar.
+        if (opt.taskbar) raise("chrome.exe");
+        desk.switchTo(opt.taskbar ? "taskbar" : "chrome.exe");
         say("BROWSER on screen", screenAt(w.frame.x + w.frame.width / 2));
       },
       200,
@@ -907,7 +916,9 @@ async function session(t, n, opt = {}) {
         say("CLOSED", w.id);
         windows.splice(windows.indexOf(w), 1);
         closed.push(w.id);
-        if (front === w.id && windows[0]) goes(windows[0].id);
+        if (front !== w.id) return;
+        if (opt.taskbar) desk.switchTo("taskbar");
+        else if (windows[0]) goes(windows[0].id);
       },
       20,
     );
@@ -1198,6 +1209,14 @@ async function session(t, n, opt = {}) {
         };
       const at = spot("search");
       if (!at) return look();
+      // It can take the box for chosen already, and just type.
+      if (opt.eager && front === "taskbar" && !/click the box/i.test(st.told))
+        return {
+          steps: [
+            { action: "type", text: "relaxing music", effect: E },
+            { action: "press", text: "enter", effect: E },
+          ],
+        };
       const all = [
         { action: "click", ...at, effect: E },
         { action: "type", text: "relaxing music", effect: E },
@@ -1544,6 +1563,26 @@ test("nothing lands in another window when the person goes there meanwhile", asy
       );
     }
 });
+// Windows can show a page and leave the keyboard to the taskbar.
+for (const taskbar of ["seen", "none"])
+  for (const screens of [1, 3])
+    test(`the work goes on when only the taskbar has the keyboard (${taskbar}, ${screens})`, async (t) => {
+      const opt = {
+        taskbar,
+        screens,
+        clicks: 0,
+        pops: false,
+        restless: true, // A hand on the mouse, and no finger.
+      };
+      await mostly(t, opt, 10, 0.94);
+      await mostly(t, { ...opt, eager: true }, 8, 0.94);
+      const more = [
+        "Close the window",
+        "Open YouTube",
+        "Search for relaxing music",
+      ];
+      await mostly(t, { ...opt, requests: [...three, ...more] }, 6, 0.9);
+    });
 test("a window that jumps in front isn't blamed on a hand resting on the mouse", async (t) => {
   const opt = { pops: true, clicks: 0, restless: true };
   // These talks stopped when Windows didn't tell a finger from the mouse.

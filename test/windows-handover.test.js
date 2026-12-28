@@ -84,6 +84,8 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
       return state.clicks;
     },
     strokes: () => state.strokes,
+    // Whether it was a finger. Null as long as Windows doesn't say.
+    touched: () => state.finger ?? null,
     focus: (window) => state.switchTo(state.lands ?? window),
     typing: () => guard.windowsTyping(held),
     beginInput: held.begin,
@@ -860,6 +862,43 @@ test("the taskbar only gets keys that were meant for it", async (t) => {
     "taskbar,taskbar",
   );
   assert(meant.now < 900, "waited " + meant.now + " ms");
+});
+
+test("an AI's keys don't go to the taskbar, except those for Windows itself", async (t) => {
+  for (const [step, sent] of [
+    // It would start whatever the taskbar has chosen, or open Windows Search.
+    [{ action: "press", text: "enter" }, false],
+    [{ action: "press", text: "ctrl+w" }, false],
+    [{ action: "type", text: "music" }, false],
+    [{ action: "press", text: "meta+d" }, true],
+    [{ action: "press", text: "alt+tab" }, true],
+    [{ action: "press", text: "escape" }, true],
+  ]) {
+    const desk = await asked(t);
+    desk.finger = false;
+    desk.front = "taskbar";
+    // Every screen can have one of its own.
+    const frame = { x: 1000, y: 960, width: 1000, height: 40 };
+    desk.focused = () => ({ window: "taskbar", frame, field: null });
+    desk.api.reads();
+    const said = await desk.api.bound([step]);
+    assert.equal(desk.sent.length > 0, sent, step.text);
+    // It goes on with a new picture, so nobody has to click anything.
+    if (!sent) assert.match(said, /^Not done: no window has the keyboard/);
+  }
+  // Somebody who tapped or clicked there is busy, so they are asked.
+  for (const taken of [
+    (desk) => (desk.finger = true),
+    (desk) => desk.clicks++,
+  ]) {
+    const desk = await asked(t);
+    desk.finger = false;
+    desk.front = "taskbar";
+    const said = desk.api.bound([{ action: "type", text: "music" }]);
+    taken(desk);
+    await assert.rejects(said, /Click the window/);
+    assert.deepEqual(desk.sent, []);
+  }
 });
 
 test("the key that closes a window never goes to the desktop", async (t) => {

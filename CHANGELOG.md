@@ -2,7 +2,17 @@
 
 # Journal des versions
 
-Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Elles ont été essayées en privé avant la publication.
+Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Chaque version dit si elle a été essayée sur un vrai ordinateur.
+
+## 0.1.17
+
+Préparée le 28 décembre 2026.
+
+- Sur Windows, la barre des tâches peut garder le clavier alors qu'une page est ouverte devant vous. L'application ne vous demande plus de cliquer sur la fenêtre : elle regarde de nouveau l'écran, clique elle-même dans la page, puis continue.
+- Elle peut aller voir un troisième écran pour retrouver ce qu'elle vient d'ouvrir.
+- Elle n'envoie plus **Entrée** à la barre des tâches, ce qui pouvait ouvrir une autre application.
+- Si c'est vous qui avez cliqué, tapé ou touché l'écran, elle s'arrête toujours et vous demande.
+- **Pas encore essayée sur un vrai PC.** Vérifiée avec les tests automatiques et des conversations simulées.
 
 ## 0.1.16
 
@@ -11,7 +21,7 @@ Préparée le 28 décembre 2026.
 - Quand vous ouvrez une autre version, l'ancienne se ferme et la nouvelle prend sa place. Avant, si l'ancienne tournait encore dans un autre dossier, c'est elle qui revenait, sans rien dire.
 - `Demarrer.cmd` dit quelle version est ouverte. Il prévient aussi s'il est encore dans le ZIP.
 - Le petit code à la fin d'une pause contient la version.
-- **Pas encore essayée sur un vrai PC.**
+- **Essayée sur un vrai PC Windows** : elle s'ouvre. Une pause inutile y a été vue, corrigée dans la 0.1.17.
 
 ## 0.1.15
 
@@ -63,7 +73,17 @@ Préparée le 28 décembre 2026.
 
 # English
 
-Versions 0.1.0 to 0.1.14 were prepared on December 27, 2026. They were tried in private before publication.
+Versions 0.1.0 to 0.1.14 were prepared on December 27, 2026. Each version says whether it was tried on a real computer.
+
+## Version 0.1.17
+
+Prepared on December 28, 2026.
+
+- On Windows, the taskbar can keep the keyboard although a page is open in front of you. The app no longer asks you to click the window: it looks at the screen again, clicks in the page itself, and goes on.
+- It can look at a third screen to find what it has just opened.
+- It no longer sends **Enter** to the taskbar, which could open another app.
+- If you clicked, typed or touched the screen yourself, it still stops and asks you.
+- **Not tried on a real PC yet.** Checked with the automated tests and simulated conversations.
 
 ## Version 0.1.16
 
@@ -72,7 +92,7 @@ Prepared on December 28, 2026.
 - When you open another version, the old one closes and the new one takes its place. Before, an old one that still ran in another folder came back instead, without a word.
 - `Demarrer.cmd` says which version is open. It also warns if it is still inside the ZIP.
 - The short code at the end of a pause contains the version.
-- **Not tried on a real PC yet.**
+- **Tried on a real Windows PC:** it opens. A needless pause was seen there, corrected in 0.1.17.
 
 ## Version 0.1.15
 
