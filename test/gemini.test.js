@@ -469,7 +469,7 @@ test("a plan that can't run is answered, stops its whole group and leaves Gemini
       [{ action: "click", effect: "unknown" }, /Give every step an effect/],
       [
         { action: "open", text: "Blender", effect: "none" },
-        /Unsupported app\. Use open only for listed/,
+        /Unsupported app\. Use open (only for|with a) listed/,
       ],
       [
         { action: "click", x: 1920, y: 5, effect: "none" },
