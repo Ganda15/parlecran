@@ -66,7 +66,9 @@ ollama pull qwen3-vl:4b-instruct
 5. Entrez `http://localhost:11434/v1`, appuyez sur **Connecter**, choisissez le modèle, puis **Continuer**.
 6. Posez une question sur votre écran, par exemple « Quel est le total de cette facture ? ».
 
-**Dans la version 0.1.18, ce réglage sert à poser des questions.** Montrer un bouton ou cliquer ne marche pas encore avec ces petits modèles : [nos essais](#nos-premiers-essais).
+**Depuis la version 0.1.19, Parlécran reconnaît Ollama sur votre PC** et lui parle directement. « Montre-moi le bouton Enregistrer » pose une étiquette sur le bouton, sans cliquer. Nous n'avons pas encore essayé un vrai clic : [nos essais](#nos-premiers-essais).
+
+Vous aviez déjà connecté Ollama dans une version plus ancienne ? Refaites les étapes 4 et 5 une fois.
 
 `localhost` veut dire « cet ordinateur ».
 
@@ -79,13 +81,13 @@ Coupez le Wi-Fi, puis refaites une demande sur votre écran. Si l'IA répond enc
 Nous l'avons fait le 28 décembre 2026, sur un ordinateur Linux sans aucun réseau : Parlécran et Ollama ont répondu. Nous avons aussi noté chaque adresse Internet que les programmes cherchaient :
 
 - **Ollama, après l'étape 2 :** aucune. Sans l'étape 2, il cherche `ollama.com` au démarrage.
-- **Parlécran 0.1.18 :** une seule, chez Google, au démarrage. Il y télécharge un dictionnaire d'orthographe anglais. Google voit alors votre adresse IP, comme tout site que vous ouvrez. Votre écran, votre voix et vos textes ne sont pas envoyés.
+- **Parlécran 0.1.19 :** aucune. Jusqu'à la version 0.1.18, il téléchargeait au démarrage un dictionnaire d'orthographe chez Google, qui voyait alors votre adresse IP. C'est supprimé.
 
-Le reste d'Internet sert à télécharger les programmes et le modèle, et à ouvrir les sites que vous demandez. Ollama écrit qu'il [ne voit pas vos demandes](https://docs.ollama.com/faq) quand le modèle tourne chez vous. Ne choisissez jamais un modèle dont le nom contient `cloud` : celui-là travaille chez Ollama.
+Le reste d'Internet sert à télécharger les programmes et le modèle, et à ouvrir les sites que vous demandez. Ollama écrit qu'il [ne voit pas vos demandes](https://docs.ollama.com/faq) quand le modèle tourne chez vous. Un modèle dont le nom contient `cloud` travaille chez Ollama. Depuis la version 0.1.19, Parlécran ne le propose plus et le refuse quand Ollama est sur votre PC.
 
 ## Que font les autres pour garder leurs données ?
 
-**Des programmes gratuits qui font tourner une IA chez vous.** Parlécran est prévu pour se connecter aux quatre, avec **Connecter votre propre serveur**. Nous ne les avons pas encore essayés avec Parlécran.
+**Des programmes gratuits qui font tourner une IA chez vous.** Parlécran est prévu pour se connecter aux quatre, avec **Connecter votre propre serveur**. Nous avons essayé Ollama, sous Linux. Pas encore les trois autres.
 
 | Programme | Pour qui | Adresse habituelle |
 | --- | --- | --- |
@@ -114,7 +116,7 @@ La première colonne est notre estimation. Ces modèles sont libres (licence Apa
 
 **Pourquoi le modèle « 30b » peut être rapide :** il est grand, mais il n'utilise qu'environ un dixième de lui-même pour chaque mot. Il lui faut beaucoup de mémoire, et moins de calcul qu'un modèle classique de cette taille. Nous ne l'avons pas mesuré.
 
-**Prenez un nom qui finit par `instruct`.** Des modèles plus récents, comme Qwen3.5 et Qwen3.6, réfléchissent longtemps avant de répondre. Avec votre propre serveur, Parlécran ne sait pas encore leur demander de répondre tout de suite.
+**Prenez un nom qui finit par `instruct`.** Des modèles plus récents, comme Qwen3.5 et Qwen3.6, réfléchissent longtemps avant de répondre. Avec Ollama sur votre PC, Parlécran 0.1.19 leur demande de répondre tout de suite, mais nous ne les avons pas essayés. Avec un autre programme, il ne sait pas encore le faire.
 
 Pour un serveur puissant : [serveur.md](serveur.md).
 
@@ -146,15 +148,17 @@ Il y a deux autres raisons :
 
 ## Nos premiers essais
 
-Le 28 décembre 2026, avec Parlécran 0.1.18 et Ollama 0.40.26, par **Connecter votre propre serveur**. L'ordinateur est un serveur Linux avec 4 cœurs de processeur, sans carte graphique et sans réseau. Chaque demande a été faite une seule fois, sur une fausse facture.
+Le 28 décembre 2026, avec Parlécran 0.1.19 et Ollama 0.40.26, par **Connecter votre propre serveur**. L'ordinateur est un serveur Linux avec 4 cœurs de processeur, sans carte graphique et sans réseau. Chaque demande a été faite une à trois fois, sur une fausse facture.
 
 | Demande tapée | `qwen3-vl:2b-instruct` | `qwen3-vl:4b-instruct` |
 | --- | --- | --- |
-| « Quel est le total de la facture ? » | Juste, 36 s | Juste, 50 s |
-| « Montre-moi le bouton Enregistrer » | Échec | Bon endroit trouvé, mais rien ne s'affiche |
-| « Clique sur Enregistrer » | Mauvais endroit, pas de clic | Bon endroit trouvé, mais pas de clic |
+| « Quel est le total de la facture ? » | Juste, 41 s | Juste, 64 s |
+| « Montre-moi le bouton Enregistrer » | Étiquette sur le bouton, 37 s | Étiquette sur le bouton, 48 s |
+| « Clique sur Enregistrer » | Répond « Enregistrer » sans cliquer, 43 s | Bon endroit choisi, 55 s. Vrai clic pas encore essayé |
 
-Le modèle 4B voit le bouton, mais il écrit sa position dans une phrase. Parlécran attend une commande, donc il ne fait rien. Ces temps ne disent pas ce que fera un PC avec une carte graphique.
+Pour cliquer, prenez donc le modèle 4B. La toute première demande est plus longue, car le modèle se charge : une fois, le 4B n'avait pas fini après 95 secondes. Ces temps ne disent pas ce que fera un PC avec une carte graphique.
+
+Avec la version 0.1.18, les deux modèles répondaient aux questions, mais ne montraient aucun bouton.
 
 **Vous avez essayé ?** Votre PC, votre modèle et votre temps d'attente aideraient beaucoup de monde : [racontez-le ici](../CONTRIBUTING.md).
 
@@ -226,7 +230,9 @@ ollama pull qwen3-vl:4b-instruct
 5. Enter `http://localhost:11434/v1`, press **Connect**, choose the model, then **Continue**.
 6. Ask something about your screen, for example “What is the total of this invoice?”.
 
-**In version 0.1.18, this setting is for asking questions.** Pointing to a button or clicking doesn't work yet with these small models: [our trials](#our-first-trials).
+**Since version 0.1.19, Parlécran recognizes Ollama on your PC** and talks to it directly. “Point to the Save button” puts a label on the button, without clicking. We haven't tried a real click yet: [our trials](#our-first-trials).
+
+Did you already connect Ollama in an older version? Do steps 4 and 5 again once.
 
 `localhost` means “this computer”.
 
@@ -239,13 +245,13 @@ Turn off Wi-Fi, then ask something about your screen again. If the AI still answ
 We did this on December 28, 2026, on a Linux computer without any network: Parlécran and Ollama answered. We also noted every internet address the programs looked for:
 
 - **Ollama, after step 2:** none. Without step 2, it looks for `ollama.com` when it starts.
-- **Parlécran 0.1.18:** only one, at Google, when it starts. It downloads an English spelling dictionary there. Google then sees your IP address, like any website you open. Your screen, your voice and your text are not sent.
+- **Parlécran 0.1.19:** none. Up to version 0.1.18, it downloaded a spelling dictionary from Google when it started, and Google then saw your IP address. That is gone.
 
-Otherwise, the internet is used to download the programs and the model, and to open the websites you ask for. Ollama says that it [doesn't see your requests](https://docs.ollama.com/faq) when the model runs at home. Never choose a model with `cloud` in its name: that one works on Ollama's computers.
+Otherwise, the internet is used to download the programs and the model, and to open the websites you ask for. Ollama says that it [doesn't see your requests](https://docs.ollama.com/faq) when the model runs at home. A model with `cloud` in its name works on Ollama's computers. Since version 0.1.19, Parlécran no longer offers it and refuses it when Ollama is on your PC.
 
 ## What do others do to keep their data?
 
-**Free programs that run an AI at home.** Parlécran is made to connect to all four, with **Connect your own server**. We haven't tried them with Parlécran yet.
+**Free programs that run an AI at home.** Parlécran is made to connect to all four, with **Connect your own server**. We have tried Ollama, on Linux. Not the other three yet.
 
 | Program | Who it suits | Usual address |
 | --- | --- | --- |
@@ -274,7 +280,7 @@ The first column is our estimate. These models are open (Apache 2.0 licence), an
 
 **Why the “30b” model can be fast:** it is large, but uses only about a tenth of itself for each word. It needs a lot of memory, and less calculation than an ordinary model of that size. We haven't measured it.
 
-**Take a name that ends with `instruct`.** Newer models, such as Qwen3.5 and Qwen3.6, think for a long time before they answer. With your own server, Parlécran can't yet ask them to answer straight away.
+**Take a name that ends with `instruct`.** Newer models, such as Qwen3.5 and Qwen3.6, think for a long time before they answer. With Ollama on your PC, Parlécran 0.1.19 asks them to answer straight away, but we haven't tried them. With another program, it can't do that yet.
 
 For a powerful server: [serveur.md](serveur.md#english).
 
@@ -306,14 +312,16 @@ There are two other reasons:
 
 ## Our first trials
 
-On December 28, 2026, with Parlécran 0.1.18 and Ollama 0.40.26, through **Connect your own server**. The computer is a Linux server with 4 processor cores, no graphics card and no network. Each request was made once, on a made-up invoice.
+On December 28, 2026, with Parlécran 0.1.19 and Ollama 0.40.26, through **Connect your own server**. The computer is a Linux server with 4 processor cores, no graphics card and no network. Each request was made one to three times, on a made-up invoice.
 
 | Typed request | `qwen3-vl:2b-instruct` | `qwen3-vl:4b-instruct` |
 | --- | --- | --- |
-| “Quel est le total de la facture ?” (what is the total) | Right, 36 s | Right, 50 s |
-| “Montre-moi le bouton Enregistrer” (point to Save) | Failed | Right place found, but nothing appears |
-| “Clique sur Enregistrer” (click Save) | Wrong place, no click | Right place found, but no click |
+| “Quel est le total de la facture ?” (what is the total) | Right, 41 s | Right, 64 s |
+| “Montre-moi le bouton Enregistrer” (point to Save) | Label on the button, 37 s | Label on the button, 48 s |
+| “Clique sur Enregistrer” (click Save) | Answers “Enregistrer” without clicking, 43 s | Right place chosen, 55 s. Real click not tried yet |
 
-The 4B model sees the button, but writes its position in a sentence. Parlécran expects a command, so it does nothing. These times don't tell you how a PC with a graphics card will do.
+So take the 4B model for clicking. The very first request takes longer, because the model is loading: once, the 4B hadn't finished after 95 seconds. These times don't tell you how a PC with a graphics card will do.
+
+With version 0.1.18, both models answered questions, but pointed to no button.
 
 **Have you tried it?** Your PC, your model and your waiting time would help many people: [tell us here](../CONTRIBUTING.md#english).

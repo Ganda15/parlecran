@@ -4,6 +4,18 @@
 
 Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Chaque version dit si elle a été essayée sur un vrai ordinateur.
 
+## 0.1.19
+
+Préparée le 28 décembre 2026.
+
+- **Une IA gratuite sur votre PC peut maintenant montrer un bouton.** Quand vous entrez l'adresse d'Ollama sur votre PC, l'application le reconnaît et lui parle directement. « Montre-moi le bouton Enregistrer » pose une étiquette au bon endroit. Si vous aviez déjà connecté Ollama, refaites la connexion une fois.
+- La connexion à Ollama est immédiate. Avant, sur un PC lent, elle pouvait échouer avec un message qui accusait à tort le réseau.
+- **Vie privée :** un modèle d'Ollama qui travaille en ligne n'est plus proposé, et il est refusé, quand Ollama est sur votre PC.
+- **Vie privée :** au démarrage, l'application ne télécharge plus de dictionnaire d'orthographe chez Google. Sans IA en ligne, elle démarre sans chercher aucune adresse Internet.
+- Les demandes en deux parties, comme « Öffne YouTube und spiele Musik », sont reconnues en allemand, italien, espagnol, portugais et néerlandais. Choisissez d'abord votre langue dans **Réglages > Langues**. Les menus n'existent pas encore dans ces langues.
+- La réponse « Marqué · Enregistrer » est dans votre langue, au lieu de commencer par « Marked ».
+- **Pas encore essayée sur un vrai PC Windows.** Essayée sous Linux avec Ollama, sans réseau : [les essais](docs/gemini-ou-local.md#nos-premiers-essais). Les cinq langues ont été vérifiées avec des phrases écrites, pas avec de vraies voix.
+
 ## 0.1.18
 
 Préparée le 28 décembre 2026.
@@ -85,6 +97,18 @@ Préparée le 28 décembre 2026.
 # English
 
 Versions 0.1.0 to 0.1.14 were prepared on December 27, 2026. Each version says whether it was tried on a real computer.
+
+## Version 0.1.19
+
+Prepared on December 28, 2026.
+
+- **A free AI on your PC can now point to a button.** When you enter the address of Ollama on your PC, the app recognizes it and talks to it directly. “Point to the Save button” puts a label in the right place. If you had already connected Ollama, connect it once more.
+- Connecting to Ollama is immediate. Before, on a slow PC, it could fail with a message that wrongly blamed the network.
+- **Privacy:** an Ollama model that works online is no longer offered, and is refused, when Ollama is on your PC.
+- **Privacy:** when it starts, the app no longer downloads a spelling dictionary from Google. Without an online AI, it starts without looking for any internet address.
+- Requests in two parts, such as “Öffne YouTube und spiele Musik”, are recognized in German, Italian, Spanish, Portuguese and Dutch. First choose your language in **Settings > Languages**. The menus don't exist in these languages yet.
+- The answer “Marqué · Enregistrer” is in your language, instead of starting with “Marked”.
+- **Not tried on a real Windows PC yet.** Tried on Linux with Ollama, without a network: [the trials](docs/gemini-ou-local.md#our-first-trials). The five languages were checked with written sentences, not with real voices.
 
 ## Version 0.1.18
 

@@ -3977,7 +3977,8 @@ function connect() {
       // After doing something, a few words are enough. An answer stays open.
       const end = () =>
         finish(
-          tr(message),
+          // “Marked · Save”: what comes after was said by the person.
+          tr(message.replace(/^(?:Marked|Done)(?= · )/, (word) => tr(word))),
           acted && message.length <= 48 && !/[\n?]|^Paused\b/.test(message)
             ? "done"
             : "reply",
@@ -4933,6 +4934,9 @@ async function secondStart() {
   }
   app.exit(0);
 }
+// For each language that is still set, Chromium downloads a spelling dictionary
+// from Google at the start. Nothing here checks spelling.
+app.on("session-created", (created) => created.setSpellCheckerLanguages([]));
 if (process.argv.includes("--stop")) {
   app.requestSingleInstanceLock({ waylandOnly });
   app.quit();

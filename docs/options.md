@@ -10,7 +10,7 @@ Ouvrez les réglages avec un **clic droit** sur l'icône de Parlécran, puis **R
 | --- | --- | --- |
 | **Votre IA** | Le service et le modèle. **Changer** permet d'en essayer un autre : l'ancien reste connecté jusqu'à ce que le nouveau marche | [Comparer les IA](comparaison.md) |
 | **Voix** | Activer la voix, écouter dès l'ouverture, lire les réponses à voix haute, choisir la voix de Gemini : Sulafat, Achird, Charon, Kore ou Puck | Laissez l'écoute dès l'ouverture désactivée si vous ouvrez des documents privés |
-| **Langues** | La langue des menus, et séparément la langue que vous parlez | **Automatique** suit votre voix. Choisissez **Français** si l'IA se trompe souvent de langue |
+| **Langues** | La langue des menus, et séparément la langue que vous parlez | Avec Gemini Live, **Automatique** attend du français et de l'anglais. Vous parlez allemand, espagnol, italien, portugais, néerlandais ou une autre langue ? Choisissez-la. Choisissez aussi **Français** si l'IA se trompe souvent de langue |
 | **Demander avant** | **Seulement quand c'est important**, **Chaque clic et chaque touche** ou **Jamais** | Gardez le premier choix. Évitez **Jamais** |
 | **Accès** | Ce que Parlécran a le droit d'utiliser. **Vérifier mon ordinateur** teste l'écran, le pointeur et la voix, sans rien cliquer ni enregistrer | À ouvrir en premier quand quelque chose ne marche pas |
 | **Raccourci** | Ctrl + Espace au départ | Changez-le si une autre application l'utilise déjà |
@@ -87,7 +87,7 @@ Open the settings with a **right-click** on the Parlécran icon, then **Settings
 | --- | --- | --- |
 | **Your AI** | The service and the model. **Switch** lets you try another one. The old one stays connected until the new one works | [Compare the AIs](comparaison.md#english) |
 | **Voice** | Turn voice on, start listening when the app opens, read answers aloud, choose Gemini's voice: Sulafat, Achird, Charon, Kore or Puck | Keep listening at opening off if you open private documents |
-| **Languages** | The language of the menus and, separately, the language you speak | **Automatic** follows your voice. Choose **English** if the AI often gets the language wrong |
+| **Languages** | The language of the menus and, separately, the language you speak | With Gemini Live, **Automatic** expects French and English. Do you speak German, Spanish, Italian, Portuguese, Dutch or another language? Choose it. Also choose **English** if the AI often gets the language wrong |
 | **Ask before** | **Only when it matters**, **Every click and keystroke** or **Never** | Keep the first choice. Avoid **Never** |
 | **Access** | What Parlécran may use. **Check my computer** tests the screen, pointer and voice, without clicking or recording | Open this first when something doesn't work |
 | **Shortcut** | Ctrl + Space at first | Change it if another app already uses it |

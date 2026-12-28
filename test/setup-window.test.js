@@ -196,6 +196,62 @@ test("an older key check cannot clear the new key or advance setup", async () =>
   assert.equal(page.field.value, "");
 });
 
+// Goes through “Connect your own server” with the first model of the list.
+async function ownServer(address, inspect) {
+  const chosen = [];
+  const prefs = { platform: "win32", onboarded: true };
+  const page = renderSetup(prefs, async (name, ...args) => {
+    if (name === "inspectServer") return inspect(...args);
+    if (name !== "connect") return new Promise(() => {});
+    chosen.push(JSON.parse(JSON.stringify(args[0])));
+    return prefs;
+  });
+  const element = page.h;
+  const fields = [];
+  Object.assign(page, require("../app/ai"), {
+    safe() {},
+    choices() {},
+    h(tag, ...args) {
+      const node = element(tag, ...args);
+      node.replaceChildren = () => {};
+      if (tag.startsWith("input.")) fields.push(node);
+      return Object.assign(node, { value: "" });
+    },
+  });
+  page.emit("go", "server");
+  fields[0].value = address;
+  fields[0].oninput();
+  fields[1].value = "typed-key";
+  await page.button.onclick();
+  await page.button.onclick();
+  return chosen;
+}
+
+test("your own server is saved as Ollama only when it is Ollama on this computer", async () => {
+  const id = "qwen3-vl:4b-instruct";
+  for (const direct of [true, false]) {
+    const root = direct ? "http://localhost:11434/v1" : "http://box.local/v1";
+    const chosen = await ownServer(root, async (_, _key, name) =>
+      name
+        ? { root, ollama: direct, models: [{ id, sees: true, named: true }] }
+        : { root, deferred: true, models: [{ id, sees: null }] },
+    );
+    assert.deepEqual(
+      chosen,
+      direct
+        ? [{ connection: "ollama", model: id }]
+        : [
+            {
+              connection: "custom",
+              model: id,
+              key: "typed-key",
+              address: root,
+            },
+          ],
+    );
+  }
+});
+
 test("the Linux voice setup link opens the Whisper instructions", async () => {
   const { readFileSync } = require("node:fs");
   const requests = [];

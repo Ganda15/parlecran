@@ -14,7 +14,16 @@ const names =
   "YouTube, Google, Google Chrome, Microsoft Edge, Firefox, Gmail, Outlook, WhatsApp, Telegram, Discord, Zoom, Teams, Perplexity, Claude, ChatGPT, Gemini, Copilot, Mistral, Obsidian, Notion, Canva, Spotify, Deezer, Netflix, LinkedIn, Facebook, Instagram, GitHub, PowerShell, Visual Studio Code, Word, Excel, PowerPoint, Wikipedia, Amazon".split(
     ", ",
   );
-const regions = { en: "en-US", fr: "fr-FR", ta: "ta-IN" };
+const regions = {
+  en: "en-US",
+  fr: "fr-FR",
+  ta: "ta-IN",
+  de: "de-DE",
+  it: "it-IT",
+  es: "es-ES",
+  pt: "pt-BR",
+  nl: "nl-NL",
+};
 // What Google should expect to hear: the chosen language, the one of the menus,
 // and English, which most apps use.
 function hearingHints(...languages) {
@@ -50,10 +59,24 @@ const nextStep = (request) =>
 // A request with more than one part, such as “open Chrome and look for a hotel”.
 // Gemini tends to stop after the first part and ask what to do next.
 const parts =
-  /[,;]|(?:^|\s)(?:and|then|after|et|puis|ensuite|après|enfin|மற்றும்|பிறகு)(?=\s)/iu;
-const severalParts = (text) =>
-  typeof text === "string" &&
-  (parts.test(text.trim()) || text.trim().split(/\s+/).length >= 12);
+  /[,;]|(?:^|\s)(?:and|then|after|et|puis|ensuite|après|enfin|மற்றும்|பிறகு|und|dann|danach|anschließend|poi|dopo|quindi|luego|después|entonces|depois|então|em seguida|daarna|vervolgens)(?=\s)/iu;
+// The shortest words for “and” mean something else in another language: “en” is
+// “in” in French and Spanish. So they only count in the language people chose.
+const shortParts = {
+  it: /\s(?:e|ed)\s(?!mails?\b)/iu,
+  es: /\s[ey]\s(?!mails?\b)/iu,
+  pt: /\se\s(?!mails?\b)/iu,
+  nl: /\s(?:en|dan)\s/iu,
+};
+const severalParts = (text, language) => {
+  if (typeof text !== "string") return false;
+  const said = text.trim();
+  return (
+    parts.test(said) ||
+    !!shortParts[language?.split("-")[0]]?.test(said) ||
+    said.split(/\s+/).length >= 12
+  );
+};
 const quoted = (text) => "“" + text.trim().slice(0, 600) + "”";
 const nextPart = (request) =>
   "The screen after that step. The whole request was " +

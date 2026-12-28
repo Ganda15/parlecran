@@ -18,6 +18,7 @@ Parlécran voit votre écran et peut cliquer à votre place. Aucun réglage ne s
 | **Un composant piraté** dans le code | Les versions sont fixées avec leur empreinte, et leurs scripts d'installation ne sont pas exécutés | Téléchargez seulement depuis ce dépôt |
 | **Une fausse copie de Parlécran** | Aucune mise à jour automatique | Il n'existe pas d'autre page de téléchargement officielle |
 | **Sur Mac, les autorisations de Parlecran** | L'application a son propre nom, au lieu d'utiliser les droits de Terminal | Elle n'est pas signée par un développeur connu d'Apple : un autre programme déjà lancé dans votre session pourrait s'en servir. Retirez ces autorisations si vous arrêtez l'essai |
+| **Un modèle d'Ollama qui travaille en ligne**, alors que vous le croyez chez vous | Parlécran ne le propose pas et le refuse quand Ollama est sur votre PC | Interdisez aussi les modèles en ligne dans Ollama. Voir [le guide](docs/gemini-ou-local.md#avec-une-ia-gratuite-sur-windows) |
 | **Votre serveur d'IA ouvert sur Internet** | Une adresse HTTP publique est refusée. Sur un réseau privé, un avertissement s'affiche | Passez par un tunnel SSH. Voir [le guide](docs/serveur.md#relier-votre-pc-au-serveur-sans-louvrir-à-internet) |
 
 ## Qui reçoit quoi ?
@@ -39,6 +40,7 @@ Vos autres notes, la liste de vos applications et votre clé ne sont jamais envo
 - `npm audit` : aucune faille connue dans les composants.
 - Recherche de clés dans tous les fichiers du dépôt : aucune trouvée.
 - Tests automatiques sur l'arrêt, les autorisations, les secrets et l'ouverture des applications.
+- Le 28 décembre, version 0.1.19 : au démarrage, sans IA en ligne, l'application n'a cherché aucune adresse Internet pendant 20 secondes. Essai fait sous Linux.
 
 **Pas vérifié :** aucun audit par un spécialiste, aucun test d'intrusion et aucun essai sur un vrai Mac. L'application marche sur le PC Windows de son auteur, mais cet essai ne portait pas sur la sécurité. Elle n'est pas signée.
 
@@ -66,6 +68,7 @@ Parlécran sees your screen and can click for you. No setting removes every risk
 | **A compromised component** in the code | Versions are fixed with their fingerprint, and their install scripts don't run | Download from this repository only |
 | **A fake copy of Parlécran** | No automatic updates | There is no other official download page |
 | **On a Mac, Parlecran's permissions** | The app has its own name instead of using Terminal's rights | It isn't signed by a developer known to Apple: another program already running in your session could make use of them. Remove these permissions if you stop testing |
+| **An Ollama model that works online**, when you think it is at home | Parlécran doesn't offer it, and refuses it when Ollama is on your PC | Turn off online models in Ollama too. See [the guide](docs/gemini-ou-local.md#with-a-free-ai-on-windows) |
 | **Your AI server open to the internet** | A public HTTP address is refused. On a private network, a warning appears | Use an SSH tunnel. See [the guide](docs/serveur.md#connect-your-pc-to-the-server-without-opening-it-to-the-internet) |
 
 ## Who receives what?
@@ -87,6 +90,7 @@ Your other notes, the list of your apps and your key are never sent to the AI. I
 - `npm audit`: no known vulnerability in the components.
 - Search for keys in every file of the repository: none found.
 - Automated tests of stopping, permissions, secrets and opening apps.
+- On December 28, version 0.1.19: when it starts, without an online AI, the app looked for no internet address for 20 seconds. Tried on Linux.
 
 **Not checked:** no audit by a specialist, no penetration test, and no try on a real Mac. The app works on its author's Windows PC, but that try wasn't about security. It isn't signed.
 
@@ -147,7 +151,7 @@ If an AI behind an API key or your own server sends a reply that Opensky can’t
 
 Only connect to a server you trust to see your screen and suggest desktop actions. Use HTTPS for remote servers. HTTP works on `localhost`, `127.0.0.1` and `[::1]`. Since 0.9.0, HTTP also works for private network addresses (10.x, 172.16–31.x, 192.168.x, `.local` and IPv6 local addresses). Opensky warns you first, because others on a shared network could read your screenshots and key.
 
-**When you connect a server in setup**, Opensky asks for its model list. On a loopback address, a private IP or a `.local` address, browsing the list sends no picture. Only the model you choose receives a tiny two-color test picture when you press **Continue** or switch models in **More models**. On other addresses, Opensky tests up to four models when it fetches the list. If you type a model name, Opensky tests that model alone. It doesn’t send your screen until you ask for something.
+**When you connect a server in setup**, Opensky asks for its model list. On a loopback address, a private IP or a `.local` address, browsing the list sends no picture. Only the model you choose receives a tiny two-color test picture when you press **Continue** or switch models in **More models**. For Ollama on this computer, Parlécran asks Ollama about the model instead and sends no test picture. On other addresses, Opensky tests up to four models when it fetches the list. If you type a model name, Opensky tests that model alone. It doesn’t send your screen until you ask for something.
 
  Opensky rejects redirects, credentials in the URL, query strings and fragments. The URL is stored in plain text, so keep secrets out of the path too.
 

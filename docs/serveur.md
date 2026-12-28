@@ -59,9 +59,9 @@ ollama pull qwen3-vl:4b-instruct
 
 3. Dans Parlécran, ouvrez **Réglages > Votre IA > Changer > Connecter votre propre serveur**.
 4. Entrez `http://localhost:11434/v1`, appuyez sur **Connecter**, choisissez le modèle, puis **Continuer**.
-5. Posez une question sur votre écran, par exemple « Quel est le total de cette facture ? ». Avec les petits modèles, montrer un bouton ou cliquer [ne marche pas encore](gemini-ou-local.md#nos-premiers-essais).
+5. Posez une question sur votre écran, par exemple « Quel est le total de cette facture ? ». Essayez aussi « Montre-moi le bouton Enregistrer » : une étiquette s'affiche, sans clic. [Nos essais](gemini-ou-local.md#nos-premiers-essais).
 
-Ollama propose aussi des modèles dans le cloud. Pour rester chez vous, choisissez un modèle téléchargé et désactivez ses fonctions cloud.
+Ollama propose aussi des modèles dans le cloud. Avec cette adresse, Parlécran les refuse. Désactivez quand même les fonctions cloud d'Ollama : [comment faire](gemini-ou-local.md#avec-une-ia-gratuite-sur-windows).
 
 ## Avec un serveur puissant
 
@@ -82,6 +82,8 @@ ssh -N -L 11434:localhost:11434 utilisateur@adresse-du-serveur
 ```
 
 Laissez cette fenêtre ouverte. Dans Parlécran, l'adresse reste `http://localhost:11434/v1`. Pour vLLM, remplacez les deux `11434` par `8000`.
+
+Avec ce tunnel, Parlécran croit qu'Ollama est sur votre PC, et les réglages l'affichent ainsi. En réalité, votre écran va sur votre serveur.
 
 Si vous louez le serveur, son hébergeur peut techniquement accéder à la machine. Choisissez son pays et lisez son contrat.
 
@@ -154,9 +156,9 @@ ollama pull qwen3-vl:4b-instruct
 
 3. In Parlécran, open **Settings > Your AI > Switch > Connect your own server**.
 4. Enter `http://localhost:11434/v1`, press **Connect**, choose the model, then **Continue**.
-5. Ask something about your screen, for example “What is the total of this invoice?”. With small models, pointing to a button or clicking [doesn't work yet](gemini-ou-local.md#our-first-trials).
+5. Ask something about your screen, for example “What is the total of this invoice?”. Also try “Point to the Save button”: a label appears, without a click. [Our trials](gemini-ou-local.md#our-first-trials).
 
-Ollama also offers models in the cloud. To keep everything with you, choose a downloaded model and turn off its cloud features.
+Ollama also offers models in the cloud. With this address, Parlécran refuses them. Still turn off Ollama's cloud features: [how to do it](gemini-ou-local.md#with-a-free-ai-on-windows).
 
 ## With a powerful server
 
@@ -177,6 +179,8 @@ ssh -N -L 11434:localhost:11434 user@server-address
 ```
 
 Leave that window open. In Parlécran, the address stays `http://localhost:11434/v1`. For vLLM, replace both `11434` with `8000`.
+
+With this tunnel, Parlécran takes Ollama to be on your PC, and the settings say so. In fact, your screen goes to your server.
 
 If you rent the server, its host can technically reach the machine. Choose its country and read its contract.
 

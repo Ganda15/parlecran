@@ -632,7 +632,7 @@ class Gemini {
         turn.rounds &&
         turn.rounds !== turn.checked &&
         turn.checks < 3 &&
-        (severalParts(whole) || (whole && this.unfinished?.()))
+        (severalParts(whole, this.language) || (whole && this.unfinished?.()))
       ) {
         turn.checks++;
         turn.checked = turn.rounds;
@@ -951,7 +951,9 @@ class Gemini {
       turn.again = 0;
       const whole = turn.request ?? turn.heard;
       turn.asked =
-        this.direct && severalParts(whole) ? nextPart(whole) : nextStep(whole);
+        this.direct && severalParts(whole, this.language)
+          ? nextPart(whole)
+          : nextStep(whole);
       turn.viewed = performance.now();
       // The answer that asked for these steps may still be going on.
       turn.handed = turn.toolTurn;

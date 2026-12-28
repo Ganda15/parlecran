@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { setImmediate: flush } = require("node:timers/promises");
 const { Gemini } = require("../app/gemini");
-const { hearingHints } = require("../app/gemini-wire");
+const { hearingHints, severalParts } = require("../app/gemini-wire");
 const { longPause } = require("../app/commands");
 const { upToNextLook } = require("../app/controls/guard");
 const { trouble } = require("../app/trouble");
@@ -2312,6 +2312,49 @@ test("words that were written down wrong lead to a question, not to an error", a
   await settle();
   assert.deepEqual([errors, actions, missed], [[], [], [false]]);
   assert.equal(bot.closed, undefined);
+});
+
+test("Gemini gets full language codes, as Google writes them", () => {
+  for (const [code, region] of [
+    ["de", "de-DE"],
+    ["it", "it-IT"],
+    ["es", "es-ES"],
+    ["pt", "pt-BR"],
+    ["nl", "nl-NL"],
+    ["pt-PT", "pt-PT"],
+  ])
+    assert.equal(hearingHints(code, "fr").languageCodes[0], region);
+});
+
+test("a short request with two parts counts as two in each of these languages", () => {
+  const two = {
+    en: ["open YouTube and play music", "open YouTube then play music"],
+    fr: ["ouvre YouTube et mets de la musique"],
+    de: ["öffne YouTube und spiele Musik", "öffne YouTube, dann spiele Musik"],
+    it: ["apri YouTube e metti la musica", "apri YouTube poi metti musica"],
+    es: ["abre YouTube y pon música", "abre YouTube luego pon música"],
+    pt: ["abre o YouTube e toca música", "abre YouTube depois toca música"],
+    nl: ["open YouTube en speel muziek", "open YouTube daarna speel muziek"],
+  };
+  for (const [language, requests] of Object.entries(two))
+    for (const request of requests)
+      assert.equal(severalParts(request, language), true, request);
+  assert.equal(severalParts("abre o YouTube e toca música", "pt-BR"), true);
+});
+
+test("a short word of one language isn’t taken for “and” in another", () => {
+  for (const [request, language] of [
+    ["mets la vidéo en plein écran", "fr"],
+    ["est-ce qu’il y a un message", "fr"],
+    ["on y va", "fr"],
+    ["busca música en YouTube", "es"],
+    ["ask Dan about it", "en"],
+    ["apri le e mail", "it"],
+    ["abre YouTube", "es"],
+    ["open YouTube", "en"],
+  ])
+    for (const chosen of [language, "auto"])
+      assert.equal(severalParts(request, chosen), false, request);
 });
 
 test("Gemini hears which languages and names to expect, if it takes them", async (t) => {

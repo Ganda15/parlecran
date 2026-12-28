@@ -165,6 +165,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
       `
       bar=fakeBar;
       visibility={park(){},restore(){}};
+      if (fakeBar.options.locale) locale = fakeBar.options.locale;
       if (!fakeBar.options.media) guard.read=async()=>"same";
       if (fakeBar.options.foreground || fakeBar.options.frontWindow) {
         config = { oneWindow:true, reviewMode:"all", shareControls:true };
@@ -384,6 +385,34 @@ test("AIs that button names don’t help never get them, whatever was saved", as
       assert.deepEqual([controlNames, shown], [shared, on], provider);
       command.stop();
     }
+});
+
+test("the words around what somebody named are in their language", async (t) => {
+  let message;
+  class Client {
+    constructor(_, callbacks) {
+      Object.assign(this, callbacks);
+    }
+    async ask() {
+      this.done(message);
+    }
+    interrupt() {}
+    close() {}
+  }
+  const command = loadCommand(t, Client, {}, () => ({ x: 0, y: 0 }), {
+    locale: "fr",
+  });
+  t.after(() => command.stop());
+  for (const [said, shown] of [
+    ["Marked · Save", "Marqué · Save"],
+    ["Done · Open the menu", "Terminé · Open the menu"],
+    ["Marked", "Marqué"],
+    ["Save · Done", "Save · Done"],
+  ]) {
+    message = said;
+    await command({}, "Describe this picture");
+    assert.equal(command.last().text, shown);
+  }
 });
 
 test("a request that takes long pauses and carries on where it was", async (t) => {
