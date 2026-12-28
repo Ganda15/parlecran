@@ -12,6 +12,7 @@ const visibility = require("../app/visibility");
 const { Subscription } = require("../app/codex");
 const { Gemini } = require("../app/gemini");
 const { windowsApps, openWindowsApp } = require("../app/windows-apps");
+const { startApps } = require("../app/start-apps");
 
 // Run the real request, review and input code on a simulated Windows desktop.
 // Time only passes while Opensky waits, so every race here happens every time.
@@ -901,6 +902,90 @@ test("an AI's keys don't go to the taskbar, except those for Windows itself", as
   }
 });
 
+// The AI used to open the browser and type the address. If the browser came late
+// or stayed behind, the address went to a chat, and Enter sent it.
+test("the address of a website never goes to a chat", async (t) => {
+  const before = { ...startApps };
+  t.after(() => Object.assign(startApps, before));
+  Object.assign(startApps, { platform: "win32", apps: [], asked: 0 });
+  startApps.now = () => 0;
+  const E = "none";
+  const open = { action: "open", text: "browser", effect: E };
+  const wait = { action: "wait", effect: E };
+  const bar = { action: "press", text: "primary+l", effect: E };
+  const tab = { action: "press", text: "ctrl+t", effect: E };
+  const enter = { action: "press", text: "enter", effect: E };
+  const box = { action: "click", x: 500, y: 900, effect: E };
+  const type = (text) => ({ action: "type", text, effect: E });
+  for (const text of ["https://www.youtube.com", "youtube.com"])
+    for (const comes of [null, 300, 2000])
+      for (const calls of [
+        [[open, bar, type(text), enter]],
+        [[open, wait, tab, type(text), enter]],
+        [[open], [bar, type(text), enter]],
+        [[open], [bar], [type(text)], [enter]],
+        [[bar, type(text), enter]],
+        [[bar], [type(text), enter]],
+        [[box, type(text), enter]],
+        [[type(text), enter]],
+        // With a path, it can't open directly, and doesn't go there either.
+        [[open], [bar, type(text + "/results?q=music"), enter]],
+        [[open], [type("relaxing music"), enter]],
+      ]) {
+        const desk = await asked(t);
+        desk.finger = false;
+        desk.app = "claude.exe";
+        const place = { x: 0, y: 0, width: 1000, height: 1000 };
+        desk.places = { ...desk.places, editor: place, browser: place };
+        // Whatever is pressed there shows, so nothing else stops the next step.
+        for (const act of ["press", "type", "click"]) {
+          const inner = desk.driver[act];
+          desk.driver[act] = (...a) => (desk.frame++, inner(...a));
+        }
+        desk.onOpen = () =>
+          comes &&
+          desk.later(comes, () => {
+            desk.switchTo("browser");
+            desk.app = "chrome.exe";
+            desk.frame++;
+          });
+        const said = [];
+        for (const call of calls)
+          said.push(await desk.api.bound(call).catch((e) => e.message));
+        // It gets a new picture first, and then sends the same again.
+        for (
+          let i = 0;
+          i < 3 && /^Not done: the window in use/.test(said.at(-1));
+          i++
+        )
+          said.push(await desk.api.bound(calls.at(-1)));
+        const why = JSON.stringify([text, comes, calls, desk.sent, said]);
+        assert.deepEqual(
+          desk.sent.filter(
+            ([window, key]) =>
+              window === "editor" && !/^(?:primary\+l|ctrl\+t)$/.test(key),
+          ),
+          [],
+          why,
+        );
+        if (!/results|relaxing/.test(why.slice(0, why.indexOf("]]"))))
+          assert(
+            desk.opened.includes("https://www.youtube.com/"),
+            "not opened " + why,
+          );
+        // Once the browser is there, words for it still arrive.
+        if (/relaxing/.test(why.slice(0, why.indexOf("]]"))) && comes === 300)
+          assert.equal(
+            desk.sent
+              .filter(([window, key]) => window === "browser" && key.length < 2)
+              .map(([, key]) => key)
+              .join(""),
+            "relaxing music",
+            why,
+          );
+      }
+});
+
 test("the key that closes a window never goes to the desktop", async (t) => {
   const { closing } = require("../app/commands");
   const { platform } = closing;
@@ -1679,18 +1764,19 @@ test("a window that comes forward by itself on the other screen is looked at fir
     }
 });
 
-test("opening something works whatever screen the window in use is on, unless the person did something", async (t) => {
+test("opening something works whatever screen the window in use is on, unless the person typed", async (t) => {
   for (const looked of [false, true])
-    for (const touched of [false, true]) {
+    for (const touched of [null, "clicks", "strokes"]) {
       const desk = await asked(t);
       // The window in use changed by itself, or the AI looked at another screen.
       if (looked) assert.match(desk.api.lookAt(1), /You now see screen 1/);
       else desk.front = desk.app = "notepad.exe";
-      if (touched) desk.clicks++;
+      if (touched) desk[touched]++;
+      const typed = touched === "strokes";
       const act = desk.api.bound([{ action: "open", text: "notepad" }]);
-      if (touched) await assert.rejects(act, /Click the window on the shared/);
+      if (typed) await assert.rejects(act, /Click the window on the shared/);
       else await act;
-      assert.deepEqual(desk.opened, touched ? [] : ["notepad.exe"]);
+      assert.deepEqual(desk.opened, typed ? [] : ["notepad.exe"]);
     }
 });
 
@@ -1833,16 +1919,17 @@ test("no window in front for a moment doesn't pause the work", async (t) => {
     }
 });
 
-test("opening something needs no window in front, unless the person did something", async (t) => {
+test("opening something needs no window in front, unless the person typed", async (t) => {
   for (const front of [null, "taskbar"])
-    for (const touched of [false, true]) {
+    for (const touched of [null, "clicks", "strokes"]) {
       const desk = await asked(t);
       desk.front = front;
-      if (touched) desk.clicks++;
+      if (touched) desk[touched]++;
+      const typed = touched === "strokes";
       const act = desk.api.bound([{ action: "open", text: "notepad" }]);
-      if (touched) await assert.rejects(act, /Click the window on the shared/);
+      if (typed) await assert.rejects(act, /Click the window on the shared/);
       else await act;
-      assert.deepEqual(desk.opened, touched ? [] : ["notepad.exe"]);
+      assert.deepEqual(desk.opened, typed ? [] : ["notepad.exe"]);
     }
 });
 

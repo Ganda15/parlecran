@@ -626,13 +626,15 @@ async function session(t, n, opt = {}) {
   const work = opt.work ?? pick(...anyScreen);
   add("mail", some(S === 2 ? 3 - work : pick(...anyScreen)));
   if (chance(0.5)) add("old.exe", some(pick(...anyScreen)));
-  const ps = add("powershell", some(work));
+  // The window they were in. A chat has a box for text, and Enter sends it.
+  const home = opt.chat ? "claude.exe" : "powershell";
+  const ps = add(home, some(work));
   const screenAt = (x) => Math.min(S, Math.max(1, Math.floor(x / W) + 1));
   desk.places = new Proxy({}, { get: (_, id) => byId(id)?.frame });
   desk.closed = { includes: (id) => !byId(id) && id !== "desktop" };
   desk.latest = null;
   Object.defineProperty(desk, "latest", { get: () => windows[0]?.id });
-  let front = "powershell";
+  let front = home;
   Object.defineProperty(desk, "front", {
     get: () => front,
     set: (id) => {
@@ -857,6 +859,11 @@ async function session(t, n, opt = {}) {
         w.page = "blank";
         w.v++;
         if (page !== "blank") loads(w, page);
+        // It can also stay behind the window in use, and only flash.
+        if (opt.behind && byId(front)) {
+          raise(front);
+          return say("BROWSER behind", front);
+        }
         // Windows can show the new window and leave the keyboard to the taskbar.
         if (opt.taskbar) raise("chrome.exe");
         desk.switchTo(opt.taskbar ? "taskbar" : "chrome.exe");
@@ -1139,6 +1146,25 @@ async function session(t, n, opt = {}) {
     }
     if (k === 0) {
       if (c && c.page !== "blank") return { say: "YouTube is open." };
+      // What an AI does by habit, before it has seen the browser.
+      const habit = opt.address && [
+        { action: "open", text: "browser", effect: E },
+        { action: "press", text: "primary+l", effect: E },
+        { action: "type", text: "https://www.youtube.com", effect: E },
+        { action: "press", text: "enter", effect: E },
+      ];
+      const cuts = {
+        together: [0, 4],
+        then: [0, 1, 4],
+        each: [0, 1, 2, 3, 4],
+        keys: [1, 4],
+      };
+      const [from, to] = (cuts[opt.address] ?? []).slice(st.sent ?? 0);
+      if (to) {
+        st.sent = (st.sent ?? 0) + 1;
+        st.opened = true;
+        return { steps: habit.slice(from, to) };
+      }
       if (!st.opened) {
         st.opened = true;
         return {
@@ -1339,6 +1365,7 @@ async function session(t, n, opt = {}) {
         other: 0,
         lost: 0,
         reopened: false,
+        sent: 0,
       });
       const long = between(700, 2500);
       this.out(ws, { voiceActivity: { type: "ACTIVITY_START" } }, 200);
@@ -1387,8 +1414,8 @@ async function session(t, n, opt = {}) {
     desk,
   });
   // The person starts it: from the icon (the bar has the keyboard) or with a click on the microphone.
-  desk.api.previous = chance(0.8) ? "powershell" : undefined;
-  desk.back = "powershell";
+  desk.api.previous = chance(0.8) ? home : undefined;
+  desk.back = home;
   desk.driver.focus = (id) => desk.switchTo(byId(id) ? id : windows[0].id);
   desk.barFocused = true;
   front = "bar";
@@ -1398,7 +1425,7 @@ async function session(t, n, opt = {}) {
     "border",
     border,
     "front",
-    "powershell",
+    home,
     JSON.stringify(ps.frame),
     "slow",
     Math.round(slow),
@@ -1583,6 +1610,18 @@ for (const taskbar of ["seen", "none"])
       ];
       await mostly(t, { ...opt, requests: [...three, ...more] }, 6, 0.9);
     });
+// The old habit: open the browser, choose its address bar, type the address. The
+// window in front can still be a chat then, and Enter would send it there.
+for (const screens of [1, 3])
+  test(`an AI that types the address of a website never writes in a chat (${screens})`, async (t) => {
+    const opt = { chat: true, screens, clicks: 0, pops: false };
+    for (const address of ["keys", "then", "each"]) {
+      await mostly(t, { ...opt, address }, 8, 0.94);
+      // The browser opens, but stays behind the chat.
+      const ends = await talks(t, { ...opt, address, behind: true }, 8);
+      assert(!Object.keys(ends).some((end) => /WRONG/.test(end)), address);
+    }
+  });
 test("a window that jumps in front isn't blamed on a hand resting on the mouse", async (t) => {
   const opt = { pops: true, clicks: 0, restless: true };
   // These talks stopped when Windows didn't tell a finger from the mouse.

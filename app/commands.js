@@ -54,12 +54,16 @@ function appName(text) {
     .replace(/\.app$/, "");
   return Object.hasOwn(aliases, name) ? aliases[name] : name;
 }
+const opensSites = ["win32", "darwin"].includes(process.platform);
 // Keep the initial instructions and first-call correction in sync.
 const openHint =
   (process.platform === "win32"
     ? "Use open with a listed name, or with the name of any app installed on this PC, such as Perplexity. It cannot search or open a terminal. If an app isn't found, say so."
     : "Use open only for listed app and folder names. It cannot search. For an unlisted app, use a clearly identified icon on the current screen or explain the limitation.") +
-  " Never substitute a different app. For a website, open browser, press primary+l, type its address and press enter.";
+  " Never substitute a different app. " +
+  (opensSites
+    ? "For a website, use open with its name or address in one step, such as open YouTube or open example.com. Never type the address of a website, because the text could go to another window, such as a chat."
+    : "For a website, open browser, press primary+l, type its address and press enter.");
 const shortcutHint =
   "Use press for one key or chord such as down, enter, primary+l or primary+c. Modifiers (primary for Cmd or Ctrl, ctrl, alt, shift, meta) cannot be pressed alone." +
   (process.platform === "win32"
@@ -363,7 +367,10 @@ const tool = {
               type: "string",
               description:
                 "Literal typing, label, shortcut or app name: " +
-                appNames.join(", "),
+                appNames.join(", ") +
+                (opensSites
+                  ? ". For open, also a website such as YouTube"
+                  : ""),
             },
             dy: {
               type: "integer",

@@ -57,6 +57,7 @@ const { LocalCommands, folders, programs, validate } = require("./commands");
 const { saveFile } = require("./save-file");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
 const { startApps } = require("./start-apps");
+const websites = require("./websites");
 const { Notes, noteGuide, memoryFile } = require("./notes");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
@@ -1993,10 +1994,11 @@ function untapped(since) {
   const used = performance.now() - powerMonitor.getSystemIdleTime() * 1000;
   return used < since - 50;
 }
-function untouched() {
-  if (outset?.token !== epoch || outset.touched) return false;
+function untouched(kinds = ["clicks", "strokes"]) {
+  if (outset?.token !== epoch) return false;
+  if (kinds.some((k) => outset.touched?.has(k))) return false;
   const now = guard.hands();
-  return ["clicks", "strokes"].every(
+  return kinds.every(
     (k) =>
       outset.hand[k] != null && now[k] - outset.hand[k] <= (outset.own[k] ?? 0),
   );
@@ -2005,7 +2007,8 @@ function untouched() {
 // own clicks are counted too, so start counting again from here.
 function ownInput(own = {}) {
   if (outset?.token !== epoch) return;
-  outset.touched ||= !untouched();
+  for (const kind of ["clicks", "strokes"])
+    if (!untouched([kind])) (outset.touched ??= new Set()).add(kind);
   Object.assign(outset, { hand: guard.hands(), own, changed: true, finds: 0 });
   picked = undefined;
 }
@@ -2058,12 +2061,23 @@ async function findWindow(error, unsent, ran = []) {
     outset.finds++;
     if (again && guard.capture) guard.capture.unsent = true;
   };
+  // Which one it was says what to look for when somebody sends a picture.
+  const input = () =>
+    guard.concurrent
+      ? "typing"
+      : bar.isFocused()
+        ? "bar"
+        : untouched()
+          ? null
+          : outset?.token === epoch
+            ? "hands"
+            : "start";
   for (;;) {
-    if (guard.concurrent || bar.isFocused() || !untouched()) return no("input");
+    if (input()) return no(input());
     if (outset.finds >= 3) return no("often");
     const display = await windowDisplay(signal);
     signal.throwIfAborted();
-    if (guard.concurrent || bar.isFocused() || !untouched()) return no("input");
+    if (input()) return no(input());
     if (display && display.id !== from && !follows) return no("other");
     if (display) {
       looks();
@@ -2071,7 +2085,8 @@ async function findWindow(error, unsent, ran = []) {
       if (display.id === from) guard.moved();
       else workOn(display);
       return display.id === from
-        ? "Not done: the window in use wasn’t ready yet. Look at the next image before you decide what to do now."
+        ? (error.said ??
+            "Not done: the window in use wasn’t ready yet. Look at the next image before you decide what to do now.")
         : "Not done: the window in use is on another display. The next image shows that display. Look at it before you decide what to do now." +
             (picked === epoch
               ? " To use a window on another screen, look at that screen and click in the window first."
@@ -2094,6 +2109,11 @@ const restsOnTaskbar = (window = driver.active?.()) =>
   !!driver.passing?.(window) &&
   untouched() &&
   untapped(outset.hand.at);
+// What the AI did in this request to get to a website.
+let web = null;
+const onWeb = () => (web?.token === epoch ? web : null);
+const otherWindow =
+  "Not done: the window in front isn’t a browser, so the text would go to another app. Look at the next image. To open a website, use open with its name or address, such as open YouTube. To use the browser, click in its window first.";
 // The last two pictures for an AI, and the last two of the display before. A
 // live conversation can still answer one of those.
 let pictures = [];
@@ -2830,6 +2850,9 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
     if (token !== epoch || reviewing()) throw Error("Cancelled");
     requestTimer.action();
     const progress = { index: 0, result: "" };
+    if (!localOnly && !resolveStep && checkCapture && !windowOnly.active)
+      if (!linux)
+        steps = websites.direct(steps, { app: frontApp(), web: onWeb() });
     try {
       return await execute(
         steps,
@@ -3068,7 +3091,13 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
   for (const [index, step] of steps.entries()) {
     // From the moment when a step may have reached an app, it's never repeated.
     Object.assign(progress, { index, result, sent: false });
-    const sending = () => (progress.sent = true);
+    const sending = () => {
+      if (!progress.sent && !localOnly) {
+        const now = websites.follow(onWeb(), s, forWindows);
+        web = now && { ...now, token };
+      }
+      progress.sent = true;
+    };
     await soundsClear(signal);
     away = background = physical = anywhere = false;
     if (steering) watchPointer(last);
@@ -3098,7 +3127,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       !localOnly &&
       workScreen.automatic &&
       !guard.concurrent &&
-      untouched();
+      // A click is no reason, as on one screen: nothing is typed, and they asked
+      // for it. While somebody writes, a new window would take the keyboard.
+      untouched(["strokes"]);
     // What the picture shows can be clicked, also if the window in use is on
     // another screen. The click brings its window forward, like the person's own
     // would. If they did something since the request began, they may be busy
@@ -3205,6 +3236,18 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       (a === "type" || !forWindows(s.text))
     )
       throw Object.assign(Error(needsFocus), { elsewhere: true });
+    // The browser that it opened can come late, or stay behind another window.
+    // What was meant for it must not go to a chat.
+    if (
+      !localOnly &&
+      target &&
+      !forWindows(s.text) &&
+      websites.astray(onWeb(), s, frontApp())
+    )
+      throw Object.assign(Error(needsFocus), {
+        elsewhere: true,
+        said: otherWindow,
+      });
     // A redraw or wait after typing must not hand the next key to a new
     // X11 window. A click, launch or key can intentionally change focus.
     if (typedIn && target && target !== typedIn)
@@ -4949,6 +4992,11 @@ if (process.argv.includes("--stop")) {
       config = require("./first-start").spokenLanguage(config, locale);
       packagedWhisper();
       startApps.load();
+      if (!linux)
+        app
+          .getApplicationInfoForProtocol("https://example.com")
+          .then((found) => websites.defaultBrowser(path.basename(found.path)))
+          .catch(() => {});
       useConnectorFolder(path.join(app.getPath("userData"), "connector"));
       // Voice works with every model here. Keep the choice of anyone who made one.
       if (whisper) config = { localVoice: true, ...config };

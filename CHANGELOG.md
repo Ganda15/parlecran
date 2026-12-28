@@ -4,6 +4,16 @@
 
 Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Chaque version dit si elle a été essayée sur un vrai ordinateur.
 
+## 0.1.18
+
+Préparée le 28 décembre 2026.
+
+- **Défaut corrigé, important :** pour ouvrir un site, l'IA tapait son adresse au clavier. Si une autre fenêtre était devant, par exemple une discussion avec Claude, l'adresse y était écrite et **envoyée**. Maintenant, un site s'ouvre directement par son nom ou son adresse, sans rien taper : « Ouvre YouTube », « Ouvre Google », « Ouvre youtube.com ».
+- Si l'IA essaie quand même de taper dans le navigateur alors qu'une autre application est devant, rien n'est envoyé. Elle regarde de nouveau l'écran.
+- « Google » ouvre le site Google, et « YouTube » le site YouTube, même si une application au nom plus long est installée.
+- Avec plusieurs écrans, un simple clic de votre part ne bloque plus l'ouverture d'un site ou d'une application, comme avec un seul écran. Si vous êtes en train de taper, rien ne s'ouvre par-dessus.
+- **Pas encore essayée sur un vrai PC.** Vérifiée avec les tests automatiques et des conversations simulées.
+
 ## 0.1.17
 
 Préparée le 28 décembre 2026.
@@ -13,7 +23,7 @@ Préparée le 28 décembre 2026.
 - Elle n'envoie plus **Entrée** à la barre des tâches, ce qui pouvait ouvrir une autre application.
 - Si c'est vous qui avez cliqué, tapé ou touché l'écran, elle s'arrête toujours et vous demande.
 - Le guide explique la case **Débloquer** de Windows, sans laquelle `Demarrer.cmd` peut rester fermé. La même aide est à côté du fichier, dans `Demarrer-aide-help.txt`.
-- **Essayée sur un vrai PC Windows** : ouvrir YouTube puis chercher de la musique fonctionne.
+- **Essayée sur un vrai PC Windows** : ouvrir YouTube puis chercher de la musique fonctionne, et `Demarrer.cmd` s'ouvre. Une adresse a été tapée dans une autre fenêtre, corrigé dans la 0.1.18.
 
 ## 0.1.16
 
@@ -76,6 +86,16 @@ Préparée le 28 décembre 2026.
 
 Versions 0.1.0 to 0.1.14 were prepared on December 27, 2026. Each version says whether it was tried on a real computer.
 
+## Version 0.1.18
+
+Prepared on December 28, 2026.
+
+- **Important fault corrected:** to open a website, the AI typed its address. If another window was in front, such as a chat with Claude, the address was written there and **sent**. Now a website opens directly by its name or address, without typing: “Open YouTube”, “Open Google”, “Open youtube.com”.
+- If the AI still tries to type in the browser while another app is in front, nothing is sent. It looks at the screen again.
+- “Google” opens the Google website and “YouTube” the YouTube website, even if an app with a longer name is installed.
+- With several screens, a simple click of yours no longer blocks opening a website or an app, as with one screen. While you're typing, nothing opens on top.
+- **Not tried on a real PC yet.** Checked with the automated tests and simulated conversations.
+
 ## Version 0.1.17
 
 Prepared on December 28, 2026.
@@ -85,7 +105,7 @@ Prepared on December 28, 2026.
 - It no longer sends **Enter** to the taskbar, which could open another app.
 - If you clicked, typed or touched the screen yourself, it still stops and asks you.
 - The guide explains the Windows box **Unblock**. Without it, `Demarrer.cmd` may not open. The same help is beside that file, in `Demarrer-aide-help.txt`.
-- **Tried on a real Windows PC:** opening YouTube and then searching for music works.
+- **Tried on a real Windows PC:** opening YouTube and then searching for music works, and `Demarrer.cmd` opens. An address was typed in another window, corrected in 0.1.18.
 
 ## Version 0.1.16
 

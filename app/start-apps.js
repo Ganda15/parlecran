@@ -1,6 +1,7 @@
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const { win32: path, posix } = require("node:path");
+const { sites, website } = require("./websites");
 
 // Every app in the Start menu of Windows, or in the Applications folders of a
 // Mac, can open by name. The list stays on
@@ -11,20 +12,11 @@ const list =
 // What is typed in these runs as a command or changes the system.
 const risky =
   /powershell|iterm|\bwarp\b|script editor|éditeur de script|automator|keychain|trousseau|\bcmd\b|command prompt|invite de commandes|terminal|console|\bbash\b|\bwsl\b|ubuntu|debian|regist(?:ry|re)|regedit|\bexécuter\b|^run$|uninstall|désinstall/iu;
-// For people who use these in their browser.
-const sites = {
-  chatgpt: ["ChatGPT", "https://chatgpt.com/"],
-  claude: ["Claude", "https://claude.ai/"],
-  perplexity: ["Perplexity", "https://www.perplexity.ai/"],
-  gemini: ["Gemini", "https://gemini.google.com/"],
-  gmail: ["Gmail", "https://mail.google.com/"],
-  googledrive: ["Google Drive", "https://drive.google.com/"],
-  youtube: ["YouTube", "https://www.youtube.com/"],
-};
 const aliases = {
   gpt: "chatgpt",
   claudeai: "claude",
   perplexityai: "perplexity",
+  googleagenda: "googlecalendar",
 };
 // What speech recognition writes for “Claude”. An app with that very name
 // still comes first.
@@ -127,6 +119,13 @@ class StartApps {
     let same = named(key);
     if (!same && Object.hasOwn(heard, key)) same = named((key = heard[key]));
     if (same) return same;
+    const site = Object.hasOwn(sites, key) && {
+      name: sites[key][0],
+      url: sites[key][1],
+    };
+    if (site && !sites[key][2]?.app) return site;
+    const page = website(text);
+    if (page) return page;
     // “Perplexity” can be “Perplexity – Ask Anything”, if only one app fits.
     const said = Object.values(heard).includes(key) ? [key] : words(text);
     const longer = new Set();
@@ -141,8 +140,7 @@ class StartApps {
           match ??= app;
         }
     if (longer.size === 1) return match;
-    if (Object.hasOwn(sites, key))
-      return { name: sites[key][0], url: sites[key][1] };
+    if (site) return site;
     // Maybe it was installed a moment ago. The next request can find it.
     if (this.now() - this.asked > 30000) this.load();
     return null;
