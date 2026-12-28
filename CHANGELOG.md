@@ -12,7 +12,7 @@ Préparée le 28 décembre 2026.
 - Si l'IA essaie quand même de taper dans le navigateur alors qu'une autre application est devant, rien n'est envoyé. Elle regarde de nouveau l'écran.
 - « Google » ouvre le site Google, et « YouTube » le site YouTube, même si une application au nom plus long est installée.
 - Avec plusieurs écrans, un simple clic de votre part ne bloque plus l'ouverture d'un site ou d'une application, comme avec un seul écran. Si vous êtes en train de taper, rien ne s'ouvre par-dessus.
-- **Pas encore essayée sur un vrai PC.** Vérifiée avec les tests automatiques et des conversations simulées.
+- **Essayée sur un vrai PC Windows** : avec la fenêtre de Claude devant, « Ouvre YouTube » puis « Ouvre Google » ouvrent les deux sites.
 
 ## 0.1.17
 
@@ -94,7 +94,7 @@ Prepared on December 28, 2026.
 - If the AI still tries to type in the browser while another app is in front, nothing is sent. It looks at the screen again.
 - “Google” opens the Google website and “YouTube” the YouTube website, even if an app with a longer name is installed.
 - With several screens, a simple click of yours no longer blocks opening a website or an app, as with one screen. While you're typing, nothing opens on top.
-- **Not tried on a real PC yet.** Checked with the automated tests and simulated conversations.
+- **Tried on a real Windows PC:** with the Claude window in front, “Open YouTube” and then “Open Google” open both websites.
 
 ## Version 0.1.17
 
