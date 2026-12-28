@@ -756,13 +756,16 @@ test("ChatGPT gets the launch and shortcut limits before the first call", async 
     (m) => m.method === "thread/start",
   ).p;
   assert.doesNotMatch(baseInstructions, /otherwise use OS search/i);
-  assert.match(baseInstructions, /open only.*listed app/i);
+  assert.match(
+    baseInstructions,
+    /use open (only for|with a) listed (app|name)/i,
+  );
   assert.match(baseInstructions, /modifiers.*alone/i);
   bot.close();
 });
 
 for (const [bad, hint] of [
-  [{ action: "open", effect: "none", text: "Firefox" }, /listed app/i],
+  [{ action: "open", effect: "none", text: "Firefox" }, /listed (app|name)/i],
   [{ action: "press", effect: "none", text: "Win" }, /modifiers/i],
 ]) {
   test(`ChatGPT can replace a rejected first ${bad.action} batch before input`, async () => {
