@@ -14,7 +14,7 @@ Préparée le 28 décembre 2026.
 - **Demandes en plusieurs parties**, avec Gemini Live : l'IA note ce qui reste à faire et ce qu'elle a lu. L'application le lui rappelle à chaque image, aussi après une pause. Elle a 40 tours au lieu de 20 pour ces demandes. [Comment faire](docs/options.md#les-demandes-en-plusieurs-parties).
 - L'IA doit chercher la réponse elle-même au lieu de vous demander comment faire.
 - Si vous cliquez ou tapez ailleurs pendant la question, rien n'est envoyé.
-- La pause a été reproduite puis corrigée avec des conversations simulées. **Pas encore essayée avec le vrai Gemini, ni sur un vrai PC.**
+- **Essayée sur un vrai PC Windows** avec Gemini Live : « Ouvre Perplexity, écris CAC 40 et envoie », puis « Et ses concurrents ? » marchent. Une longue demande, avec un aller et un retour entre deux sites, n'a été essayée qu'avec une IA simulée.
 
 ## 0.1.21
 
@@ -141,7 +141,7 @@ Prepared on December 28, 2026.
 - **Requests with several parts**, with Gemini Live: the AI writes down what is left to do and what it has read. The app repeats it with each picture, also after a pause. These requests get 40 rounds instead of 20. [How to do it](docs/options.md#requests-with-several-parts).
 - The AI is told to look up the answer itself instead of asking you how.
 - If you click or type elsewhere while the question is open, nothing is sent.
-- The pause was reproduced and then fixed with simulated conversations. **Not tried with the real Gemini yet, nor on a real PC.**
+- **Tried on a real Windows PC** with Gemini Live: “Open Perplexity, write CAC 40 and send it”, then “And its competitors?” work. A long request, going back and forth between two sites, was only tried with a simulated AI.
 
 ## Version 0.1.21
 

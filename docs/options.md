@@ -58,7 +58,7 @@ Avec Gemini Live, vous pouvez tout demander en une phrase : « Cherche le prix d
 - **Une limite :** après 40 tours, ou 20 sans plan, l'application s'arrête et vous demande si elle doit continuer.
 - **Vos accords :** envoyer, payer ou supprimer demande toujours votre accord, à chaque fois.
 
-C'est nouveau dans la version 0.1.22. L'application a été testée avec une IA simulée, pas encore avec le vrai Gemini.
+C'est nouveau dans la version 0.1.22. Une demande qui suit la précédente a été essayée sur un vrai PC Windows avec Gemini Live. Une longue demande, avec un aller et un retour, n'a été essayée qu'avec une IA simulée.
 
 ## Les rapports et la mémoire
 
@@ -145,7 +145,7 @@ With Gemini Live, you can ask for everything in one sentence: “Look up the pri
 - **A limit:** after 40 rounds, or 20 without a plan, the app stops and asks you whether to go on.
 - **Your approval:** sending, paying or deleting still asks you, each time.
 
-This is new in version 0.1.22. The app was tested with a simulated AI, not with the real Gemini yet.
+This is new in version 0.1.22. A request that follows another was tried on a real Windows PC with Gemini Live. A long request, going back and forth, was only tried with a simulated AI.
 
 ## Reports and memory
 
