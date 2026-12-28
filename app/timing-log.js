@@ -31,6 +31,8 @@ const words = {
     "click",
     "key",
     "unsure",
+    "window",
+    "box",
     "moving",
     "other",
   ],

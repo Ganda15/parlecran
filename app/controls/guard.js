@@ -226,7 +226,7 @@ class Guard {
     windowAt,
     anyFrame,
     untouched = () => false,
-    idle = () => false,
+    untapped = () => false,
     quiet = () => false,
     pressed = () => false,
     // How late a picture of the screen can be, in milliseconds.
@@ -257,7 +257,7 @@ class Guard {
       windowAt,
       anyFrame,
       untouched,
-      idle,
+      untapped,
       quiet,
       pressed,
       lag,
@@ -1269,8 +1269,6 @@ class Guard {
     } = error?.redrawn ?? {};
     // Why it didn't look again. Only these words, for the time log.
     const no = (why) => ((this.refused = why), null);
-    let did = null;
-    const touched = () => no(did ?? "input");
     this.refused = null;
     if (!step) return no("sent");
     if (!observation) return no("unseen");
@@ -1282,23 +1280,32 @@ class Guard {
     const seen = await observation.focus;
     // After a key of theirs, the AI has to click the box again. That's fine as
     // long as they are still in that window and haven't moved the mouse either.
-    const stayed = async () => {
+    const strays = async () => {
+      const { at, hands } = observation;
       if (adrift) {
         // The counts belong to the picture, also if the app didn't say which
         // box had the keys then.
-        did = this.between(observation.hands ?? seen, this.hands());
-        if (did === "unsure")
-          return (await this.untouched(observation.at ?? -Infinity)) === true;
-        return !did;
+        const did = this.between(hands ?? seen, this.hands());
+        if (did !== "unsure") return did;
+        return (await this.untouched(at ?? -Infinity)) === true ? null : did;
       }
-      if (!pressed)
-        return this.stayed(step, seen, observation.at, observation.hands);
+      if (!pressed) return this.strays(step, seen, at, hands);
       const now = await this.focused();
-      if (!seen || !now || !sameWindow(seen, now)) return false;
-      return this.pressed(this.placed.at);
+      if (!seen || !now || !sameWindow(seen, now)) return "window";
+      return (await this.pressed(this.placed.at)) ? null : "unsure";
+    };
+    let why,
+      moved = false;
+    const stayed = async () => {
+      why = await strays();
+      if (why === "itself") {
+        moved = true;
+        why = null;
+      }
+      return !why;
     };
     // The first answer can take a while on X11. That's no time for the screen.
-    if (!(await stayed())) return touched();
+    if (!(await stayed())) return no(why);
     signal.throwIfAborted();
     const until = performance.now() + 1200;
     // Nothing moved if only the click is missing, and a game never gets calm.
@@ -1313,11 +1320,11 @@ class Guard {
       const last = frame;
       frame = await this.read();
       signal.throwIfAborted();
-      if (!(await stayed())) return touched();
+      if (!(await stayed())) return no(why);
       calm = this.patchMatches(last, frame, step, area);
     }
     // Once more, because they can do something at any time.
-    if (!(await stayed())) return touched();
+    if (!(await stayed())) return no(why);
     signal.throwIfAborted();
     this.looks++;
     const chosen = step.action === "press" ? signature(step) : null;
@@ -1325,7 +1332,9 @@ class Guard {
     if (keys(step)) this.held = kindOf(step);
     this.skipped = this.unfinished = true;
     this.unplaced ||=
-      pressed || step.action.includes("click") || (keys(step) && !area);
+      pressed ||
+      step.action.includes("click") ||
+      (keys(step) && (moved || !area));
     // Then the AI has to click the box again, also if it was selected already and
     // that click showed nothing. A button that the app names is remembered by its
     // name, and stays refused.
@@ -1355,10 +1364,11 @@ class Guard {
       .filter(Boolean)
       .join(" ");
   }
-  // Whether the person is still where they were when that picture was taken, as
-  // far as the system says. They may click elsewhere in the same window while
-  // Opensky clicks, but text could follow them into another chat.
-  async stayed(step, seen, since, hands) {
+  // Null if the person is still where they were when that picture was taken, as
+  // far as the system says, or else the reason to pause. They may click elsewhere
+  // in the same window while Opensky clicks, but text could follow them into
+  // another chat. “itself” means that only the apps moved something.
+  async strays(step, seen, since, hands) {
     let now = await this.focused();
     // An app that is busy can fail to answer for a moment. Only reading.
     for (let i = 0; i < 2 && seen && !now; i++) {
@@ -1366,33 +1376,38 @@ class Guard {
       this.signal.throwIfAborted();
       now = await this.focused();
     }
-    // What they did before they asked is no takeover.
-    if (this.quiet() === true) return true;
-    // Another window can come forward without a counted click, such as by touch.
-    // It did so by itself only if nothing at all was used since the picture.
+    const known = !!seen && !!now;
+    const there = known && sameWindow(seen, now);
+    // A box can grow once it's clicked, as a search box does. It's still that one.
+    const box =
+      there &&
+      ((!!seen.field && seen.field.id === now.field?.id) ||
+        keyArea(seen, now) !== false);
+    const did = this.between(hands ?? seen, this.hands());
+    // A window can come forward by itself, and a page can move on to another box
+    // or be too busy to answer. It's not the person's doing if they surely didn't
+    // click, press a key or touch the screen since the picture. What they did
+    // before they asked is no takeover either.
     if (
-      seen &&
-      !(now && sameWindow(seen, now)) &&
-      this.idle(since ?? seen.at) === true &&
-      this.between(hands ?? seen, this.hands()) === null
+      this.quiet() === true ||
+      (did === null && this.untapped(since ?? seen?.at ?? -Infinity) === true)
     )
-      return true;
-    if (!seen || !now) {
+      return there && (box || !keys(step)) ? null : "itself";
+    const sure = async (why) =>
+      (await this.untouched(since ?? -Infinity)) ? null : why;
+    if (!known) {
       // Text could go anywhere then. A click goes to a place in the picture, so
       // it's enough that they did nothing since.
-      const did = keys(step)
-        ? "unsure"
-        : this.between(hands ?? seen, this.hands());
-      return did === "unsure" ? this.untouched(since ?? -Infinity) : !did;
+      const why = keys(step) ? (did ?? "unsure") : did;
+      return why === "unsure" ? sure(why) : why;
     }
-    if (!sameWindow(seen, now)) return false;
-    if (!keys(step)) return true;
-    // A box can grow once it's clicked, as a search box does. It's still that one.
-    const same = !!seen.field && seen.field.id === now.field?.id;
-    if (!same && keyArea(seen, now) === false) return false;
+    if (!there) return did ?? "window";
+    if (!keys(step)) return null;
+    if (!box) return did ?? "box";
     if ([seen, now].some((at) => at.clicks == null || at.strokes == null))
-      return this.untouched(since ?? -Infinity);
-    return seen.clicks === now.clicks && seen.strokes === now.strokes;
+      return sure("unsure");
+    if (seen.strokes !== now.strokes) return "key";
+    return seen.clicks === now.clicks ? null : "click";
   }
   // Typing takes a while, and by clicking the person can choose another box, or
   // another chat in the same one. Call this before each part of the text. A page

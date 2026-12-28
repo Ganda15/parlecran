@@ -18,7 +18,7 @@ const levels = {
 // Parts of a window, and windows that only bring others forward.
 const roots = { 111: 11 };
 const classes = { 15: "Shell_TrayWnd", 16: "Progman" };
-let front, below, moves, sent, wheels, asked, swapped;
+let front, below, moves, sent, wheels, asked, swapped, cursor;
 const open = new Set();
 beforeEach(() => {
   front = 11;
@@ -28,6 +28,7 @@ beforeEach(() => {
   wheels = [];
   asked = [];
   swapped = 0;
+  cursor = 1;
   open.clear();
 });
 const calls = {
@@ -86,6 +87,13 @@ const calls = {
     return name.length;
   },
   GetGUIThreadInfo: () => 0,
+  GetCursorInfo(info) {
+    // Windows fills it in only if it says how big it is.
+    if (cursor == null || info.length !== 24 || info.readUInt32LE(0) !== 24)
+      return 0;
+    info.writeUInt32LE(cursor, 4);
+    return 1;
+  },
 };
 const koffi = require.resolve("koffi");
 require.cache[koffi] = {
@@ -224,4 +232,16 @@ test("a dialog belongs to the app that opened it", () => {
   assert.equal(driver.sameApp(18, 11), true);
   assert.equal(driver.sameApp(12, 11), false);
   delete owners[18];
+});
+
+test("a finger or a pen is told from the mouse, as Windows hides the pointer for them", () => {
+  for (const [flags, touched] of [
+    [1, false], // It shows.
+    [0, false], // An app hides it, such as a video player.
+    [2, true],
+    [null, null], // Windows didn't say.
+  ]) {
+    cursor = flags;
+    assert.equal(driver.touched(), touched);
+  }
 });

@@ -659,12 +659,10 @@ const guard = new Guard({
     sawPointer(await cursor());
     return !driver.typing() && mouseMoved < since;
   },
-  // Windows tells how long ago anything was used, touch and Opensky's own input
-  // included, in whole seconds.
-  idle: unusedOnWindows,
+  untapped,
   // Whether the person surely did nothing since the request began, or since
   // Opensky's last own input.
-  quiet: () => untouched() && unusedOnWindows(outset.hand.at),
+  quiet: () => untouched() && untapped(outset.hand.at),
   // Whether they surely pressed something since, and didn't just move the mouse.
   pressed: async (since) => {
     if (!driver.x11 || !parked) return false;
@@ -1981,8 +1979,13 @@ let outset = null;
 function begins() {
   outset = { token: epoch, hand: guard.hands(), own: {}, finds: 0 };
 }
-function unusedOnWindows(since) {
+// Whether the person surely didn't use a finger or a pen since then. Unlike
+// clicks and keys, nobody counts those. Moving the mouse is no takeover, so
+// Windows tells the two apart. If it can't, nothing at all may have been used.
+// It says how long ago that was in whole seconds, Opensky's own input included.
+function untapped(since) {
   if (!windows) return false;
+  if (driver.touched?.() === false) return true;
   const used = performance.now() - powerMonitor.getSystemIdleTime() * 1000;
   return used < since - 50;
 }

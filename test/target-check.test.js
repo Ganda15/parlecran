@@ -147,8 +147,8 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
     windowAt: async () => desk.window ?? null,
     untouched: async (since) => desk.quiet?.(since) ?? false,
     pressed: async (since) => desk.pressed?.(since) ?? false,
-    // Windows tells how long ago anything was used, touch included.
-    idle: (since) => desk.idle?.(since) ?? false,
+    // Windows tells whether it was a finger or a pen, which nobody counts.
+    untapped: (since) => desk.untapped?.(since) ?? false,
     quiet: () => desk.calm ?? false,
   });
   // The app does this with each picture for a request.
@@ -1243,7 +1243,12 @@ test("an app that is too busy to name its window isn't the person's doing", asyn
     if (answers) desk.onWait = () => (desk.focus = focus);
     change?.(desk);
     const said = await desk.guard.lookAgain(error);
-    assert.equal(desk.guard.refused, said ? null : "input");
+    const why = { clicks: "click", strokes: "key" };
+    const did = Object.keys(why).find((what) => desk[what]);
+    // Without an answer, nobody knows where text would go.
+    const unsure = step === type && !answers;
+    const reason = unsure ? "unsure" : why[did];
+    assert.equal(desk.guard.refused, said ? null : reason);
     return !!said;
   };
   assert.equal(await run(click, "button"), true);
@@ -1543,21 +1548,56 @@ test("what the person does while Opensky waits for calm counts too", async () =>
   desk.draw("button", 60);
   assert.equal(await skip(desk, click), null);
 });
-test("a window that came forward while nothing was used is no takeover", async () => {
-  for (const [idle, clicks, again] of [
-    [true, 0, true],
-    // It can have been a touch, which isn't counted as a click.
-    [false, 0, false],
-    [true, 1, false],
-  ]) {
-    const desk = desktop();
-    await desk.look();
-    desk.draw("button", 60);
-    desk.idle = () => idle;
-    desk.focus = { window: "chat", frame: places.browser, field: search };
-    desk.clicks += clicks;
-    assert.equal(!!(await skip(desk, click)), again);
-  }
+test("what moves by itself is looked at again, and never blamed on the person", async () => {
+  places.button = box(680, 430, 80, 40);
+  const at = (window, field = null) => ({
+    window,
+    frame: places.browser,
+    field,
+  });
+  // A window comes forward, a page moves on to another box, or it's too busy to
+  // answer. That can happen before the first check or while Opensky waits.
+  for (const [focus, what] of [
+    [at("chat", search), "window"],
+    [at("browser", search), "box"],
+    [null, "unsure"],
+  ])
+    for (const step of [click, type])
+      for (const later of [false, true]) {
+        // Another box in the same window, or no answer, is no reason to hold
+        // back a click.
+        const free = step === click && what !== "window";
+        for (const [untapped, act, why] of [
+          [true, () => {}, null],
+          // It can have been a finger, which isn't counted as a click.
+          [false, () => {}, free ? null : what],
+          [true, (desk) => desk.clicks++, "click"],
+          [true, (desk) => desk.strokes++, "key"],
+        ]) {
+          const desk = desktop();
+          await desk.look();
+          desk.untapped = () => untapped;
+          desk.draw(step === type ? "words" : "button", 60);
+          const error = await desk.guard.before(step, fine).catch((e) => e);
+          assert.match(error.message, changed);
+          const change = () => {
+            desk.focus = focus;
+            act(desk);
+          };
+          let once = later;
+          desk.onWait = () => once && ((once = false), change());
+          if (!later) change();
+          const said = await desk.guard.lookAgain(error);
+          // A click elsewhere in the same window doesn't stop Opensky's own.
+          const allowed = why && step === click && what === "box";
+          const { refused } = desk.guard;
+          const seen = [step.action, what, later, untapped, why].join(" ");
+          assert.equal(refused, allowed ? null : why, seen);
+          assert.equal(!!said, !refused, seen);
+          // The AI has to choose the box again before it types.
+          if (said && step === type) assert.match(said, /Click the box/, seen);
+        }
+      }
 });
 test("what the person did before they asked is no takeover", async () => {
   for (const calm of [true, false]) {

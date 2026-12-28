@@ -4,6 +4,16 @@
 
 Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Elles ont été essayées en privé avant la publication.
 
+## 0.1.15
+
+Préparée le 28 décembre 2026.
+
+- Sur Windows, une fenêtre qui passe devant toute seule n'est plus prise pour votre geste. Avant, l'application s'arrêtait alors avec « La cible a changé », par exemple si la souris avait bougé un peu au même moment.
+- Même chose quand une page change de champ toute seule, ou tarde à répondre.
+- Un clic, une touche ou un doigt sur l'écran compte toujours comme votre geste.
+- Le petit code à la fin d'une pause dit mieux pourquoi elle a eu lieu.
+- **Pas encore essayée sur un vrai PC.** Vérifiée avec les tests automatiques et des conversations simulées.
+
 ## 0.1.14
 
 - Version Mac à essayer : une vraie application **Parlecran**, avec son nom, son icône et ses propres autorisations. Voir [le guide](docs/mac.md).
@@ -45,6 +55,16 @@ Les versions 0.1.0 à 0.1.14 ont été préparées le 27 décembre 2026. Elles o
 # English
 
 Versions 0.1.0 to 0.1.14 were prepared on December 27, 2026. They were tried in private before publication.
+
+## Version 0.1.15
+
+Prepared on December 28, 2026.
+
+- On Windows, a window that comes forward by itself is no longer taken for something you did. Before, the app then stopped with “The target changed”, for example if the mouse had moved a little at the same time.
+- The same goes for a page that moves to another box by itself, or is slow to answer.
+- A click, a key or a finger on the screen still counts as something you did.
+- The short code at the end of a pause says better why it happened.
+- **Not tried on a real PC yet.** Checked with the automated tests and simulated conversations.
 
 ## Version 0.1.14
 

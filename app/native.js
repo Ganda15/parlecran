@@ -130,6 +130,7 @@ function windows() {
   const lib = ffi.load("user32.dll");
   const move = lib.func("int SetCursorPos(int, int)");
   const getCursor = lib.func("int GetCursorPos(void *)");
+  const cursorInfo = lib.func("int GetCursorInfo(void *)");
   const monitor = lib.func("void *MonitorFromRect(const void *, uint32_t)");
   const info = lib.func("int GetMonitorInfoW(void *, void *)");
   const mouse = lib.func(
@@ -354,6 +355,14 @@ function windows() {
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
     clicks: () => held.clicks(),
     strokes,
+    // Whether the pointer was last used with a finger or a pen, which nobody
+    // counts. Windows doesn't draw it then. Null if Windows doesn't say.
+    touched() {
+      const pointer = Buffer.alloc(24);
+      pointer.writeUInt32LE(pointer.length, 0);
+      if (!cursorInfo(pointer)) return null;
+      return (pointer.readUInt32LE(4) & 2) /* CURSOR_SUPPRESSED */ !== 0;
+    },
     enterHeld: () => held(13) < 0,
     heldKeys: () => [...windowsKeys(held)],
     cursorPixels() {

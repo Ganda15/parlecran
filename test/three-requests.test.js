@@ -168,6 +168,8 @@ function desktop(t, { locale = "en", gap = 8, access, Socket, mode } = {}) {
       return state.clicks;
     },
     strokes: () => state.strokes,
+    // Whether it was a finger. Null as long as Windows doesn't say.
+    touched: () => state.finger ?? null,
     focus: (window) => state.switchTo(state.lands ?? window),
     typing: () => guard.windowsTyping(held),
     beginInput: held.begin,
@@ -574,7 +576,9 @@ async function session(t, n, opt = {}) {
       wrong[what] = (wrong[what] ?? 0) + 1;
     }
   };
-  desk.idle = () => (opt.noidle ? 0 : Math.floor((desk.now - used) / 1000));
+  // With a hand on the mouse, it never stands quite still.
+  if (opt.restless) desk.finger = false;
+  desk.idle = () => (opt.restless ? 0 : Math.floor((desk.now - used) / 1000));
   desk.trace = (ms, at) => say("    waits", Math.round(ms), at);
   const bounds = { x: 0, y: 0, width: W, height: W };
   const S = opt.screens ?? 2,
@@ -1425,7 +1429,9 @@ async function session(t, n, opt = {}) {
     if (opt.hand === k)
       desk.later(between(2600, 5000), () => {
         say("PERSON clicks mail");
-        desk.clicks++;
+        // Windows counts no finger, but it hides the pointer for one.
+        if (opt.finger) desk.finger = true;
+        else desk.clicks++;
         uses();
         goes("mail");
         mark = { at: desk.now, n: acts.length, k };
@@ -1485,7 +1491,8 @@ async function session(t, n, opt = {}) {
 module.exports = { session };
 async function talks(t, opt, count) {
   const ends = {};
-  for (let n = +FROM; n < (+TO || +FROM + count); n++) {
+  const from = +FROM || (opt.from ?? 0);
+  for (let n = from; n < (+TO || from + count); n++) {
     const { what, log } = await session(t, n, {
       ...opt,
       ...JSON.parse(OPT ?? "{}"),
@@ -1522,12 +1529,19 @@ test("a video can be paused, and the talk goes on after it", (t) => {
 });
 test("“Open YouTube” doesn't bring back the search from before", (t) =>
   mostly(t, { requests: [...three, "Open YouTube"], habit: 1 }, 30, 0.94));
-test("nothing lands in another window when the person clicks there meanwhile", async (t) => {
-  for (const hand of [0, 1, 2]) {
-    const ends = await talks(t, { hand }, 20);
-    assert.deepEqual(
-      Object.keys(ends).filter((what) => /WRONG/.test(what)),
-      [],
-    );
-  }
+test("nothing lands in another window when the person goes there meanwhile", async (t) => {
+  for (const finger of [false, true])
+    for (const hand of [0, 1, 2]) {
+      const ends = await talks(t, { hand, finger }, 20);
+      assert.deepEqual(
+        Object.keys(ends).filter((what) => /WRONG/.test(what)),
+        [],
+      );
+    }
+});
+test("a window that jumps in front isn't blamed on a hand resting on the mouse", async (t) => {
+  const opt = { pops: true, clicks: 0, restless: true };
+  // These talks stopped when Windows didn't tell a finger from the mouse.
+  for (const from of [28, 39, 95, 111, 115, 147, 157, 236, 239])
+    assert.deepEqual(await talks(t, { ...opt, from }, 1), { ok: [from] });
 });
